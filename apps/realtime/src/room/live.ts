@@ -23,6 +23,9 @@ import { RoomStore, type RoomRecord } from './store.js';
 import { buildSummary } from './summary.js';
 import { Tally } from './tally.js';
 import { Timers } from './timers.js';
+import { UsageMeter } from './usage.js';
+import { quotaStub } from '../quota/client.js';
+import type { Env } from '../env.js';
 
 const REACTION_RATE = { burst: LIMITS.reactionBurst, refillMs: LIMITS.reactionRefillMs };
 const POINTER_RATE = { burst: 3, refillMs: 1000 / LIMITS.pointersPerSecond };
@@ -43,6 +46,7 @@ export class LiveRoom implements OutboxSource {
   readonly outbox: Outbox;
   readonly tally: Tally;
   readonly images: SlidePush;
+  readonly usage: UsageMeter;
   readonly activity = new Activity();
   readonly #ctx: DurableObjectState;
   #record: RoomRecord | null = null;
@@ -50,13 +54,14 @@ export class LiveRoom implements OutboxSource {
   readonly #httpBuckets = new Map<string, TokenBucket>();
   #pointerBucket: TokenBucket | null = null;
 
-  constructor(ctx: DurableObjectState, load: LoadImage, pushImages: boolean) {
+  constructor(ctx: DurableObjectState, env: Env, load: LoadImage, pushImages: boolean) {
     this.#ctx = ctx;
     this.store = new RoomStore(ctx.storage);
     this.timers = new Timers(ctx.storage, this.store);
     this.outbox = new Outbox(ctx, this);
     this.tally = new Tally(this.store);
     this.images = new SlidePush(ctx, this, load, pushImages);
+    this.usage = new UsageMeter(ctx, this.store, (spent) => quotaStub(env).add(spent));
   }
 
   // ------------------------------------------------------------ loading
@@ -139,6 +144,7 @@ export class LiveRoom implements OutboxSource {
     this.store.saveSummary({ summary, failures: 0, saved: false });
     await this.timers.clear('idle');
     await this.timers.set('links', linksUntil);
+    this.usage.flush(now, true);
     return summary;
   }
 
@@ -155,6 +161,7 @@ export class LiveRoom implements OutboxSource {
     this.images.reset();
     this.tally.reset();
     this.activity.reset();
+    this.usage.reset();
     this.timers.reset();
     this.#httpBuckets.clear();
     this.#pointerBucket = null;
@@ -170,7 +177,10 @@ export class LiveRoom implements OutboxSource {
 
     const imageBefore = this.images.enabled ? visibleImage(record.state, this.deck()) : null;
     this.outbox.hold(record);
+    const shown = record.state.maxSlideReached;
     record.state = state;
+    // Every phone in the room fetches the image of a slide it sees for the first time.
+    if (state.maxSlideReached > shown) this.usage.worker(this.#connected(now));
     let immediate = false;
     for (const effect of effects) {
       if (effect.type === 'flush') immediate ||= effect.immediate;
@@ -253,6 +263,11 @@ export class LiveRoom implements OutboxSource {
   }
 
   // ------------------------------------------------------------ presence
+
+  /** A device that says who it is. A new one fetches the image on screen. */
+  see(pid: string, now: number): void {
+    if (this.store.seeParticipant(pid, now)) this.usage.worker(1);
+  }
 
   /** `leaving` is a socket that is closing and may still look open. */
   presenceChanged(now: number, leaving?: WebSocket): void {

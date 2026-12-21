@@ -1,8 +1,11 @@
+import { takeDownRoom } from './http/admin.js';
 import { getState, postClick, postReact, postVote } from './http/audience.js';
 import { proxyAuth } from './http/authProxy.js';
 import { getConfig } from './http/config.js';
 import { finishDeck, listImages, putImage } from './http/deckImages.js';
 import { createDeck, deleteDeck, getDeck, listDecks, patchDeck } from './http/decks.js';
+import { deleteMe } from './http/deleteAccount.js';
+import { postFlag } from './http/flag.js';
 import { getImage } from './http/images.js';
 import { getMe } from './http/me.js';
 import { pairDevice } from './http/pair.js';
@@ -22,6 +25,7 @@ import { connectSocket } from './http/ws.js';
 export const routes: readonly Route[] = [
   { method: 'GET', pattern: '/api/config', handler: getConfig },
   { method: 'GET', pattern: '/api/me', handler: getMe, account: true },
+  { method: 'DELETE', pattern: '/api/me', handler: deleteMe, account: true },
   { method: 'GET', pattern: '/api/decks', handler: listDecks, account: true },
   { method: 'POST', pattern: '/api/decks', handler: createDeck, account: true },
   { method: 'GET', pattern: '/api/decks/:id', handler: getDeck, account: true },
@@ -42,7 +46,9 @@ export const routes: readonly Route[] = [
   { method: 'POST', pattern: '/api/j/:code/vote', handler: postVote },
   { method: 'POST', pattern: '/api/j/:code/react', handler: postReact },
   { method: 'POST', pattern: '/api/j/:code/click', handler: postClick },
+  { method: 'POST', pattern: '/api/j/:code/flag', handler: postFlag },
   { method: 'POST', pattern: '/api/pair', handler: pairDevice },
+  { method: 'POST', pattern: '/api/admin/takedown', handler: takeDownRoom },
   { method: 'GET', pattern: '/ws/:code/:role', handler: connectSocket },
   { method: 'GET', pattern: '/img/:deckId/:hash', handler: getImage },
   { method: 'GET', pattern: '/__/auth/*', handler: proxyAuth },

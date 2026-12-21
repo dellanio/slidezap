@@ -4,6 +4,7 @@
  */
 import * as v from 'valibot';
 import type {
+  AdminTakedownRequest,
   DeckCreateRequest,
   DeckFinishRequest,
   DeckLink,
@@ -26,8 +27,6 @@ import type {
   ScreenMessage,
 } from './types.js';
 
-/** `limits.ts` has no entry for this one. */
-const FLAG_DETAILS_MAX = 500;
 const SLIDE_PIXELS_MAX = 20_000;
 const NOTE_KEY = /^(?:[1-9]|[1-9]\d|1[01]\d|120)$/;
 
@@ -230,12 +229,16 @@ export const httpClickSchema = v.strictObject({ pid: participantId, linkId });
 
 export const flagSchema = v.strictObject({
   reason: v.picklist(['phishing', 'offensive', 'copyright', 'other']),
-  details: v.optional(v.pipe(v.string(), v.maxLength(FLAG_DETAILS_MAX))),
+  details: v.optional(v.pipe(v.string(), v.maxLength(LIMITS.flagDetails))),
 }) satisfies v.GenericSchema<unknown, FlagRequest>;
 
 export const deleteAccountSchema = v.strictObject({
   confirm: v.literal('EXCLUIR'),
 }) satisfies v.GenericSchema<unknown, DeleteAccountRequest>;
+
+export const adminTakedownSchema = v.strictObject({
+  roomId: documentId,
+}) satisfies v.GenericSchema<unknown, AdminTakedownRequest>;
 
 export type HttpVoteRequest = v.InferOutput<typeof httpVoteSchema>;
 export type HttpReactRequest = v.InferOutput<typeof httpReactSchema>;

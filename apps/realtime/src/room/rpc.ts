@@ -64,6 +64,8 @@ export interface RoomRpc {
   destroy(roomId: string): Promise<Result<null>>;
 
   // Public calls. `not_found` = never existed, `gone` = erased or expired.
+  /** An abuse report. A null value means it is accepted and not recorded. */
+  flag(): Promise<Result<{ roomId: string; ownerUid: string; code: string } | null>>;
   pair(kind: PairKind, secret: string): Promise<Result<{ token: string }>>;
   /** `null` value = nothing newer than `since`. */
   audienceState(pid: string | null, since: number | null): Promise<Result<AudienceSnapshot | null>>;

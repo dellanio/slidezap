@@ -1,5 +1,6 @@
 /* One account against another, on every route that asks for an account. */
 import { beforeAll, describe, expect, it } from 'vitest';
+import { invitePath } from '../src/db/invites.js';
 import { routes } from '../src/routes.js';
 import {
   api,
@@ -48,6 +49,8 @@ const screen = () => ({ kind: 'screen' });
 
 const ATTACKS: Record<string, Attack> = {
   'GET /api/me': attack('GET', at('/api/me'), undefined, 200),
+  // Deletes the caller and nobody else.
+  'DELETE /api/me': attack('DELETE', at('/api/me'), () => ({ confirm: 'EXCLUIR' }), 200),
   'GET /api/decks': attack('GET', at('/api/decks'), undefined, 200),
   'POST /api/decks': attack(
     'POST',
@@ -80,7 +83,10 @@ const PUBLIC = [
   'POST /api/j/:code/vote',
   'POST /api/j/:code/react',
   'POST /api/j/:code/click',
+  'POST /api/j/:code/flag',
   'POST /api/pair',
+  // Asks for the operator's own credential, checked in admin.test.ts.
+  'POST /api/admin/takedown',
   'GET /ws/:code/:role',
   'GET /img/:deckId/:hash',
   'GET /__/auth/*',
@@ -98,6 +104,8 @@ beforeAll(async () => {
   const ready = await readyDeck(user);
   const opened = await openApiRoom(user, ready.id);
   await api(user, 'POST', `/api/rooms/${opened.id}/pair`, { kind: 'screen' });
+  const flag = await api(null, 'POST', `/api/j/${opened.code}/flag`, { reason: 'other' });
+  expect(flag.status).toBe(204);
   victim = { user, deckId: ready.id, rev: ready.rev + 1, roomId: opened.id, code: opened.code };
 });
 
@@ -126,8 +134,11 @@ describe('account against account', () => {
 
     const after = await dumpDatabase();
     // Everything that was there is untouched, and only the caller's own deck may be new.
+    // Deleting their account takes their own documents and nothing else.
+    const own = [`users/${intruder.uid}`];
+    if (route === 'DELETE /api/me') own.push(await invitePath(intruder.email));
     for (const [path, document] of database) {
-      if (path === `users/${intruder.uid}` && route === 'POST /api/decks') continue;
+      if (own.includes(path) && ['POST /api/decks', 'DELETE /api/me'].includes(route)) continue;
       expect(after.get(path)).toEqual(document);
     }
     const added = [...after.keys()].filter((path) => !database.has(path));

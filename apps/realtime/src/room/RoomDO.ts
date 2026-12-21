@@ -65,6 +65,10 @@ export class RoomDO extends SqliteObject implements RoomRpc {
   sink: SummarySink;
   audienceLimit: number = LIMITS.audiencePerRoom;
   readonly #room: LiveRoom;
+  /** Replaceable, so tests can watch what is reported to the quota object. */
+  get usage() {
+    return this.#room.usage;
+  }
   #delivering: Promise<void> | null = null;
 
   constructor(ctx: DurableObjectState, env: Env) {
@@ -72,6 +76,7 @@ export class RoomDO extends SqliteObject implements RoomRpc {
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(PING, PONG));
     this.#room = new LiveRoom(
       ctx,
+      env,
       (deckId, hash) => env.DECK.get(env.DECK.idFromName(deckId)).get(hash),
       imagesOverSocket(env),
     );
@@ -176,8 +181,23 @@ export class RoomDO extends SqliteObject implements RoomRpc {
     if (!redeemed.ok) return redeemed;
     // The pairing is complete: whoever held this role before is out.
     this.#disconnect(kind, CLOSE.replaced);
+    // The screen keeps a copy of every slide as soon as it is paired.
+    this.#spend(kind === 'screen' ? this.#room.deck().slides.length : 0);
     await this.#room.timers.touch(now);
     return ok({ token });
+  }
+
+  /**
+   * An abuse report: who to record it against, or null when this room has been reported as
+   * often as is worth keeping.
+   */
+  async flag(): Promise<Result<{ roomId: string; ownerUid: string; code: string } | null>> {
+    const found = this.#room.lookup(Date.now());
+    if (!found.ok) return found;
+    const { roomId, ownerUid, state } = found.record;
+    this.#spend();
+    if (!this.#room.store.takeFlag(LIMITS.flagsPerRoom)) return ok(null);
+    return ok({ roomId, ownerUid, code: state.code });
   }
 
   async audienceState(
@@ -188,6 +208,7 @@ export class RoomDO extends SqliteObject implements RoomRpc {
     const found = this.#room.lookup(now);
     if (!found.ok) return found;
     const { record } = found;
+    this.#spend();
     if (pid && record.state.status === 'live') {
       const joined = await this.#joinOverHttp(pid, now);
       if (!joined.ok) return joined;
@@ -233,6 +254,7 @@ export class RoomDO extends SqliteObject implements RoomRpc {
       return rejectSocket(CLOSE.full);
     }
 
+    this.#spend();
     const { 0: client, 1: server } = new WebSocketPair();
     this.ctx.acceptWebSocket(server, [role]);
     server.serializeAttachment(newAttachment(role, now));
@@ -282,6 +304,12 @@ export class RoomDO extends SqliteObject implements RoomRpc {
   }
 
   // ------------------------------------------------------------ helpers
+
+  /** A call that came through the Worker, plus the images it leads to. */
+  #spend(images = 0): void {
+    this.#room.usage.worker(1 + images);
+    this.#room.usage.request();
+  }
 
   #owned(roomId: string): Result<RoomRecord> {
     const found = this.#room.lookup(Date.now());
@@ -363,7 +391,7 @@ export class RoomDO extends SqliteObject implements RoomRpc {
 
   async #joinOverHttp(pid: string, now: number): Promise<Result<null>> {
     if (!this.#room.activity.admit(pid, now)) return { ok: false, code: 'rate_limited' };
-    this.#room.store.seeParticipant(pid, now);
+    this.#room.see(pid, now);
     this.#room.presenceChanged(now);
     await this.#room.timers.touch(now);
     return ok(null);
@@ -374,6 +402,7 @@ export class RoomDO extends SqliteObject implements RoomRpc {
     const now = Date.now();
     const found = this.#room.lookup(now);
     if (!found.ok) return found;
+    this.#spend();
     if (found.record.state.status === 'ended') return ok(null);
     const joined = await this.#joinOverHttp(pid, now);
     if (joined.ok) act(now);

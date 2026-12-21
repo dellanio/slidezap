@@ -29,6 +29,21 @@ export const LIMITS = {
   idleRoomMs: 7 * DAY,
   linksPageMs: 7 * DAY,
   pointersPerSecond: 20,
+  /** Abuse reports recorded per room; past this they are accepted and dropped. */
+  flagsPerRoom: 20,
+  flagDetails: 500,
+} as const;
+
+/**
+ * Ceilings of the free plan the service runs on: requests and rows are per UTC day, storage is
+ * the total. At `stopAtPercent` of any of them nothing new is started.
+ */
+export const FREE_TIER = {
+  workerRequestsPerDay: 100_000,
+  doRequestsPerDay: 100_000,
+  rowsWrittenPerDay: 100_000,
+  storageBytes: 5 * 1000 ** 3,
+  stopAtPercent: 80,
 } as const;
 
 export const IMAGE_SIZES = [1280, 1920] as const;

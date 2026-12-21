@@ -55,6 +55,36 @@ export function roomStore(db: Firestore) {
   return {
     find,
 
+    /** For the operator: the room whoever owns it. */
+    async ownerAndCode(roomId: string): Promise<{ ownerUid: string; code: string } | null> {
+      const [doc] = await db.get([roomPath(roomId)]);
+      return doc
+        ? { ownerUid: String(doc.data['ownerUid']), code: String(doc.data['code']) }
+        : null;
+    },
+
+    /** A talk taken off the air: over, without a links page, and freeing its account. */
+    takeDown(uid: string, roomId: string, outcome: RoomOutcome | null, now: number): Promise<void> {
+      return db.transaction(async (tx) => {
+        const [user, doc] = await tx.get(userPath(uid), roomPath(roomId));
+        const account = user ? toAccount(user) : null;
+        if (account?.liveRoomId === roomId) {
+          tx.update(userPath(uid), { liveRoomId: null, rev: account.rev + 1 });
+        }
+        if (!doc || doc.data['ownerUid'] !== uid) return;
+        const room = toRoom(doc);
+        const endedAt = room.endedAt ?? outcome?.endedAt ?? now;
+        tx.update(roomPath(roomId), {
+          status: 'ended',
+          endedAt: new Date(endedAt),
+          linksUntil: null,
+          reportUntil: monthsLater(endedAt, REPORT_MONTHS),
+          summary: room.summary ?? outcome?.summary ?? null,
+          rev: room.rev + 1,
+        });
+      });
+    },
+
     async get(uid: string, roomId: string): Promise<Room> {
       const room = await find(uid, roomId);
       if (!room) throw new HttpError('not_found');

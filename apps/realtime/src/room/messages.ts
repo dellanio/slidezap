@@ -47,6 +47,8 @@ export async function handleMessage(
 
   const found = room.lookup(now);
   if (!found.ok || found.record.state.status === 'ended') return;
+  // The free plan counts twenty messages received as one request.
+  room.usage.request(1 / 20);
 
   if (message.type === 'end') {
     await endRoom();
@@ -82,7 +84,7 @@ function dispatch(
       if (!pid) {
         attachment.pid = message.participantId;
         ws.serializeAttachment(attachment);
-        room.store.seeParticipant(message.participantId, now);
+        room.see(message.participantId, now);
         room.presenceChanged(now);
       }
       const mine = room.myVote(attachment.pid ?? message.participantId);

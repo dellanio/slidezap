@@ -21,6 +21,8 @@ export default defineConfig({
     }),
   ],
   test: {
+    // `test-scripts` runs in Node, from vitest.scripts.config.ts.
+    include: ['test/**/*.test.ts'],
     // The files share one emulator, and some compare the whole database before and after.
     fileParallelism: false,
     // Contended Firestore transactions wait out a lock timeout of seconds in the emulator.

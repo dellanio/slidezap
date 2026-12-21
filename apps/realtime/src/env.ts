@@ -9,6 +9,7 @@ export interface Env {
   QUOTA: DurableObjectNamespace<QuotaDO>;
   MISS_LIMIT: RateLimit;
   API_LIMIT: RateLimit;
+  FLAG_LIMIT: RateLimit;
   FIREBASE_PROJECT_ID: string;
   APP_ORIGIN: string;
   /** Secret: service account JSON. */

@@ -14,6 +14,7 @@ import { HttpError } from '../http/respond.js';
 import type { Firestore, StoredDoc } from './client.js';
 import { assertActive, toAccount, userPath } from './users.js';
 import { millis } from './values.js';
+import { purgePath } from './retention.js';
 
 const LIST_MAX = 20;
 
@@ -145,7 +146,7 @@ export function deckStore(db: Firestore) {
     },
 
     /** `conflict` while a live talk uses the deck. */
-    remove(uid: string, deckId: string): Promise<void> {
+    remove(uid: string, deckId: string, now: number): Promise<void> {
       return db.transaction(async (tx) => {
         const [user, doc = null] = await tx.get(userPath(uid), deckPath(deckId));
         const account = assertActive(user ? toAccount(user) : null);
@@ -158,6 +159,8 @@ export function deckStore(db: Firestore) {
         }
         for (const path of [linksPath, notesPath, quizPath]) tx.delete(path(deckId));
         tx.delete(deckPath(deckId));
+        // In the same step, so the images cannot be forgotten.
+        tx.set(purgePath(deckId), { ownerUid: uid, createdAt: new Date(now) });
         tx.update(userPath(uid), {
           deckCount: Math.max(0, account.deckCount - 1),
           rev: account.rev + 1,

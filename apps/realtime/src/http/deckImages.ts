@@ -10,10 +10,11 @@ import {
 } from '@slidezap/protocol';
 import { deckFinishSchema } from '@slidezap/protocol/schemas';
 import { sha256Hex } from '../lib/crypto.js';
+import { quotaStatus, quotaStub } from '../quota/client.js';
+import { deckImagesStub } from '../retention/decks.js';
 import { settleRoom } from '../room/settle.js';
 import { pathId, requireActive } from './account.js';
 import { readBytes, readJson } from './body.js';
-import { deckImagesStub } from './decks.js';
 import { HttpError, json } from './respond.js';
 import type { Handler } from './router.js';
 
@@ -65,11 +66,18 @@ export const putImage: Handler = async (context) => {
 
   // A new image for a finished or purged deck means its PDF is being sent again.
   if (deck.imagesState !== 'uploading') {
+    if ((await quotaStatus(env)).storageFull) throw new HttpError('quota_reached');
     if (account.liveRoomId) await settleRoom(env, db, user.uid, account.liveRoomId);
     await db.decks.reopen(user.uid, deck.id, Date.now());
   }
   const stored = await images.put({ n, size, hash, data });
+  if (stored.retired) throw new HttpError('not_found');
   if (stored.full) throw new HttpError('too_large', 'the presentation is past its size limit');
+  if (stored.grownTo) {
+    await quotaStub(env)
+      .growDeck(deck.id, stored.grownTo)
+      .catch(() => {});
+  }
   return answer();
 };
 
@@ -102,5 +110,8 @@ export const finishDeck: Handler = async (context) => {
   if (bytes > LIMITS.deckBytes) throw new HttpError('too_large');
 
   const finished = await db.decks.finish(user.uid, deckId, complete, bytes, Date.now());
+  await quotaStub(context.env)
+    .setDeck(deckId, bytes)
+    .catch(() => {});
   return json<DeckResponse>({ deck: finished });
 };
