@@ -167,7 +167,7 @@ describe('one screen and one remote at a time', () => {
     const room = await openTestRoom();
     const remote = await connectDevice(room, 'remote');
     value(await room.stub.revoke(room.roomId, 'remote'));
-    expect(await remote.closed()).toBe(CLOSE.replaced);
+    expect(await remote.closed()).toBe(CLOSE.unauthorized);
   });
 
   it('accepts a second window of the same screen', async () => {

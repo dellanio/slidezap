@@ -8,8 +8,9 @@
     "#lib/*": "./src/lib/*"
   },
   "scripts": {
-    "dev": "vite dev",
-    "build": "vite build && vite build -c vite.audience.config.ts && node scripts/postbuild.mjs",
+    "prepare": "node scripts/copy-pdf-assets.mjs",
+    "dev": "node scripts/copy-pdf-assets.mjs && vite dev",
+    "build": "node scripts/copy-pdf-assets.mjs && vite build && vite build -c vite.audience.config.ts && node scripts/postbuild.mjs",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "test": "vitest run"
   },

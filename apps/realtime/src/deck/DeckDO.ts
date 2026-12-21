@@ -1,4 +1,4 @@
-import type { ImageSize } from '@slidezap/protocol';
+import { LIMITS, type ImageSize } from '@slidezap/protocol';
 import type { Env } from '../env.js';
 import { schemaVersion, SqliteObject, type Migrations } from '../lib/migrate.js';
 
@@ -34,13 +34,16 @@ export class DeckDO extends SqliteObject {
     super(ctx, env, MIGRATIONS);
   }
 
-  /** Sending the same image to the same slot again writes nothing. */
-  async put({ n, size, hash, data }: SlideUpload): Promise<{ existed: boolean }> {
+  /**
+   * Sending the same image to the same slot again writes nothing. An image that would take the
+   * deck past its byte limit is not stored, which is checked here so uploads in parallel count.
+   */
+  async put({ n, size, hash, data }: SlideUpload): Promise<{ existed: boolean; full?: true }> {
     this.ensureSchema();
-    const current = this.ctx.storage.sql
-      .exec<{ hash: string }>('SELECT hash FROM images WHERE n = ? AND size = ?', n, size)
-      .toArray()[0];
+    const current = this.#slot(n, size);
     if (current?.hash === hash) return { existed: true };
+    const others = this.#total() - (current?.bytes ?? 0);
+    if (others + data.byteLength > LIMITS.deckBytes) return { existed: false, full: true };
     this.ctx.storage.sql.exec(
       'INSERT OR REPLACE INTO images (n, size, hash, bytes, data) VALUES (?, ?, ?, ?, ?)',
       n,
@@ -50,6 +53,10 @@ export class DeckDO extends SqliteObject {
       data,
     );
     return { existed: false };
+  }
+
+  async slot(n: number, size: ImageSize): Promise<{ hash: string; bytes: number } | null> {
+    return this.#exists() ? this.#slot(n, size) : null;
   }
 
   async get(hash: string): Promise<ArrayBuffer | null> {
@@ -70,14 +77,26 @@ export class DeckDO extends SqliteObject {
   }
 
   async totalBytes(): Promise<number> {
-    if (!this.#exists()) return 0;
-    return this.ctx.storage.sql
-      .exec<{ total: number }>('SELECT COALESCE(SUM(bytes), 0) AS total FROM images')
-      .one().total;
+    return this.#exists() ? this.#total() : 0;
   }
 
   async destroy(): Promise<void> {
     await this.ctx.storage.deleteAll();
+  }
+
+  #slot(n: number, size: ImageSize): { hash: string; bytes: number } | null {
+    const rows = this.ctx.storage.sql.exec<{ hash: string; bytes: number }>(
+      'SELECT hash, bytes FROM images WHERE n = ? AND size = ?',
+      n,
+      size,
+    );
+    return rows.toArray()[0] ?? null;
+  }
+
+  #total(): number {
+    return this.ctx.storage.sql
+      .exec<{ total: number }>('SELECT COALESCE(SUM(bytes), 0) AS total FROM images')
+      .one().total;
   }
 
   /** Reading a deck that was never written must not create anything. */

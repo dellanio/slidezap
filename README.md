@@ -15,10 +15,10 @@ links, reacts and votes.
 - Audience page: current slide, links, reactions and voting. It reconnects by itself and falls back to
   plain HTTP where WebSockets are blocked.
 - Big screen driven by keyboard or clicker, which goes on when the network drops.
-- PDF reading in the browser, still without a page that uses it.
-
-Accounts, uploading a presentation and opening a room from the panel are not there yet. For now a room only
-opens in local development, with sample slides.
+- The big screen stores every slide, so it can even be reloaded without a network.
+- Accounts by e-mail and password, by invitation or open sign-up.
+- The panel: send a PDF, which is read in the browser, review the links it has, write notes, open a room,
+  pair the devices and see a summary at the end.
 
 ## Run it locally
 

@@ -1,8 +1,12 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import type { HTMLAttributes } from 'svelte/elements';
+  import type { HTMLAnchorAttributes, HTMLAttributes, HTMLButtonAttributes } from 'svelte/elements';
 
-  interface Props extends HTMLAttributes<HTMLElement> {
+  interface Props
+    extends
+      HTMLAttributes<HTMLElement>,
+      Pick<HTMLButtonAttributes, 'form'>,
+      Pick<HTMLAnchorAttributes, 'target' | 'rel'> {
     variante?: 'principal' | 'secundario' | 'claro';
     /** With `href` the button is a link. */
     href?: string;

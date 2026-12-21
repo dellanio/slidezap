@@ -38,7 +38,7 @@ describe('checkEnv', () => {
   it('accepts production and the demo project', async () => {
     expect(checkEnv(productionEnv())).toBe(true);
     expect(checkEnv(env)).toBe(true);
-    expect((await call('/api/config', {}, productionEnv())).status).toBe(200);
+    expect((await call('/api/nope', {}, productionEnv())).status).toBe(404);
     await worker.scheduled(createScheduledController(), env);
   });
 

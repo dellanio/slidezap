@@ -7,6 +7,8 @@ export type Role = 'audience' | 'screen' | 'remote';
 
 export const REACTION_KINDS = ['clap', 'heart', 'idea', 'laugh', 'wow', 'doubt'] as const;
 export type ReactionKind = (typeof REACTION_KINDS)[number];
+/** What a new presentation starts with. */
+export const DEFAULT_REACTIONS: readonly ReactionKind[] = ['clap', 'heart', 'idea'];
 
 export const THEMES = ['ultravioleta', 'escura'] as const;
 export type Theme = (typeof THEMES)[number];

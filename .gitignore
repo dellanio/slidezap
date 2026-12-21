@@ -95,6 +95,9 @@ prompt*.txt
 # Local project documents
 .docs/
 
+# Copied from pdf.js by apps/web/scripts/copy-pdf-assets.mjs
+apps/web/static/pdfjs/
+
 # SvelteKit, Wrangler, Playwright and Firebase output
 .svelte-kit/
 .wrangler/

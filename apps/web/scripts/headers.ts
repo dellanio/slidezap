@@ -49,8 +49,8 @@ interface Page {
   zone: Zone;
   /** Kept out of search engines and never leaks its address as a referrer. */
   private: boolean;
-  /** Reads PDF files in a worker. */
-  worker?: boolean;
+  /** Where its workers may come from: the PDF reader, or the service worker of the screen. */
+  workers?: string[];
 }
 
 function policy(page: Page, options: HeaderOptions): string {
@@ -68,7 +68,7 @@ function policy(page: Page, options: HeaderOptions): string {
     ['img-src', ["'self'", 'blob:', 'data:']],
     ['font-src', ["'self'"]],
     ['connect-src', ["'self'", ...(account ? FIREBASE_AUTH_ORIGINS : []), ...emulator]],
-    ...(page.worker ? [['worker-src', ["'self'", 'blob:']] as [string, string[]]] : []),
+    ...(page.workers ? [['worker-src', page.workers] as [string, string[]]] : []),
     ...(google
       ? [
           ['frame-src', ["'self'", `https://${options.authDomain}`, ...emulator]] as [
@@ -98,10 +98,10 @@ function pages({ html }: HeaderOptions): Page[] {
     { path: '/termos', html: html.terms, zone: 'site', private: false },
     spa('/denunciar', 'site', false),
     spa('/entrar', 'account', false),
-    { ...spa('/app', 'account', true), worker: true },
-    { ...spa('/app/*', 'account', true), worker: true },
-    spa('/screen', 'live', true),
-    spa('/screen/*', 'live', true),
+    { ...spa('/app', 'account', true), workers: ["'self'", 'blob:'] },
+    { ...spa('/app/*', 'account', true), workers: ["'self'", 'blob:'] },
+    { ...spa('/screen', 'live', true), workers: ["'self'"] },
+    { ...spa('/screen/*', 'live', true), workers: ["'self'"] },
     spa('/remote/*', 'live', true),
     // The audience has its own document, also reachable by its own address.
     { path: '/j/*', html: html.audience, zone: 'live', private: true },
@@ -124,6 +124,15 @@ export function buildHeaders(options: HeaderOptions): string {
     ],
     ['/_app/immutable/*', ['Cache-Control: public, max-age=31536000, immutable']],
     ['/_audience/*', ['Cache-Control: public, max-age=31536000, immutable']],
+    // The service worker of the big screen: checked on every visit, and allowed to reach only
+    // this site. Its scope, `/screen`, is narrower than its path, so it needs no extra header.
+    [
+      '/screen-sw.js',
+      [
+        'Cache-Control: no-cache',
+        "Content-Security-Policy: default-src 'none'; connect-src 'self'",
+      ],
+    ],
     ...pages(options).map((page): [string, string[]] => [
       page.path,
       [

@@ -4,6 +4,7 @@
 -->
 <script lang="ts">
   import type { SlideImage, StageState } from '@slidezap/protocol';
+  import type { Snippet } from 'svelte';
   import { common } from '#lib/i18n/common/index.ts';
   import { screen } from '#lib/i18n/screen/index.ts';
   import Placar from '#lib/ui/Placar.svelte';
@@ -25,6 +26,8 @@
     onlanded: (id: number) => void;
     /** Goes up on each reconnection, to ask again for a slide that failed to load without one. */
     attempt: number;
+    /** What the side column says about the slides stored on this computer. */
+    stored?: Snippet<[onPaper: boolean]>;
   }
 
   let {
@@ -36,6 +39,7 @@
     onlyCounter,
     onlanded,
     attempt,
+    stored,
   }: Props = $props();
 
   const t = $derived(screen());
@@ -67,6 +71,7 @@
       <div class="qr-grande"><Qr texto={room.publicUrl} rotulo={t.scanLabel} /></div>
       <div class="endereco" {@attach fit}><p class="titulo">{address}</p></div>
       <p class="sem-conta">{t.noAccount}</p>
+      {@render stored?.(true)}
       {#if reconnecting}<p class="aviso" role="status">{t.reconnecting}</p>{/if}
     </div>
   {:else}
@@ -81,6 +86,7 @@
     </div>
     <div class="coluna">
       <div class="qr-pequeno"><Qr texto={room.publicUrl} rotulo={t.scanLabel} /></div>
+      {@render stored?.(false)}
       <div class="raia">
         <Flutuantes itens={reactions} onchegou={onlanded} />
         {#if counter}<p class="contador">{counter}</p>{/if}
@@ -195,6 +201,11 @@
     margin: calc(8 * var(--u)) 0 calc(24 * var(--u));
     font-size: calc(24 * var(--u));
     font-weight: 700;
+  }
+
+  /* The notices under the invitation take the room of its bottom margin. */
+  .sem-conta:not(:last-child) {
+    margin-bottom: 0;
   }
 
   /* ------------------------------------------------------------ any other slide */

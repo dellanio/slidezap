@@ -21,6 +21,8 @@ export interface Route {
   /** Segments are literal or `:name`; a final `*` matches the rest of the path. */
   pattern: string;
   handler: Handler;
+  /** Asks for the ID token of an account. Routes without it are open to anyone. */
+  account?: true;
 }
 
 export function matchPattern(pattern: string, pathname: string): Record<string, string> | null {
