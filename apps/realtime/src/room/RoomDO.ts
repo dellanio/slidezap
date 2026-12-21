@@ -4,6 +4,7 @@ import {
   PING,
   PONG,
   viewFor,
+  type CloseCode,
   type PairKind,
   type ReactionKind,
   type Role,
@@ -127,7 +128,7 @@ export class RoomDO extends SqliteObject implements RoomRpc {
     if (!owned.ok) return owned;
     this.#room.store.deletePairing(kind);
     this.#room.store.deleteTokens(kind);
-    this.#disconnect(kind);
+    this.#disconnect(kind, CLOSE.unauthorized);
     return ok(null);
   }
 
@@ -174,7 +175,7 @@ export class RoomDO extends SqliteObject implements RoomRpc {
     const redeemed = redeem(this.#room.store, kind, secretHash, tokenHash, now);
     if (!redeemed.ok) return redeemed;
     // The pairing is complete: whoever held this role before is out.
-    this.#disconnect(kind);
+    this.#disconnect(kind, CLOSE.replaced);
     await this.#room.timers.touch(now);
     return ok({ token });
   }
@@ -355,8 +356,8 @@ export class RoomDO extends SqliteObject implements RoomRpc {
     }
   }
 
-  #disconnect(kind: PairKind): void {
-    for (const ws of openSockets(this.ctx, kind)) close(ws, CLOSE.replaced);
+  #disconnect(kind: PairKind, code: CloseCode): void {
+    for (const ws of openSockets(this.ctx, kind)) close(ws, code);
     this.#room.outbox.metricsChanged();
   }
 

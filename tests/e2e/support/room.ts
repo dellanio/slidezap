@@ -1,10 +1,11 @@
 /*
- * A live room for a test. Everything the specs need is in `TestRoom`; how the room comes to
- * exist is confined to `createRoom`, so that rooms opened from real accounts can replace it.
+ * A live room for a test, opened the way the product opens one: a fresh account, a presentation
+ * with its images, links and notes, the room and the two pairings. One account per room, since
+ * an account has at most one room on air. Everything the specs need is in `TestRoom`.
  */
-import { randomUUID } from 'node:crypto';
-import { expect, type APIRequestContext } from '@playwright/test';
-import { slideArt, type SlideArt } from './images.ts';
+import type { APIRequestContext } from '@playwright/test';
+import { apiJson, newOwner, sha256, type AccountOptions, type Owner } from './account.ts';
+import { slideArt } from './images.ts';
 
 export interface TestLink {
   id: string;
@@ -13,13 +14,26 @@ export interface TestLink {
   url: string;
 }
 
-export interface RoomOptions {
+export interface DeckOptions {
   title?: string;
-  author?: string | null;
   slideTitles?: readonly string[];
   links?: readonly TestLink[];
   notes?: Record<string, string>;
   plannedMinutes?: number | null;
+  theme?: 'ultravioleta' | 'escura';
+  reactions?: readonly ('clap' | 'heart' | 'idea' | 'laugh' | 'wow' | 'fire')[];
+}
+
+export interface RoomOptions extends DeckOptions {
+  author?: string | null;
+}
+
+export interface TestDeck {
+  id: string;
+  title: string;
+  total: number;
+  links: readonly TestLink[];
+  titleOf(n: number): string;
 }
 
 export interface TestRoom {
@@ -33,6 +47,10 @@ export interface TestRoom {
   total: number;
   links: readonly TestLink[];
   titleOf(n: number): string;
+  /** The id of the room in the API. */
+  id: string;
+  /** Who owns the room, to call the API or to sign in on the panel. */
+  owner: Owner;
 }
 
 export const SLIDE_TITLES: readonly string[] = [
@@ -56,67 +74,99 @@ export const LINKS: readonly TestLink[] = [
   { id: 'ata', slide: 3, label: 'Ata da oficina', url: 'https://example.net/ata?ano=2026' },
 ];
 
-interface Created {
-  code: string;
-  audienceUrl: string;
-  screenPin: string;
-  remoteUrl: string;
-}
+/** A presentation of this account, finished and ready to open a room. */
+export async function prepareDeck(
+  request: APIRequestContext,
+  owner: Owner,
+  options: DeckOptions = {},
+): Promise<TestDeck> {
+  const title = options.title ?? 'Cidades que respiram';
+  const titles = options.slideTitles ?? SLIDE_TITLES.slice(0, 6);
+  const links = (options.links ?? LINKS).filter((link) => link.slide <= titles.length);
+  const slides = await slideArt(titles);
 
-interface Input {
-  title: string;
-  author: string | null;
-  plannedMinutes: number | null;
-  slides: readonly SlideArt[];
-  links: readonly TestLink[];
-  notes: Record<string, string>;
-}
-
-/** The only function that knows about the room route of the emulators. */
-async function createRoom(request: APIRequestContext, input: Input): Promise<Created> {
-  const response = await request.post('/api/dev/rooms', {
-    data: {
-      deck: {
-        deckId: `deck-${randomUUID()}`,
-        title: input.title,
-        author: input.author,
-        plannedMinutes: input.plannedMinutes,
-        theme: 'ultravioleta',
-        reactions: ['clap', 'heart', 'idea'],
-        slides: input.slides.map(({ n, title, w, h, images }) => {
-          const [small, large] = images;
-          return { n, title, w, h, h1280: small?.hash, h1920: large?.hash };
-        }),
-        links: input.links,
-        notes: input.notes,
+  const { deck } = await apiJson<{ deck: { id: string; rev: number } }>(
+    request,
+    owner,
+    'POST',
+    '/api/decks',
+    {
+      data: {
+        title,
+        slideCount: titles.length,
+        plannedMinutes: options.plannedMinutes === undefined ? 20 : options.plannedMinutes,
       },
-      images: input.slides.flatMap(({ n, images }) => images.map((image) => ({ n, ...image }))),
+    },
+  );
+  const path = `/api/decks/${deck.id}`;
+  await Promise.all(
+    slides.flatMap(({ n, images }) =>
+      images.map(({ size, base64 }) => {
+        const data = Buffer.from(base64, 'base64');
+        return apiJson(request, owner, 'PUT', `${path}/slides/${n}/${size}`, {
+          data,
+          headers: { 'content-type': 'image/webp', 'x-content-sha256': sha256(data) },
+        });
+      }),
+    ),
+  );
+  await apiJson(request, owner, 'PATCH', path, {
+    data: {
+      rev: deck.rev,
+      links: links.map((link) => ({ ...link, active: true })),
+      notes: options.notes ?? {
+        '1': 'Agradecer a quem organizou.',
+        '2': 'Contar o caso da praça.',
+      },
+      settings: {
+        theme: options.theme ?? 'ultravioleta',
+        reactions: options.reactions ?? ['clap', 'heart', 'idea'],
+      },
     },
   });
-  expect(response.status(), await response.text()).toBe(201);
-  return (await response.json()) as Created;
+  await apiJson(request, owner, 'POST', `${path}/finish`, {
+    data: { slides: slides.map(({ n, title, w, h }) => ({ n, title, w, h })) },
+  });
+  return {
+    id: deck.id,
+    title,
+    total: titles.length,
+    links,
+    titleOf: (n) => titles[n - 1] ?? '',
+  };
 }
 
 export async function openTestRoom(
   request: APIRequestContext,
   options: RoomOptions = {},
+  account: AccountOptions = {},
 ): Promise<TestRoom> {
-  const title = options.title ?? 'Cidades que respiram';
-  const titles = options.slideTitles ?? SLIDE_TITLES.slice(0, 6);
-  const links = options.links ?? LINKS;
-  const created = await createRoom(request, {
-    title,
-    author: options.author === undefined ? 'Marina Exemplo' : options.author,
-    plannedMinutes: options.plannedMinutes === undefined ? 20 : options.plannedMinutes,
-    slides: await slideArt(titles),
-    links,
-    notes: options.notes ?? { '1': 'Agradecer a quem organizou.', '2': 'Contar o caso da praça.' },
+  const owner = await newOwner(request, {
+    name: options.author === undefined ? 'Marina Exemplo' : options.author,
+    ...account,
   });
+  const deck = await prepareDeck(request, owner, options);
+  const { id, code, audienceUrl } = await apiJson<{
+    id: string;
+    code: string;
+    audienceUrl: string;
+  }>(request, owner, 'POST', '/api/rooms', { data: { deckId: deck.id } });
+  const pair = <T>(kind: 'screen' | 'remote') =>
+    apiJson<T>(request, owner, 'POST', `/api/rooms/${id}/pair`, { data: { kind } });
+  const [{ pin }, { url }] = await Promise.all([
+    pair<{ pin: string }>('screen'),
+    pair<{ url: string }>('remote'),
+  ]);
   return {
-    ...created,
-    title,
-    total: titles.length,
-    links,
-    titleOf: (n) => titles[n - 1] ?? '',
+    id,
+    owner,
+    code,
+    audienceUrl,
+    screenPin: pin,
+    remoteUrl: url,
+    title: deck.title,
+    total: deck.total,
+    links: deck.links,
+    titleOf: deck.titleOf,
   };
 }

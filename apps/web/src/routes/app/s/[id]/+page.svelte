@@ -325,8 +325,18 @@
     font-size: clamp(44px, 7.2vw, 92px);
   }
 
+  .titulo-sala {
+    flex: 1 1 0;
+    min-width: min(100%, 300px);
+  }
+
   .apresentacao {
+    display: -webkit-box;
+    overflow: hidden;
     margin-top: 8px;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
     font-weight: 700;
     overflow-wrap: anywhere;
   }
@@ -434,6 +444,18 @@
     justify-content: flex-end;
     gap: 14px;
     padding: 18px var(--margem);
+  }
+
+  /* Two columns until the address of the audience fits in a third one. */
+  @media (max-width: 1020px) {
+    .tres {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .plateia {
+      grid-column: 1 / -1;
+      min-height: 0;
+    }
   }
 
   @media (max-width: 760px) {

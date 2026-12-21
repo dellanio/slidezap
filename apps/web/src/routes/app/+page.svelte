@@ -22,6 +22,9 @@
   import Bloco from '#lib/ui/Bloco.svelte';
   import Botao from '#lib/ui/Botao.svelte';
 
+  /** Characters from which a title takes the smaller letter. */
+  const LONG_TITLE = 40;
+
   const t = $derived(panel().dashboard);
   const tag = $derived(panel().localeTag);
   const me = $derived(account.me);
@@ -278,7 +281,7 @@
       <li class={['deck', index % 2 === 0 ? 'par' : 'impar', { primeiro: index === 0 }]}>
         <div class="capa"><Thumb {deck} slide={1} /></div>
         <div class="texto">
-          <h2>{deck.title}</h2>
+          <h2 class={{ longo: deck.title.length > LONG_TITLE }}>{deck.title}</h2>
           <!-- The links are only saved when the upload finishes. -->
           {#if status.kind !== 'incomplete'}
             <p>{t.meta(deck.slideCount, deck.linkCount)}</p>
@@ -467,6 +470,18 @@
     font-size: 72px;
   }
 
+  /* Three lines at most, whatever the title. */
+  .texto h2.longo,
+  .primeiro .texto h2.longo {
+    display: -webkit-box;
+    overflow: hidden;
+    padding-top: 0.12em;
+    font-size: 40px;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+
   .estado {
     font-weight: 700;
   }
@@ -538,11 +553,32 @@
     font-weight: 700;
   }
 
+  /* The buttons go under the words before the words run out of room. */
+  @media (max-width: 1020px) {
+    .deck,
+    .primeiro {
+      grid-template-columns: 240px minmax(0, 1fr);
+    }
+
+    .capa {
+      grid-row: span 2;
+    }
+
+    .acoes {
+      justify-content: flex-start;
+      padding-bottom: 16px;
+    }
+  }
+
   @media (max-width: 760px) {
     .deck,
     .primeiro {
       grid-template-columns: minmax(0, 1fr);
       padding-right: 0;
+    }
+
+    .capa {
+      grid-row: auto;
     }
 
     .texto {
@@ -552,6 +588,11 @@
     .texto h2,
     .primeiro .texto h2 {
       font-size: clamp(38px, 13vw, 64px);
+    }
+
+    .texto h2.longo,
+    .primeiro .texto h2.longo {
+      font-size: 34px;
     }
 
     .acoes {
