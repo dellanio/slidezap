@@ -6,6 +6,7 @@
   import { parseCode, type ErrorCode } from '@slidezap/protocol';
   import { errors } from '#lib/i18n/errors/index.ts';
   import { screen } from '#lib/i18n/screen/index.ts';
+  import { keepScreen } from '#lib/offline/register.ts';
   import { takeRefusal } from '#lib/stage/notice.ts';
   import { pair } from '#lib/stage/pair.ts';
   import {
@@ -32,6 +33,8 @@
   let failure = $state<ErrorCode | 'network' | null>(null);
 
   onMount(() => {
+    // Stored before the talk starts, for a reload without network.
+    void keepScreen();
     code = typedCode(page.url.searchParams.get('c') ?? '');
     refused = takeRefusal(code);
     void tick().then(() => document.getElementById(code ? 'pin' : 'codigo')?.focus());

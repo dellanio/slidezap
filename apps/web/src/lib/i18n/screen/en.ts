@@ -35,6 +35,12 @@ const en: Messages = {
   extra: (count: number) => `+${count}`,
   reactionCount: (count: number) => (count === 1 ? '1 reaction' : `${count} reactions`),
 
+  saving: (stored: number, total: number) => `Saving slides: ${stored} of ${total}`,
+  savingLabel: 'Slides saved on this computer',
+  offlineReady: 'Ready to go without internet',
+  noSpace: 'No room to save the slides. The big screen goes on with internet.',
+  storageBlocked: 'This browser does not save the slides. The big screen needs internet.',
+
   endedTitle: 'Thanks for following',
   linksUntil: (date: string) => `The links stay online until ${date}.`,
   replacedTitle: 'Another screen took over',
