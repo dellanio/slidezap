@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 import type { Phase, RoomClient } from '#lib/rt/types.ts';
 import Audience from './Audience.svelte';
 import { copyText } from './copy.ts';
-import { reactionGate } from './gate.ts';
 import {
   codeFromPath,
   dayAndMonth,
@@ -159,18 +158,6 @@ describe('links, reactions and the enlarged slide', () => {
     const refused = { writeText: () => Promise.reject(new Error('NotAllowedError')) };
     await expect(copyText('x', refused)).resolves.toBe(false);
     await expect(copyText('x', undefined)).resolves.toBe(false);
-  });
-
-  it('lets reactions through at the pace of the room', () => {
-    const accept = reactionGate(300);
-    expect([0, 100, 299, 300, 450, 600].map(accept)).toEqual([
-      true,
-      false,
-      false,
-      true,
-      false,
-      true,
-    ]);
   });
 
   it('tells the enlarged slide what happened since it was opened', () => {

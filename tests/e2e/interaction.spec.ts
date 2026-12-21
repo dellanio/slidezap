@@ -294,6 +294,27 @@ test('a paused slide leaves number, title, links and reactions on the phones', a
   await Promise.all([remoto.close(), plateia.close()]);
 });
 
+test('quick taps all count, in at most one message a second', async ({ browser, request }) => {
+  const room = await openTestRoom(request);
+  const { remoto, plateia } = await join(browser, room);
+  const page = plateia.page;
+  const frames = sent(plateia);
+  await page.reload();
+  await plateia.expectSlide(1, room);
+
+  const clap = page.getByRole('button', { name: 'Palmas', exact: true });
+  for (let tap = 0; tap < 4; tap += 1) await clap.click();
+  await expect(remoto.page.getByText('4 reações nos últimos 10 s')).toBeVisible();
+  // The first tap leaves at once, the rest together.
+  expect(frames.filter((frame) => frame.type === 'react')).toEqual([
+    { type: 'react', kind: 'clap', count: 1 },
+    { type: 'react', kind: 'clap', count: 3 },
+  ]);
+
+  expectNoPageErrors(remoto, plateia);
+  await Promise.all([remoto.close(), plateia.close()]);
+});
+
 test('notes stay on the remote, at the size chosen on that phone', async ({ browser, request }) => {
   const secret = 'Nota que a plateia nunca pode receber';
   const room = await openTestRoom(request, { notes: { '1': secret, '2': `${secret}, de novo` } });

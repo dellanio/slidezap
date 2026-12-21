@@ -3,13 +3,12 @@
   so without it a tap would feel lost.
 -->
 <script lang="ts">
-  import { LIMITS, type ReactionKind } from '@slidezap/protocol';
+  import type { ReactionKind } from '@slidezap/protocol';
   import { audience } from '#lib/i18n/audience/index.ts';
   import { common } from '#lib/i18n/common/index.ts';
   import Icone from '#lib/ui/Icone.svelte';
   import Reacoes from '#lib/ui/Reacoes.svelte';
   import { REACTION_ICONS } from '#lib/ui/reactions.ts';
-  import { reactionGate } from './gate.ts';
 
   interface Props {
     kinds: readonly ReactionKind[];
@@ -22,14 +21,12 @@
   const t = $derived(audience());
   const c = $derived(common());
   const SHOWN_MS = 1200;
-  // The same pace at which the room refills the allowance of a phone.
-  const accept = reactionGate(LIMITS.reactionRefillMs);
   let last = $state.raw<{ kind: ReactionKind; id: number } | null>(null);
   let sent = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
+  /** Every tap counts: the connection groups the quick ones into one message a second. */
   function tap(kind: ReactionKind): void {
-    if (!accept(performance.now())) return;
     onreact(kind);
     navigator.vibrate?.(10);
     sent += 1;
