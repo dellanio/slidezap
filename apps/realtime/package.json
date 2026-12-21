@@ -1,0 +1,22 @@
+{
+  "name": "@slidezap/realtime",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@slidezap/protocol": "workspace:*",
+    "jose": "6.3.1",
+    "valibot": "1.6.0"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.13.0",
+    "@cloudflare/workers-types": "5.20261217.1",
+    "vitest": "5.1.2",
+    "wrangler": "4.176.0"
+  }
+}

@@ -1,0 +1,62 @@
+import type {
+  DeviceStatus,
+  ErrorCode,
+  PairKind,
+  PublicState,
+  ReactionKind,
+  RoomDeck,
+  RoomSummary,
+  VoteChoice,
+} from '@slidezap/protocol';
+
+/**
+ * What the Worker may ask of a room. The object is addressed by room code, and codes are reused
+ * after a room expires, so every owner call carries the room id and a mismatch means "not here".
+ */
+
+export interface RoomCreateInput {
+  roomId: string;
+  ownerUid: string;
+  code: string;
+  publicUrl: string;
+  deck: RoomDeck;
+}
+
+export type Result<T> = { ok: true; value: T } | { ok: false; code: ErrorCode };
+
+export interface RoomLiveStatus {
+  status: 'live' | 'ended';
+  screen: DeviceStatus;
+  remote: DeviceStatus;
+}
+
+export interface AudienceSnapshot {
+  seq: number;
+  now: number;
+  state: PublicState;
+}
+
+export interface RoomRpc {
+  /** `conflict` when the code is taken. The Worker then draws another one. */
+  create(input: RoomCreateInput): Promise<Result<null>>;
+
+  // Owner calls. The Worker has already checked who owns `roomId`.
+  liveStatus(roomId: string): Promise<Result<RoomLiveStatus>>;
+  startPairing(
+    roomId: string,
+    kind: PairKind,
+  ): Promise<Result<{ secret: string; expiresAt: number }>>;
+  revoke(roomId: string, kind: PairKind): Promise<Result<null>>;
+  /** Freezes the room and returns the summary. Repeating returns the same summary. */
+  end(roomId: string): Promise<Result<RoomSummary>>;
+  /** Erases everything and closes every connection. */
+  destroy(roomId: string): Promise<Result<null>>;
+
+  // Public calls. `not_found` = never existed, `gone` = erased or expired.
+  pair(kind: PairKind, secret: string): Promise<Result<{ token: string }>>;
+  /** `null` value = nothing newer than `since`. */
+  audienceState(pid: string | null, since: number | null): Promise<Result<AudienceSnapshot | null>>;
+  audienceVote(pid: string, choice: VoteChoice): Promise<Result<null>>;
+  audienceReact(pid: string, kind: ReactionKind, count: number): Promise<Result<null>>;
+  audienceClick(pid: string, linkId: string): Promise<Result<null>>;
+}
