@@ -57,6 +57,8 @@
       memory.set(id, kind, value);
       now = Date.now();
       keep(kind, value);
+      // Known already, without waiting for the next look at the room.
+      if (room?.[kind] === 'offline') room = { ...room, [kind]: 'waiting' };
     } catch (error) {
       failure = errorMessage(error);
     }
