@@ -235,6 +235,13 @@
     {/if}
   </main>
 
+  {#if room && (screen === 'live' || screen === 'poll' || screen === 'links' || screen === 'full')}
+    <p class="denuncia">
+      <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- no router here -->
+      <a href="/denunciar?c={room.code}">{c.reportRoom}</a>
+    </p>
+  {/if}
+
   <Rodape />
 </div>
 
@@ -303,6 +310,19 @@
   /* The lists bring their own inner margin, which this screen already has. */
   .soltos {
     margin: 0 -16px;
+  }
+
+  .denuncia {
+    padding: 0 16px;
+    background: var(--leitura-fundo);
+    color: var(--leitura-texto);
+    font-size: 16px;
+  }
+
+  .denuncia a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
   }
 
   .recusa {

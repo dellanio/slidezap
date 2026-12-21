@@ -1,6 +1,6 @@
 <!-- What the upload is doing, or why it stopped. -->
 <script lang="ts">
-  import { errorMessage } from '#lib/api/index.ts';
+  import { ApiError, errorMessage } from '#lib/api/index.ts';
   import { panel } from '#lib/i18n/panel/index.ts';
   import Aviso from '#lib/ui/Aviso.svelte';
   import Bloco from '#lib/ui/Bloco.svelte';
@@ -38,6 +38,12 @@
       default:
         return '';
     }
+  });
+  // For an upload the spent quota is the space for images, which no hour of the day gives back.
+  const failureText = $derived.by(() => {
+    if (upload.phase !== 'failed') return '';
+    const full = upload.error instanceof ApiError && upload.error.code === 'quota_reached';
+    return full ? t.storageFull : errorMessage(upload.error);
   });
   const percent = $derived('fraction' in upload ? Math.round(upload.fraction * 100) : null);
   // Spoken once per phase: the counter changes too often to be read out.
@@ -78,7 +84,7 @@
       <Botao variante="claro" onclick={onclose}>{panel().cancel}</Botao>
     </div>
   {:else if upload.phase === 'failed'}
-    <Aviso tipo="erro">{errorMessage(upload.error)}</Aviso>
+    <Aviso tipo="erro">{failureText}</Aviso>
     <div class="acoes">
       <Botao onclick={onretry}>{panel().retry}</Botao>
       <Botao variante="claro" onclick={onclose}>{t.close}</Botao>

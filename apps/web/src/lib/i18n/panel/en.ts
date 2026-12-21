@@ -11,6 +11,7 @@ const en: Messages = {
   nav: {
     presentations: 'My presentations',
     signOut: 'Sign out',
+    deleteAccount: 'Delete account',
     account: 'Your account',
   },
   auth: {
@@ -76,7 +77,8 @@ const en: Messages = {
     waitlistBody:
       'Your account exists, but sign-up is still by invitation. Once invited, just sign in again. Nothing has been created so far.',
     blockedTitle: 'Account blocked',
-    blockedBody: 'This account was blocked. Contact whoever runs this site.',
+    blockedBody:
+      'This account was blocked. Contact whoever runs this site. You can use “Delete account”, at the top of the screen, to erase the account and its data.',
     deletingTitle: 'Account being deleted',
     errorTitle: 'Could not load',
     checkAgain: 'Check again',
@@ -152,6 +154,7 @@ const en: Messages = {
       no_webp: 'This browser cannot prepare the images. Use Chrome, Edge or Firefox.',
       aborted: 'The upload was cancelled.',
     },
+    storageFull: 'The free space for images is used up. New uploads are not possible for now.',
     defaultTitle: 'Presentation',
   },
   editor: {
@@ -320,6 +323,43 @@ const en: Messages = {
     rooms: (used: number, total: number) => `${used} of ${total} rooms opened today`,
     deckSize: (megabytes: number) => `Up to ${megabytes} MB per presentation`,
     audience: (count: number) => `Up to ${count} phones per room`,
+    blocked: 'Blocked account. Contact whoever runs this site. You can still delete the account.',
+    waitlist:
+      'Your account is on the waiting list: nothing was created besides the sign-in. You can delete it.',
+    remove: {
+      title: 'Delete account',
+      lead: 'Erases your account and everything in it for good. This cannot be undone.',
+      goes: {
+        decks: 'The presentations, with images, links and notes.',
+        rooms: 'The rooms, live ones included, the summaries and the links pages.',
+        others: 'The reports about your talks and your invitation.',
+        signIn: 'Your sign-in, with name and e-mail.',
+      },
+      cached:
+        'Copies of images already stored on the devices of people who watched may stay there for up to a year.',
+      blockedKept: 'Because the account is blocked, its identifier and the block are kept.',
+      word: 'Type EXCLUIR to confirm',
+      wrongWord: 'Type the word EXCLUIR.',
+      proof: 'For safety, confirm it is you before deleting.',
+      password: 'Password',
+      google: 'Confirm with Google and delete',
+      action: 'Delete my account',
+      working: 'Erasing your data',
+      part: (number: number) => `Part ${number}. Keep this tab open until it finishes.`,
+      resumeTitle: 'Deletion left halfway',
+      resumeBody:
+        'Deleting this account started and did not finish. The account can no longer be used. Finish it to erase the rest.',
+      resume: 'Finish deleting',
+      stopped: 'The deletion stopped before the end.',
+      unfinished: 'There is still data to erase. Continue the deletion.',
+      signInTitle: 'The sign-in is left',
+      signInBody: 'Your data is already erased. Confirm it is you to erase the sign-in.',
+      signInAction: 'Erase the sign-in',
+      signInGoogle: 'Confirm with Google and erase the sign-in',
+      doneTitle: 'Account deleted',
+      doneBody: 'Your data and your sign-in were erased.',
+      home: 'Go to the home page',
+    },
   },
 };
 

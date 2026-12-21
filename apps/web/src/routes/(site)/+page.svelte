@@ -1,16 +1,47 @@
 <script lang="ts">
-  import { parseCode } from '@slidezap/protocol';
+  import { LIMITS, parseCode, type SignupMode } from '@slidezap/protocol';
+  import { onMount } from 'svelte';
   import { resolve } from '$app/paths';
   import { common } from '#lib/i18n/common/index.ts';
   import { site } from '#lib/i18n/site/index.ts';
+  import Illustration from '#lib/site/Illustration.svelte';
+  import { publicApi } from '#lib/site/publicApi.ts';
   import Aviso from '#lib/ui/Aviso.svelte';
   import Botao from '#lib/ui/Botao.svelte';
   import Campo from '#lib/ui/Campo.svelte';
   import Icone from '#lib/ui/Icone.svelte';
-  import Slide from '#lib/ui/Slide.svelte';
   import Topo from '#lib/ui/Topo.svelte';
 
+  const REPOSITORY = 'https://github.com/dellanio/slidezap';
+  /** The slide the picture pretends to be on. */
+  const EXAMPLE_SLIDE = 7;
+
   const t = $derived(site());
+  const speakers = $derived([
+    t.speakers.pdf,
+    t.speakers.notes,
+    t.speakers.offline,
+    t.speakers.summary,
+    t.speakers.limits(
+      LIMITS.decksPerAccount,
+      LIMITS.deckBytes / 2 ** 20,
+      LIMITS.slidesPerDeck,
+      LIMITS.audiencePerRoom,
+    ),
+  ]);
+  const example = $derived(`${common().slide(EXAMPLE_SLIDE)}: ${t.example.title}`);
+
+  // Unknown until the server answers: the page then reads as it was built.
+  let signup = $state<SignupMode | null>(null);
+  onMount(() => {
+    publicApi.config().then(
+      (config) => (signup = config.signupMode),
+      () => {},
+    );
+  });
+  const createHref = $derived(
+    signup === 'open' ? `${resolve('/entrar')}?modo=criar` : resolve('/entrar'),
+  );
   const steps = $derived([t.steps.upload, t.steps.open, t.steps.control]);
 
   let code = $state('');
@@ -33,6 +64,13 @@
 
 <svelte:head>
   <title>{t.headTitle}</title>
+  <meta name="description" content={t.description} />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="SlideZap" />
+  <meta property="og:title" content={t.headTitle} />
+  <meta property="og:description" content={t.description} />
+  <meta property="og:locale" content={t.ogLocale} />
+  <meta name="twitter:card" content="summary" />
 </svelte:head>
 
 <Topo href={resolve('/(site)')}>
@@ -49,7 +87,7 @@
     <div class="entrada">
       <p class="chamada">{t.lead}</p>
       <div class="acoes">
-        <Botao href={resolve('/entrar')}>{t.create}</Botao>
+        <Botao href={createHref}>{t.create}</Botao>
         <form onsubmit={join} novalidate>
           <Campo
             rotulo={t.codeLabel}
@@ -71,13 +109,20 @@
           {/if}
         </div>
       </div>
+      {#if signup === 'invite'}
+        <p class="convite">{t.inviteOnly}</p>
+      {/if}
     </div>
     <div class="cena" aria-hidden="true">
       <div class="telao">
-        <Slide numero={7} titulo={t.exampleSlideTitle} />
+        <Illustration lines={t.example.lines} caption={t.example.caption} label={example} />
       </div>
       <div class="fone">
-        <Slide numero={7} titulo={t.exampleSlideTitle} />
+        <Illustration lines={t.example.lines} caption={t.example.caption} label={example} />
+        <p>
+          {common().slide(EXAMPLE_SLIDE)}
+          <b>{t.example.title}</b>
+        </p>
         <span class="icones">
           <Icone nome="palma" />
           <Icone nome="coracao" />
@@ -94,8 +139,20 @@
         <p>{step.text}</p>
       </li>
     {/each}
-    <li class="gratis">{t.free}</li>
+    <li class="gratis">
+      <p>{t.free}</p>
+      <a href={REPOSITORY} rel="external">{t.openSource}</a>
+    </li>
   </ol>
+
+  <section class="apresentadores" aria-labelledby="apresentadores">
+    <h2 id="apresentadores">{t.speakers.title}</h2>
+    <ul>
+      {#each speakers as line (line)}
+        <li>{line}</li>
+      {/each}
+    </ul>
+  </section>
 </main>
 
 <style>
@@ -120,7 +177,7 @@
 
   h1 {
     grid-column: 1 / -1;
-    padding: 24px var(--margem) 20px;
+    padding: 24px var(--margem) 28px;
     background: var(--violeta);
     color: var(--papel);
     font-size: min(10.2vw, 131px);
@@ -158,7 +215,7 @@
   }
 
   form :global(.codigo) {
-    width: 110px;
+    width: 92px;
   }
 
   form :global(.codigo input) {
@@ -170,8 +227,9 @@
     box-shadow: 0 0 0 3px var(--papel);
   }
 
+  /* The label is wider than the field: its box follows the words. */
   form :global(.codigo label) {
-    white-space: nowrap;
+    width: max-content;
   }
 
   .problema {
@@ -184,7 +242,7 @@
 
   .cena {
     position: relative;
-    min-height: 290px;
+    min-height: 306px;
     background: var(--azul);
   }
 
@@ -195,11 +253,6 @@
     width: 78%;
   }
 
-  /* Keeps the sample title clear of the phone drawn over the slide. */
-  .telao :global(figcaption) {
-    padding-left: 22%;
-  }
-
   .fone {
     position: absolute;
     bottom: 0;
@@ -207,12 +260,26 @@
     width: 158px;
     padding: 12px 8px;
     background: var(--tinta);
+    color: var(--papel);
+  }
+
+  .fone p {
+    padding: 8px 4px 6px;
+    font-size: 15px;
+    line-height: 1.2;
+  }
+
+  .fone b {
+    display: block;
+  }
+
+  .convite {
+    font-size: 16px;
   }
 
   .icones {
     display: flex;
     justify-content: space-around;
-    padding-top: 12px;
     color: var(--azul);
   }
 
@@ -238,15 +305,43 @@
 
   .passos .gratis {
     display: flex;
-    align-items: center;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    padding-left: 28px;
     background: var(--papel);
     color: var(--tinta);
     font-weight: 700;
   }
 
+  .gratis a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .apresentadores {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px 40px;
+    padding: 32px var(--margem) 36px;
+    background: var(--leitura-leve);
+  }
+
+  .apresentadores h2 {
+    color: var(--destaque);
+    font-size: clamp(44px, 6vw, 72px);
+  }
+
+  .apresentadores li {
+    padding-block: 10px;
+    border-bottom: var(--linha) solid var(--leitura-texto);
+  }
+
   @media (max-width: 760px) {
     .abertura,
-    .passos {
+    .passos,
+    .apresentadores {
       display: flex;
       flex-direction: column;
     }
@@ -255,8 +350,9 @@
       font-size: clamp(42px, 15.4vw, 64px);
     }
 
+    /* As wide as on a computer, and in from the edge so that the phone covers the words. */
     .telao {
-      width: 58%;
+      right: 40px;
     }
   }
 </style>

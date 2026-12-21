@@ -74,12 +74,20 @@ deleted by the operator.
 ## On your device
 
 - The language you chose.
-- Audience: the random identifier of the room.
-- Screen: the slide images, so a talk goes on without internet.
-- Screen and remote: a cookie with the room token, for that room only, for up to 7 days.
-- Presenter: the Firebase sign-in session.
+- Audience: the random identifier of each room (`localStorage`).
+- Screen: the slide images, slide titles, links, the position of the talk and the files of the page
+  itself (Cache Storage, with a service worker limited to the screen), so a talk goes on without
+  internet. The talk data is erased when the screen sees the room end.
+- Screen and remote: a cookie with the room token, for that room only, for up to 7 days. SlideZap
+  sets no other cookie.
+- Presenter: the Firebase sign-in session (IndexedDB); a SHA-256 fingerprint of the PDFs already
+  sent, to resume an upload (`localStorage`); the screen PIN and the remote link while the tab is
+  open and the time of the last confirmation e-mail (`sessionStorage`); and, while an account is
+  being deleted, a mark that it is under way (`localStorage`). Deleting the account clears what
+  the panel kept, except the language.
 
-There are no advertising or analytics trackers.
+There are no advertising or analytics trackers. With Google sign-in, Google's window may keep its
+own cookies.
 
 ## Logs
 

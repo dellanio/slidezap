@@ -166,3 +166,44 @@ export async function signOut(): Promise<void> {
   const { sdk, auth } = await startSession();
   await sdk.signOut(auth);
 }
+
+/** The ways this account signs in, to ask for the right proof. */
+export async function signInMethods(): Promise<{ password: boolean; google: boolean }> {
+  const { auth } = await startSession();
+  const providers = auth.currentUser?.providerData.map((each) => each.providerId) ?? [];
+  return { password: providers.includes('password'), google: providers.includes('google.com') };
+}
+
+/** When the person last proved who they are, in milliseconds; 0 when nobody is signed in. */
+export async function lastSignIn(): Promise<number> {
+  const { auth } = await startSession();
+  const result = await auth.currentUser?.getIdTokenResult();
+  return result ? Date.parse(result.authTime) : 0;
+}
+
+export async function reauthenticate(password: string): Promise<void> {
+  const { sdk, auth } = await startSession();
+  const current = auth.currentUser;
+  if (!current?.email) return;
+  const credential = sdk.EmailAuthProvider.credential(current.email, password);
+  await sdk.reauthenticateWithCredential(current, credential);
+  await current.getIdToken(true);
+}
+
+export async function reauthenticateWithGoogle(locale: string): Promise<void> {
+  const { sdk, auth } = await startSession();
+  if (!auth.currentUser) return;
+  auth.languageCode = locale;
+  await sdk.reauthenticateWithPopup(
+    auth.currentUser,
+    new sdk.GoogleAuthProvider(),
+    sdk.browserPopupRedirectResolver,
+  );
+  await auth.currentUser.getIdToken(true);
+}
+
+/** Removes the sign-in itself from Firebase Authentication, and signs out with it. */
+export async function deleteSignIn(): Promise<void> {
+  const { sdk, auth } = await startSession();
+  if (auth.currentUser) await sdk.deleteUser(auth.currentUser);
+}
