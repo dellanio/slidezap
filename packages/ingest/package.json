@@ -1,0 +1,23 @@
+{
+  "name": "@slidezap/ingest",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@slidezap/protocol": "workspace:*",
+    "pdfjs-dist": "6.5.438"
+  },
+  "devDependencies": {
+    "pdf-lib": "1.17.1",
+    "vitest": "5.1.2"
+  }
+}
