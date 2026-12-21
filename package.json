@@ -15,7 +15,7 @@
     "lint": "eslint .",
     "check": "pnpm -r --workspace-concurrency=2 run check && tsc -p tsconfig.tools.json",
     "test:unit": "pnpm --filter @slidezap/protocol --filter @slidezap/ingest --filter @slidezap/web run test",
-    "test:worker": "firebase emulators:exec --only auth,firestore --project demo-slidezap \"pnpm --filter @slidezap/realtime run test\"",
+    "test:worker": "firebase emulators:exec --config firebase.test.json --only auth,firestore --project demo-slidezap \"pnpm --filter @slidezap/realtime run test\"",
     "test": "pnpm test:unit && pnpm test:worker",
     "build": "pnpm --filter @slidezap/web run build",
     "budgets": "node scripts/budgets.mjs",

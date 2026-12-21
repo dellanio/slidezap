@@ -1,0 +1,54 @@
+:root {
+  --violeta: #4b1ed0;
+  --azul: #45c4ff;
+  --indigo: #2b0f80;
+  --tinta: #140833;
+  --tinta-2: #221150;
+  --tinta-3: #2f1b69;
+  --papel: #ffffff;
+  --lilas: #ece8fa;
+  --lilas-texto: #cfc6f2;
+  --apoio: #5f5780;
+  --rosa: #ff8fb8;
+
+  --fonte-texto: 'Sofia Sans', 'Segoe UI', system-ui, sans-serif;
+  --fonte-titulo: 'Sofia Sans Extra Condensed', 'Arial Narrow', sans-serif;
+
+  /* Inner spacing of the blocks. */
+  --margem: 40px;
+  --toque: 52px;
+  --linha: 4px;
+}
+
+@media (max-width: 760px) {
+  :root {
+    --margem: 16px;
+  }
+}
+
+/* Reading surfaces. The dark room theme swaps only these; blocks keep their colours. */
+:root,
+[data-theme='ultravioleta'] {
+  --leitura-fundo: var(--papel);
+  --leitura-leve: var(--lilas);
+  --leitura-texto: var(--tinta);
+  --destaque: var(--violeta);
+  --sobre-destaque: var(--papel);
+  --botao-secundario-fundo: var(--tinta);
+}
+
+[data-theme='escura'] {
+  --leitura-fundo: var(--tinta);
+  --leitura-leve: var(--tinta-2);
+  --leitura-texto: var(--papel);
+  --destaque: var(--azul);
+  --sobre-destaque: var(--tinta);
+  --botao-secundario-fundo: var(--tinta-3);
+}
+
+/* Declared again per theme root: a custom property resolves where it is declared. */
+:root,
+[data-theme] {
+  --botao-fundo: var(--destaque);
+  --botao-texto: var(--sobre-destaque);
+}
