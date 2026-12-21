@@ -143,7 +143,7 @@
     font-size: calc(92 * var(--u));
     line-height: 0.82;
     /* Room for the accents above the first line. */
-    padding-top: 0.08em;
+    padding-top: 0.16em;
   }
 
   .baixo {

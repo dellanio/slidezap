@@ -519,16 +519,23 @@ describe('HTTP fallback', () => {
     context.connection.stop();
   });
 
-  it('is not used once the socket has worked until three attempts fail again', async () => {
+  it('is not used where the socket has worked, until the phone changes network', async () => {
     const context = setup();
+    context.server.answer = () => Promise.resolve(stateReply(4));
     context.live();
-    context.socket().drop();
-    await tick(500);
-    context.socket().drop();
-    await tick(1000);
-    context.socket().drop();
-    await tick(0);
+    for (const wait of [500, 1000, 2000, 4000]) {
+      context.socket().drop();
+      await tick(wait);
+    }
     expect(context.calls).toEqual([]);
+    expect(context.connection.phase).toBe('reconnecting');
+
+    context.window.dispatchEvent(new Event('online'));
+    for (const wait of [500, 1000, 0]) {
+      context.socket().drop();
+      await tick(wait);
+    }
+    expect(context.connection.phase).toBe('http');
     context.connection.stop();
   });
 

@@ -16,7 +16,13 @@ export function fit(box: HTMLElement): () => void {
       text.style.fontSize = `${size}px`;
     }
   };
-  const resize = new ResizeObserver(run);
+  run();
+  // Resizing the text inside the callback itself would make the observer complain of a loop.
+  let frame = 0;
+  const resize = new ResizeObserver(() => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(run);
+  });
   resize.observe(box);
   // A change of words, as when the language loads, has to be measured again.
   const changes = new MutationObserver(run);
@@ -24,6 +30,7 @@ export function fit(box: HTMLElement): () => void {
   void document.fonts.ready.then(run);
   return () => {
     resize.disconnect();
+    cancelAnimationFrame(frame);
     changes.disconnect();
   };
 }

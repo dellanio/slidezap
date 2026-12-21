@@ -63,7 +63,10 @@ const CONNECT_TIMEOUT_MS = 10_000;
 const PONG_TIMEOUT_MS = 10_000;
 /** Shorter wait when the tab comes back: phones drop sockets without saying so. */
 const RESUME_TIMEOUT_MS = 3000;
-/** Failed attempts in a row, none of which opened, before the audience tries plain HTTP. */
+/**
+ * Failed attempts before the audience tries plain HTTP, on a network where no socket has opened.
+ * Where one has, a failure is a hiccup of the server and the socket is worth insisting on.
+ */
 const FALLBACK_AFTER = 3;
 const POLL_MS = 20_000;
 const SOCKET_RETRY_MS = 120_000;
@@ -111,6 +114,7 @@ export class RoomConnection<R extends Role> {
   private overHttp = false;
   private attempt = 0;
   private unopened = 0;
+  private everOpened = false;
   private polling = false;
   private finalReads = 0;
 
@@ -205,6 +209,7 @@ export class RoomConnection<R extends Role> {
 
   private handleOpen(): void {
     this.opened = true;
+    this.everOpened = true;
     this.unopened = 0;
     clearTimeout(this.connectTimer);
     if (this.overHttp) this.leaveHttp();
@@ -306,7 +311,8 @@ export class RoomConnection<R extends Role> {
     } else {
       this.phase = 'reconnecting';
       this.scheduleRetry();
-      if (this.role === 'audience' && this.unopened >= FALLBACK_AFTER) void this.poll();
+      if (this.role === 'audience' && !this.everOpened && this.unopened >= FALLBACK_AFTER)
+        void this.poll();
     }
     this.onChange();
   }
@@ -379,6 +385,9 @@ export class RoomConnection<R extends Role> {
     if (this.socket && this.opened) {
       this.drop(LOST);
     }
+    // The new network may be one that blocks sockets.
+    this.everOpened = false;
+    this.unopened = 0;
     this.reconnectNow();
   };
 
