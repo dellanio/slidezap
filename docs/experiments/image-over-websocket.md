@@ -89,16 +89,30 @@ To settle before turning it on:
 Set `IMAGES_OVER_WS` to `on` in the `vars` of `apps/realtime/wrangler.jsonc` and deploy, never during
 a talk. Any other value, or none, keeps it off.
 
-To repeat the measurement, after `pnpm build`:
+To repeat the measurement, after `pnpm build`, keep the Auth and Firestore emulators running in one
+terminal, at the root:
+
+```sh
+pnpm exec firebase emulators:start --only auth,firestore --project demo-slidezap
+```
+
+Start the Worker in a second one:
 
 ```sh
 cd apps/realtime
 pnpm exec wrangler dev --port 8787 --var IMAGES_OVER_WS:on \
   --var FIREBASE_PROJECT_ID:demo-slidezap --var APP_ORIGIN:http://localhost:8787 \
   --var FIRESTORE_EMULATOR_HOST:127.0.0.1:8080 --var FIREBASE_AUTH_EMULATOR_HOST:127.0.0.1:9099
-# in another terminal, at the root
+```
+
+And run the load in a third one, at the root:
+
+```sh
 node scripts/load.mjs --url http://localhost:8787 --dev-room --connections 150 --seconds 30 --react --images ws
 ```
 
-The emulator variables only unlock the development room route; no emulator needs to run. For the HTTP
-side, leave `IMAGES_OVER_WS` out and use `--images http`.
+`--dev-room` creates a throwaway account in the emulators and opens a room of its own with it, the
+same way the panel does. For the HTTP side, leave `IMAGES_OVER_WS` out and use `--images http`.
+
+The results above were taken before rooms belonged to accounts, when the script created them with a
+development route that no longer exists. The traffic of the talk that is measured is the same.

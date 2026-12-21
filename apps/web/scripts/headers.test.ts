@@ -128,6 +128,15 @@ describe('_headers', () => {
     expect(directive(rules, '/j/*', 'worker-src')).toEqual([]);
   });
 
+  it('lets the big screen run a worker of this site, never cached for long', () => {
+    for (const path of ['/screen', '/screen/*']) {
+      expect(directive(rules, path, 'worker-src'), path).toEqual(["'self'"]);
+    }
+    const script = rules.get('/screen-sw.js');
+    expect(script?.get('Cache-Control')).toBe('no-cache');
+    expect(script?.get('Content-Security-Policy')).toBe("default-src 'none'; connect-src 'self'");
+  });
+
   it('allows the Google pop-up only when Google sign-in is on', () => {
     expect(buildHeaders(demo)).not.toContain('apis.google.com');
     const on = parse(buildHeaders({ ...demo, googleLogin: true, authDomain: 'auth.example' }));

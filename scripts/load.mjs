@@ -4,6 +4,10 @@
 //   node scripts/load.mjs --url http://localhost:8787 --dev-room \
 //     --connections 150 --seconds 30 [--react] [--images ws|http] [--json]
 //
+// `--dev-room` opens a room of its own, as a new account of the panel would. It needs the Auth and
+// Firestore emulators the Worker uses, found through FIREBASE_AUTH_EMULATOR_HOST (default
+// 127.0.0.1:9099) and FIRESTORE_EMULATOR_HOST (default 127.0.0.1:8080).
+//
 // Against a room that already exists, give `--code CODE`, and `--remote-url URL` (the remote
 // address with its secret) to drive the slides from here.
 //
@@ -79,40 +83,82 @@ function fakeWebp(length) {
   return image;
 }
 
-const hashOf = (data) => createHash('sha256').update(data).digest('hex').slice(0, 32);
-
-async function post(path, body) {
-  const response = await fetch(base + path, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body),
+/** A call that must work. Bytes go as they are, anything else as JSON. */
+async function send(url, { method = 'POST', body, headers = {} } = {}) {
+  const json = body !== undefined && !Buffer.isBuffer(body);
+  const response = await fetch(url, {
+    method,
+    headers: json ? { 'content-type': 'application/json', ...headers } : headers,
+    body: json ? JSON.stringify(body) : body,
   });
-  if (!response.ok) throw new Error(`POST ${path} answered ${response.status}`);
+  if (!response.ok) {
+    throw new Error(`${method} ${new URL(url).pathname} answered ${response.status}`);
+  }
   return response;
 }
 
-/** A room of its own, with images of a realistic size (60 to 120 KB). */
+const post = (path, body) => send(base + path, { body });
+
+/** A new account of the demo project: e-mail confirmed and invited. */
+async function createAccount() {
+  const project = 'demo-slidezap';
+  const auth = `http://${process.env.FIREBASE_AUTH_EMULATOR_HOST ?? '127.0.0.1:9099'}`;
+  const firestore = `http://${process.env.FIRESTORE_EMULATOR_HOST ?? '127.0.0.1:8080'}`;
+  const identity = async (path, body) =>
+    (await send(`${auth}/identitytoolkit.googleapis.com/v1/${path}?key=demo-key`, { body })).json();
+
+  const email = `load-${randomUUID()}@example.com`;
+  const credentials = { email, password: randomUUID(), returnSecureToken: true };
+  const { idToken } = await identity('accounts:signUp', credentials);
+  await identity('accounts:sendOobCode', { requestType: 'VERIFY_EMAIL', idToken });
+  const sent = await send(`${auth}/emulator/v1/projects/${project}/oobCodes`, { method: 'GET' });
+  const { oobCodes } = await sent.json();
+  await send(oobCodes.findLast((code) => code.email === email).oobLink, { method: 'GET' });
+
+  const invite = createHash('sha256').update(email).digest('hex');
+  await send(
+    `${firestore}/v1/projects/${project}/databases/(default)/documents/invites/${invite}`,
+    {
+      method: 'PATCH',
+      headers: { authorization: 'Bearer owner' },
+      body: { fields: { usedBy: { nullValue: null }, usedAt: { nullValue: null } } },
+    },
+  );
+  // A token issued after the confirmation carries it.
+  const signedIn = await identity('accounts:signInWithPassword', credentials);
+  return { authorization: `Bearer ${signedIn.idToken}` };
+}
+
+/** A room of its own, with images of a realistic size (60 to 120 KB) for the phones. */
 async function createDevRoom() {
   const count = Math.min(120, Math.floor((seconds * 1000) / NAV_EVERY_MS) + 2);
-  const images = [];
-  const slides = Array.from({ length: count }, (_, i) => {
-    const data = fakeWebp(60_000 + Math.floor(Math.random() * 60_000));
-    const hash = hashOf(data);
-    images.push({ n: i + 1, size: 1280, hash, base64: data.toString('base64') });
-    return { n: i + 1, title: `Slide ${i + 1}`, w: 1280, h: 720, h1280: hash, h1920: hash };
-  });
-  const deck = {
-    deckId: `load-${randomUUID()}`,
-    title: 'Load test',
-    author: null,
-    plannedMinutes: null,
-    theme: 'ultravioleta',
-    reactions: ['clap', 'heart', 'idea'],
-    slides,
-    links: [],
-    notes: {},
+  const headers = await createAccount();
+  const api = async (method, path, body, extra = {}) => {
+    const response = await send(base + path, { method, body, headers: { ...headers, ...extra } });
+    return response.status === 204 ? undefined : response.json();
   };
-  return (await post('/api/dev/rooms', { deck, images })).json();
+  // The first visit creates the account.
+  await api('GET', '/api/me');
+  const { deck } = await api('POST', '/api/decks', { title: 'Load test', slideCount: count });
+  const slides = [];
+  for (let n = 1; n <= count; n += 1) {
+    // Only the 1280 image reaches a phone, so the 1920 one is small and the deck stays in bounds.
+    for (const [size, data] of [
+      [1280, fakeWebp(60_000 + Math.floor(Math.random() * 60_000))],
+      [1920, fakeWebp(2_000)],
+    ]) {
+      await api('PUT', `/api/decks/${deck.id}/slides/${n}/${size}`, data, {
+        'content-type': 'image/webp',
+        'x-content-sha256': createHash('sha256').update(data).digest('hex'),
+      });
+    }
+    slides.push({ n, title: `Slide ${n}`, w: 1280, h: 720 });
+  }
+  await api('POST', `/api/decks/${deck.id}/finish`, { slides });
+  const { id, code } = await api('POST', '/api/rooms', { deckId: deck.id });
+  const { pin } = await api('POST', `/api/rooms/${id}/pair`, { kind: 'screen' });
+  const { url } = await api('POST', `/api/rooms/${id}/pair`, { kind: 'remote' });
+  return { code, screenPin: pin, remoteUrl: url };
 }
 
 async function pairedSocket(code, kind, secret) {

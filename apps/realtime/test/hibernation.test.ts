@@ -196,6 +196,8 @@ describe('the end of a talk', () => {
     value(await room.stub.end(room.roomId));
     const state = () => call(`/api/j/${room.code}/state`);
     expect((await state()).status).toBe(200);
+    // The summary is written in the background; a room that still owes it is not erased.
+    await vi.waitFor(async () => expect(await timer(room, 'summary')).toBeUndefined());
 
     await expire(room, 'links');
 

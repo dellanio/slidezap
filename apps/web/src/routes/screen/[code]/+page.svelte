@@ -3,27 +3,26 @@
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
-  import { parseCode } from '@slidezap/protocol';
+  import { parseCode, type StageState } from '@slidezap/protocol';
   import { locale } from '#lib/i18n/locale.svelte.ts';
   import { screen } from '#lib/i18n/screen/index.ts';
+  import { createDeckKeeper, type OfflineStatus } from '#lib/offline/deck.ts';
+  import { roomMemory } from '#lib/offline/memory.ts';
+  import { keepScreen } from '#lib/offline/register.ts';
+  import { slideStore } from '#lib/offline/store.ts';
   import { createRoomClient } from '#lib/rt/client.svelte.ts';
   import type { RoomClient } from '#lib/rt/types.ts';
   import { addBurst, land, noReactions } from '#lib/stage/flying.ts';
   import { loadFonts } from '#lib/stage/fonts.ts';
   import { dayAndMonth, imageUrl } from '#lib/stage/format.ts';
+  import Guardado from '#lib/stage/Guardado.svelte';
   import { keyAction } from '#lib/stage/keys.ts';
-  import {
-    disconnected,
-    initialLocal,
-    isPending,
-    onConnected,
-    press,
-    settle,
-    shownStage,
-  } from '#lib/stage/local.ts';
+  import { followRoom, goAway, type Link } from '#lib/stage/link.ts';
+  import { initialLocal, isPending, press, shownStage } from '#lib/stage/local.ts';
   import Mensagem from '#lib/stage/Mensagem.svelte';
   import { refuse } from '#lib/stage/notice.ts';
   import Palco from '#lib/stage/Palco.svelte';
+  import { around, warmer } from '#lib/stage/warm.ts';
   import Botao from '#lib/ui/Botao.svelte';
   import Icone from '#lib/ui/Icone.svelte';
 
@@ -37,8 +36,16 @@
   const parsed = parseCode(page.params.code ?? '');
   const code = parsed.ok ? parsed.code : '';
 
+  const memory = roomMemory(code);
+  const warm = warmer();
+
   let client = $state.raw<RoomClient<'screen'> | null>(null);
   let local = $state.raw(initialLocal);
+  let link = $state<Link>('never');
+  /** The stage a reload found on this computer, shown until the room answers. */
+  let kept = $state.raw<StageState | null>(null);
+  let offline = $state.raw<OfflineStatus | null>(null);
+  let keeper: ReturnType<typeof createDeckKeeper> | null = null;
   let floating = $state.raw(noReactions);
   let reducedMotion = $state(false);
   let reconnections = $state(0);
@@ -46,12 +53,15 @@
   let fullscreen = $state(false);
 
   const phase = $derived(client?.phase ?? 'connecting');
-  const room = $derived(client?.state ?? null);
+  const room = $derived(client?.state ?? kept);
   const shown = $derived(room ? shownStage(local, room) : null);
   const slide = $derived(room?.deckImages.find((image) => image.n === shown?.slide));
   const ended = $derived(phase === 'ended' || room?.status === 'ended');
   // In these the talk is not on the wall: only words and, at most, a button.
   const away = $derived(ended || phase === 'replaced' || phase === 'notFound' || phase === 'gone');
+  // In these this screen is done with the room, and keeps nothing of it.
+  const over = $derived(away || phase === 'unauthorized');
+  const deckId = $derived(room?.deckId);
 
   function toPairing() {
     void goto(resolve(`/screen?c=${encodeURIComponent(code)}`), { replace: true });
@@ -79,8 +89,20 @@
       counterTimer = setTimeout(() => (floating = noReactions), COUNTER_MS);
     });
 
+    // What was on the wall before a reload. Read before the room is asked for, and claimed
+    // before joining it, which closes the screen of any other tab.
+    const recall = memory
+      .load()
+      .then((found) => {
+        if (!found) return;
+        kept = found.state;
+        local = found.local;
+        if (found.away) link = 'away';
+      })
+      .then(memory.claim);
+
     let gone = false;
-    void loadFonts().then(() => {
+    void Promise.all([loadFonts(), recall]).then(() => {
       if (!gone) next.start();
     });
 
@@ -102,24 +124,18 @@
 
   // Losing and regaining the connection, and each state the room sends while connected. A single
   // effect, so that the slide held on the wall is offered before it is compared with the room's.
-  let link: 'never' | 'live' | 'away' = 'never';
   $effect(() => {
     const now = phase;
-    const at = room;
+    const at = client?.state ?? null;
+    const before = kept;
     untrack(() => {
-      if (!client || !at) return;
-      if (now === 'live' && link === 'live') {
-        local = settle(local, at);
-      } else if (now === 'live') {
-        const result = onConnected(local, at, link === 'away', 0);
-        local = result.local;
-        for (const message of result.messages) client.send(message);
-        if (link === 'away') reconnections += 1;
-        link = 'live';
-      } else if (now === 'reconnecting' && link === 'live') {
-        local = disconnected(local, at);
-        link = 'away';
-      }
+      if (!client) return;
+      const result = followRoom({ link, local }, now, at, before, offline?.stored ?? 0);
+      link = result.link;
+      local = result.local;
+      for (const message of result.messages) client.send(message);
+      if (result.reconnected) reconnections += 1;
+      if (result.messages.length > 0) keeper?.retry();
     });
   });
 
@@ -129,13 +145,55 @@
     return () => clearTimeout(timer);
   });
 
-  // The neighbours are fetched ahead, so the next key shows its slide at once.
+  // The neighbours are decoded ahead, so the next key shows its slide at once.
   $effect(() => {
     if (!room || !shown) return;
-    for (const image of room.deckImages) {
-      if (Math.abs(image.n - shown.slide) !== 1) continue;
-      new Image().src = imageUrl(room.deckId, image.h1920);
-    }
+    const id = room.deckId;
+    warm(around(room.deckImages, shown.slide).map((image) => imageUrl(id, image.h1920)));
+  });
+
+  // Every slide of the talk is stored on this computer as soon as the deck is known.
+  $effect(() => {
+    const id = deckId;
+    // The development server has no service worker to serve them from.
+    if (!id || over || import.meta.env.DEV) return;
+    return untrack(() => {
+      const images = room?.deckImages ?? [];
+      const current = createDeckKeeper({
+        store: slideStore(id),
+        urls: images.map((image) => imageUrl(id, image.h1920)),
+        current: () => shown?.slide ?? 1,
+        shell: keepScreen,
+        onStatus: (status) => {
+          offline = status;
+          // The room hears how it ended. Offline this sends nothing, and reconnecting says it.
+          if (status.phase !== 'saving' && link === 'live') {
+            client?.send({ type: 'ready', cachedSlides: status.stored });
+          }
+        },
+      });
+      keeper = current;
+      return () => {
+        current.stop();
+        keeper = null;
+        offline = null;
+      };
+    });
+  });
+
+  // Once the room answers: it is the one this computer keeps from now on.
+  const paired = $derived(client?.state?.deckId);
+  $effect(() => {
+    if (paired && !over) void memory.keepOnly(paired);
+  });
+
+  $effect(() => {
+    if (!room || over) return;
+    void memory.save({ state: room, local, away: link === 'away' });
+  });
+
+  $effect(() => {
+    if (over) void memory.forget(untrack(() => deckId));
   });
 
   function toggleFullscreen() {
@@ -152,6 +210,8 @@
     // Off stage the keys stay with the browser, so Space still presses the button shown.
     if (!client || !room || away) return;
     event.preventDefault();
+    // A key before the room answers: the screen is on its own, and its slide counts.
+    if (phase !== 'live') ({ link, local } = goAway({ link, local }, room));
     const result = press(local, action, room);
     local = result.local;
     // Without a connection this returns false, and the screen has already moved on its own.
@@ -215,7 +275,11 @@
         onlyCounter={reducedMotion}
         onlanded={(id) => (floating = land(floating, id))}
         attempt={reconnections}
-      />
+      >
+        {#snippet stored(onPaper)}
+          {#if offline}<Guardado status={offline} {idle} claro={onPaper} />{/if}
+        {/snippet}
+      </Palco>
       {#if shown.blackout}
         <div class="preta"></div>
       {/if}

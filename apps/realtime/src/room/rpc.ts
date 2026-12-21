@@ -36,6 +36,12 @@ export interface AudienceSnapshot {
   state: PublicState;
 }
 
+export interface RoomOutcome {
+  summary: RoomSummary;
+  endedAt: number;
+  linksUntil: number;
+}
+
 export interface RoomRpc {
   /** `conflict` when the code is taken. The Worker then draws another one. */
   create(input: RoomCreateInput): Promise<Result<null>>;
@@ -47,8 +53,13 @@ export interface RoomRpc {
     kind: PairKind,
   ): Promise<Result<{ secret: string; expiresAt: number }>>;
   revoke(roomId: string, kind: PairKind): Promise<Result<null>>;
-  /** Freezes the room and returns the summary. Repeating returns the same summary. */
-  end(roomId: string): Promise<Result<RoomSummary>>;
+  /**
+   * Freezes the room and returns the summary. Repeating returns the same summary. With
+   * `ownerUid`, the room also checks the owner, for when the database cannot.
+   */
+  end(roomId: string, ownerUid?: string): Promise<Result<RoomSummary>>;
+  /** How the talk ended; a null value while it is still live. */
+  outcome(roomId: string): Promise<Result<RoomOutcome | null>>;
   /** Erases everything and closes every connection. */
   destroy(roomId: string): Promise<Result<null>>;
 

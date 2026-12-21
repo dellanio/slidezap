@@ -3,8 +3,8 @@ import * as v from 'valibot';
 import { HttpError } from './respond.js';
 
 /** Reads at most `limit` bytes. Counts what actually arrives, never trusting `Content-Length`. */
-async function readText(request: Request, limit: number): Promise<string> {
-  if (!request.body) return '';
+export async function readBytes(request: Request, limit: number): Promise<ArrayBuffer> {
+  if (!request.body) return new ArrayBuffer(0);
   const reader = request.body.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
@@ -18,7 +18,7 @@ async function readText(request: Request, limit: number): Promise<string> {
     }
     chunks.push(value);
   }
-  return new Blob(chunks).text();
+  return new Blob(chunks).arrayBuffer();
 }
 
 export async function readJson<TSchema extends v.GenericSchema>(
@@ -26,7 +26,7 @@ export async function readJson<TSchema extends v.GenericSchema>(
   schema: TSchema,
   limit: number = LIMITS.jsonBodyBytes,
 ): Promise<v.InferOutput<TSchema>> {
-  const text = await readText(request, limit);
+  const text = new TextDecoder().decode(await readBytes(request, limit));
   let data: unknown;
   try {
     data = JSON.parse(text);

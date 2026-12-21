@@ -20,9 +20,6 @@ export interface SummarySink {
   save(input: SummaryInput): Promise<void>;
 }
 
-/** Stands in until there is a permanent store to write to. */
-export const discardSummary: SummarySink = { save: async () => {} };
-
 /** How long to wait after the given number of failed attempts, at least one. */
 export function retryDelay(failures: number): number {
   return RETRY_MS[failures - 1] ?? LATER_RETRY_MS;
