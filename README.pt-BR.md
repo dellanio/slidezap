@@ -15,10 +15,10 @@ abre os links, reage e vota.
 - Página da plateia: slide atual, links, reações e votação. Ela reconecta sozinha e usa HTTP comum onde o
   WebSocket é bloqueado.
 - Telão comandado por teclado ou passador, que continua quando a rede cai.
-- Leitura do PDF no navegador, ainda sem uma página que a use.
-
-Contas, envio de apresentação e abertura da sala pelo painel ainda não existem. Por enquanto uma sala só
-abre no desenvolvimento local, com slides de exemplo.
+- O telão guarda todos os slides e pode até ser recarregado sem rede.
+- Contas com e-mail e senha, por convite ou com cadastro aberto.
+- O painel: enviar um PDF, lido no próprio navegador, revisar os links dele, escrever notas, abrir a sala,
+  parear os aparelhos e ver um resumo no fim.
 
 ## Rodar na sua máquina
 
