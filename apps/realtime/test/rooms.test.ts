@@ -272,7 +272,7 @@ describe('pairing through the HTTP API', () => {
     const screen = await device(user, room, 'screen');
     const revoked = await api(user, 'POST', `/api/rooms/${room.id}/revoke`, { kind: 'screen' });
     expect(revoked.status).toBe(204);
-    expect(await screen.closed()).toBe(CLOSE.replaced);
+    expect(await screen.closed()).toBe(CLOSE.unauthorized);
   });
 });
 
