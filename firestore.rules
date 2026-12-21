@@ -1,0 +1,11 @@
+rules_version = '2';
+
+// The browser never talks to the database. The Worker uses a service account, which goes
+// through IAM and is not subject to these rules.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

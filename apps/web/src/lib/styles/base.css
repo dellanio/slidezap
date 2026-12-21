@@ -1,0 +1,126 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--leitura-fundo);
+  color: var(--leitura-texto);
+  font-family: var(--fonte-texto);
+  font-size: 18px;
+  line-height: 1.4;
+}
+
+[data-theme] {
+  background: var(--leitura-fundo);
+  color: var(--leitura-texto);
+}
+
+h1,
+h2,
+h3,
+p,
+ol,
+ul,
+dl,
+dd,
+figure {
+  margin: 0;
+  padding: 0;
+}
+
+ol,
+ul {
+  list-style: none;
+}
+
+h1,
+h2,
+.titulo {
+  font-family: var(--fonte-titulo);
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: -0.005em;
+  overflow-wrap: break-word;
+}
+
+h1 {
+  font-size: clamp(42px, 7vw, 104px);
+  line-height: 0.86;
+}
+
+h2 {
+  font-size: 34px;
+  line-height: 0.95;
+}
+
+h3 {
+  font-size: 19px;
+  line-height: 1.2;
+}
+
+img,
+svg,
+canvas {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  border-radius: 0;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+/* Double ring, so that it shows on any background. */
+:focus-visible {
+  outline: 4px solid var(--indigo);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--papel);
+}
+
+.visualmente-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.margem {
+  padding: var(--margem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -49,6 +49,7 @@ Desktop.ini
 scratch/
 captures/
 tmp/
+*.png
 
 # AI agent folders and transcripts
 .claude/
@@ -65,6 +66,10 @@ CODEX.md
 .agy/
 .antigravity/
 GEMINI.md
+skills/
+.skills/
+SKILL.md
+skills-lock.json
 /brain/
 .hermes/
 .orca/
@@ -89,3 +94,14 @@ prompt*.txt
 
 # Local project documents
 .docs/
+
+# SvelteKit, Wrangler, Playwright and Firebase output
+.svelte-kit/
+.wrangler/
+.dev.vars*
+coverage/
+test-results/
+playwright-report/
+.firebase/
+*.tsbuildinfo
+*-debug.log
