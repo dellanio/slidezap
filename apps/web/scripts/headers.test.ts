@@ -11,7 +11,13 @@ import {
 
 const page = (body: string) => `<html><head><script>${body}</script></head></html>`;
 const demo: HeaderOptions = {
-  html: { home: page('a()'), privacy: page('b()'), terms: page('c()'), fallback: page('d()') },
+  html: {
+    home: page('a()'),
+    privacy: page('b()'),
+    terms: page('c()'),
+    fallback: page('d()'),
+    audience: '<html><head><script type="module" src="/_audience/a.js"></script></head></html>',
+  },
   emulatorOrigin: 'http://127.0.0.1:9099',
   googleLogin: false,
   authDomain: 'localhost',
@@ -43,7 +49,7 @@ function directive(rules: ReturnType<typeof parse>, path: string, name: string):
 }
 
 const rules = parse(buildHeaders(demo));
-const live = ['/j/*', '/screen', '/screen/*', '/remote/*', '/200'];
+const live = ['/j/*', '/audience', '/screen', '/screen/*', '/remote/*', '/200'];
 const account = ['/entrar', '/app', '/app/*'];
 const site = ['/', '/privacidade', '/termos', '/denunciar'];
 const pages = [...live, ...account, ...site];
@@ -76,7 +82,14 @@ describe('_headers', () => {
     }
     expect(directive(rules, '/', 'script-src')).toEqual(["'self'", sha('a()')]);
     expect(directive(rules, '/privacidade', 'script-src')).toContain(sha('b()'));
-    expect(directive(rules, '/j/*', 'script-src')).toContain(sha('d()'));
+    expect(directive(rules, '/screen', 'script-src')).toContain(sha('d()'));
+  });
+
+  it('lets the audience page run its own files only', () => {
+    for (const path of ['/j/*', '/audience']) {
+      expect(directive(rules, path, 'script-src'), path).toEqual(["'self'"]);
+    }
+    expect(rules.get('/_audience/*')?.get('Cache-Control')).toContain('immutable');
   });
 
   it('locks down the rest of every page', () => {
@@ -135,9 +148,10 @@ describe('_headers', () => {
 describe('_redirects', () => {
   it('answers the browser-rendered routes with the fallback and leaves prerendered ones', () => {
     const lines = buildRedirects().trim().split('\n');
-    expect(lines).toContain('/j/* /200 200');
+    expect(lines).toContain('/j/* /audience 200');
     expect(lines).toContain('/app /200 200');
-    expect(lines.every((line) => line.endsWith(' /200 200'))).toBe(true);
+    const others = lines.filter((line) => !line.startsWith('/j/'));
+    expect(others.every((line) => line.endsWith(' /200 200'))).toBe(true);
     expect(lines.some((line) => /^\/(privacidade|termos)? /.test(line))).toBe(false);
   });
 });

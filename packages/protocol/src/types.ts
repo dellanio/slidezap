@@ -202,8 +202,11 @@ export type Effect =
 // ---------------------------------------------------------------- server -> client
 
 export type ServerMessage<V extends PublicState = PublicState> =
-  /** `now` is the server clock, used to correct the device clock. */
-  | { type: 'snapshot'; seq: number; now: number; state: V }
+  /**
+   * `now` is the server clock, used to correct the device clock. `images: 'ws'` tells the audience
+   * that slide images also arrive on this socket, as binary frames.
+   */
+  | { type: 'snapshot'; seq: number; now: number; state: V; images?: 'ws' }
   | { type: 'delta'; seq: number; patch: Patch<V>; burst?: ReactionCounts }
   | { type: 'burst'; counts: ReactionCounts }
   | { type: 'ended'; linksUntil: number }

@@ -26,7 +26,8 @@
   function join(event: SubmitEvent) {
     event.preventDefault();
     submitted = true;
-    if (parsed.ok) location.assign(resolve('/j/[code]', { code: parsed.code }));
+    // The audience page is a document of its own, outside the router.
+    if (parsed.ok) location.assign(`/j/${parsed.code}`);
   }
 </script>
 

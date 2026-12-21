@@ -17,7 +17,7 @@
 
 <section class="reacoes" aria-labelledby={uid}>
   <h2 id={uid}>{t.react}</h2>
-  <div>
+  <div class={[tipos.length > 3 && 'compacta']}>
     {#each tipos as tipo (tipo)}
       <button type="button" {disabled} onclick={() => onreagir?.(tipo)}>
         <Icone nome={REACTION_ICONS[tipo]} tamanho="38px" />
@@ -49,6 +49,21 @@
     border: 0;
     font-weight: 700;
     line-height: 1.2;
+  }
+
+  /* Two rows would take too much of a phone at the full height. */
+  .compacta button {
+    min-height: 76px;
+  }
+
+  /* An answer to the touch before anything comes back from the room. */
+  button {
+    transition: filter 120ms;
+  }
+
+  button:active:not(:disabled) {
+    filter: brightness(0.75);
+    transition: none;
   }
 
   button:nth-child(3n + 1) {

@@ -1,6 +1,279 @@
 <script lang="ts">
+  import { onMount, untrack } from 'svelte';
+  import { goto } from '$app/navigation';
+  import { resolve } from '$app/paths';
+  import { page } from '$app/state';
+  import { parseCode } from '@slidezap/protocol';
+  import { locale } from '#lib/i18n/locale.svelte.ts';
   import { screen } from '#lib/i18n/screen/index.ts';
-  import PaginaMinima from '#lib/ui/PaginaMinima.svelte';
+  import { createRoomClient } from '#lib/rt/client.svelte.ts';
+  import type { RoomClient } from '#lib/rt/types.ts';
+  import { addBurst, land, noReactions } from '#lib/stage/flying.ts';
+  import { loadFonts } from '#lib/stage/fonts.ts';
+  import { dayAndMonth, imageUrl } from '#lib/stage/format.ts';
+  import { keyAction } from '#lib/stage/keys.ts';
+  import {
+    disconnected,
+    initialLocal,
+    isPending,
+    onConnected,
+    press,
+    settle,
+    shownStage,
+  } from '#lib/stage/local.ts';
+  import Mensagem from '#lib/stage/Mensagem.svelte';
+  import { refuse } from '#lib/stage/notice.ts';
+  import Palco from '#lib/stage/Palco.svelte';
+  import Botao from '#lib/ui/Botao.svelte';
+  import Icone from '#lib/ui/Icone.svelte';
+
+  /** Longer than it takes to notice a dead connection: after it the room is right. */
+  const PENDING_LIMIT_MS = 25_000;
+  const IDLE_MS = 2500;
+  /** With reduced motion, how long the counter stays after the last reaction. */
+  const COUNTER_MS = 5000;
+
+  const t = $derived(screen());
+  const parsed = parseCode(page.params.code ?? '');
+  const code = parsed.ok ? parsed.code : '';
+
+  let client = $state.raw<RoomClient<'screen'> | null>(null);
+  let local = $state.raw(initialLocal);
+  let floating = $state.raw(noReactions);
+  let reducedMotion = $state(false);
+  let reconnections = $state(0);
+  let idle = $state(true);
+  let fullscreen = $state(false);
+
+  const phase = $derived(client?.phase ?? 'connecting');
+  const room = $derived(client?.state ?? null);
+  const shown = $derived(room ? shownStage(local, room) : null);
+  const slide = $derived(room?.deckImages.find((image) => image.n === shown?.slide));
+  const ended = $derived(phase === 'ended' || room?.status === 'ended');
+  // In these the talk is not on the wall: only words and, at most, a button.
+  const away = $derived(ended || phase === 'replaced' || phase === 'notFound' || phase === 'gone');
+
+  function toPairing() {
+    void goto(resolve(`/screen?c=${encodeURIComponent(code)}`), { replace: true });
+  }
+
+  onMount(() => {
+    if (!code) {
+      void goto(resolve('/screen'), { replace: true });
+      return;
+    }
+    const next = createRoomClient('screen', code);
+    client = next;
+
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    const followMotion = () => (reducedMotion = motion.matches);
+    followMotion();
+    motion.addEventListener('change', followMotion);
+
+    let counterTimer: ReturnType<typeof setTimeout> | undefined;
+    const off = next.on('burst', (counts) => {
+      // Reduced motion: no icon is drawn, every reaction goes to the counter.
+      floating = addBurst(floating, counts, reducedMotion ? { max: 0 } : {});
+      if (!reducedMotion) return;
+      clearTimeout(counterTimer);
+      counterTimer = setTimeout(() => (floating = noReactions), COUNTER_MS);
+    });
+
+    let gone = false;
+    void loadFonts().then(() => {
+      if (!gone) next.start();
+    });
+
+    return () => {
+      gone = true;
+      off();
+      clearTimeout(counterTimer);
+      motion.removeEventListener('change', followMotion);
+      next.stop();
+    };
+  });
+
+  // The room refused this browser: back to typing a PIN.
+  $effect(() => {
+    if (phase !== 'unauthorized') return;
+    refuse(code);
+    toPairing();
+  });
+
+  // Losing and regaining the connection, and each state the room sends while connected. A single
+  // effect, so that the slide held on the wall is offered before it is compared with the room's.
+  let link: 'never' | 'live' | 'away' = 'never';
+  $effect(() => {
+    const now = phase;
+    const at = room;
+    untrack(() => {
+      if (!client || !at) return;
+      if (now === 'live' && link === 'live') {
+        local = settle(local, at);
+      } else if (now === 'live') {
+        const result = onConnected(local, at, link === 'away', 0);
+        local = result.local;
+        for (const message of result.messages) client.send(message);
+        if (link === 'away') reconnections += 1;
+        link = 'live';
+      } else if (now === 'reconnecting' && link === 'live') {
+        local = disconnected(local, at);
+        link = 'away';
+      }
+    });
+  });
+
+  $effect(() => {
+    if (phase !== 'live' || !isPending(local)) return;
+    const timer = setTimeout(() => (local = initialLocal), PENDING_LIMIT_MS);
+    return () => clearTimeout(timer);
+  });
+
+  // The neighbours are fetched ahead, so the next key shows its slide at once.
+  $effect(() => {
+    if (!room || !shown) return;
+    for (const image of room.deckImages) {
+      if (Math.abs(image.n - shown.slide) !== 1) continue;
+      new Image().src = imageUrl(room.deckId, image.h1920);
+    }
+  });
+
+  function toggleFullscreen() {
+    const request = document.fullscreenElement
+      ? document.exitFullscreen()
+      : document.documentElement.requestFullscreen?.();
+    void request?.catch(() => {});
+  }
+
+  function keydown(event: KeyboardEvent) {
+    const action = keyAction(event);
+    if (!action) return;
+    if (action === 'fullscreen') return toggleFullscreen();
+    // Off stage the keys stay with the browser, so Space still presses the button shown.
+    if (!client || !room || away) return;
+    event.preventDefault();
+    const result = press(local, action, room);
+    local = result.local;
+    // Without a connection this returns false, and the screen has already moved on its own.
+    if (result.command) client.send(result.command);
+  }
+
+  let idleTimer: ReturnType<typeof setTimeout> | undefined;
+  function moved() {
+    idle = false;
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => (idle = true), IDLE_MS);
+  }
+  $effect(() => () => clearTimeout(idleTimer));
+
+  const title = $derived(
+    [t.stageTitle, room?.title ?? code].filter(Boolean).join(' · ') + ' · SlideZap',
+  );
+  const announcement = $derived.by(() => {
+    if (!room || !slide || ended) return '';
+    const position = t.position(slide.n, room.totalSlides, slide.title);
+    if (shown?.blackout) return `${t.blackout}. ${position}`;
+    if (!room.poll) return position;
+    return `${position}. ${room.poll.open ? t.pollOpen : t.pollClosed}`;
+  });
 </script>
 
-<PaginaMinima titulo={screen().stageTitle} />
+<svelte:head>
+  <title>{title}</title>
+</svelte:head>
+
+<svelte:window onkeydown={keydown} onpointermove={moved} onpointerdown={moved} />
+<svelte:document onfullscreenchange={() => (fullscreen = document.fullscreenElement !== null)} />
+
+{#snippet pairAgain()}
+  <Botao onclick={toPairing}>{t.pairAgain}</Botao>
+{/snippet}
+
+<div class={['telao', { parado: idle }]}>
+  {#if ended}
+    <Mensagem
+      titulo={t.endedTitle}
+      texto={room?.linksUntil
+        ? t.linksUntil(dayAndMonth(room.linksUntil, locale.current))
+        : undefined}
+    />
+  {:else if phase === 'replaced'}
+    <Mensagem titulo={t.replacedTitle} texto={t.replacedText} children={pairAgain} />
+  {:else if phase === 'notFound'}
+    <Mensagem titulo={t.missingTitle} texto={t.notFound} children={pairAgain} />
+  {:else if phase === 'gone'}
+    <Mensagem titulo={t.goneTitle} texto={t.gone} children={pairAgain} />
+  {:else if room && slide && shown}
+    <main>
+      <h1 class="visualmente-oculto">{t.stageTitle}</h1>
+      <Palco
+        state={room}
+        {slide}
+        reconnecting={phase !== 'live'}
+        reactions={floating.items}
+        extra={floating.extra}
+        onlyCounter={reducedMotion}
+        onlanded={(id) => (floating = land(floating, id))}
+        attempt={reconnections}
+      />
+      {#if shown.blackout}
+        <div class="preta"></div>
+      {/if}
+    </main>
+  {:else}
+    <Mensagem titulo={phase === 'reconnecting' ? t.reconnecting : t.connecting} />
+  {/if}
+
+  <p class="visualmente-oculto" aria-live="polite">{announcement}</p>
+
+  {#if !idle && !shown?.blackout}
+    <button
+      type="button"
+      class="cheia"
+      onclick={(event) => {
+        // Otherwise a later Space would press the button again.
+        event.currentTarget.blur();
+        toggleFullscreen();
+      }}
+    >
+      <Icone nome="tela-cheia" />
+      {fullscreen ? t.leaveFullscreen : t.fullscreen}
+    </button>
+  {/if}
+</div>
+
+<style>
+  .telao {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: var(--tinta);
+    container-type: size;
+  }
+
+  .parado {
+    cursor: none;
+  }
+
+  /* Pure black, the one colour outside the palette: nothing may glow on the wall. */
+  .preta {
+    position: absolute;
+    inset: 0;
+    background: #000;
+  }
+
+  .cheia {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: var(--toque);
+    padding: 6px 14px;
+    border: 0;
+    background: var(--papel);
+    color: var(--tinta);
+    font-weight: 700;
+  }
+</style>

@@ -1,5 +1,27 @@
-import type { Env } from '../env.js';
+import {
+  CLOSE,
+  LIMITS,
+  PING,
+  PONG,
+  viewFor,
+  type PairKind,
+  type ReactionKind,
+  type Role,
+  type RoomSummary,
+  type VoteChoice,
+} from '@slidezap/protocol';
+import { imagesOverSocket, type Env } from '../env.js';
+import { cookieName, readCookie } from '../lib/cookies.js';
+import { randomSecret, sha256Hex } from '../lib/crypto.js';
 import { SqliteObject, type Migrations } from '../lib/migrate.js';
+import type { SlidePush } from './images.js';
+import { LiveRoom } from './live.js';
+import { handleMessage } from './messages.js';
+import { deviceStatus, holdsToken, newSecret, redeem } from './pairing.js';
+import type { AudienceSnapshot, Result, RoomCreateInput, RoomLiveStatus, RoomRpc } from './rpc.js';
+import { attachmentOf, close, newAttachment, openSockets, rejectSocket } from './sockets.js';
+import type { RoomRecord } from './store.js';
+import { discardSummary, retryDelay, type SummarySink } from './summary.js';
 
 /** Times are epoch milliseconds; `bucket` is time in 10 s windows. */
 const MIGRATIONS: Migrations = [
@@ -18,9 +40,316 @@ const MIGRATIONS: Migrations = [
   ],
 ];
 
+/** Set on a socket answer for a code that never existed, so the Worker can count the miss. */
+export const MISS_HEADER = 'x-room-miss';
+
+const ok = <T>(value: T): Result<T> => ({ ok: true, value });
+
+function roleOf(request: Request): Role | null {
+  const role = new URL(request.url).pathname.split('/')[3];
+  return role === 'audience' || role === 'screen' || role === 'remote' ? role : null;
+}
+
 /** One live talk and its links page. Addressed by room code. */
-export class RoomDO extends SqliteObject {
+export class RoomDO extends SqliteObject implements RoomRpc {
+  /** Replaceable, so tests can fail the save or lower the ceiling. */
+  sink: SummarySink = discardSummary;
+  audienceLimit: number = LIMITS.audiencePerRoom;
+  readonly #room: LiveRoom;
+  #delivering: Promise<void> | null = null;
+
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env, MIGRATIONS);
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(PING, PONG));
+    this.#room = new LiveRoom(
+      ctx,
+      (deckId, hash) => env.DECK.get(env.DECK.idFromName(deckId)).get(hash),
+      imagesOverSocket(env),
+    );
+  }
+
+  /** Experimental image push. Tests turn it on and replace its loader. */
+  get images(): SlidePush {
+    return this.#room.images;
+  }
+
+  // ------------------------------------------------------------ owner
+
+  async create(input: RoomCreateInput): Promise<Result<null>> {
+    if (this.#room.record()) return { ok: false, code: 'conflict' };
+    const now = Date.now();
+    this.ensureSchema();
+    this.#room.create(input, now);
+    await this.#room.timers.touch(now);
+    return ok(null);
+  }
+
+  async liveStatus(roomId: string): Promise<Result<RoomLiveStatus>> {
+    const owned = this.#owned(roomId);
+    if (!owned.ok) return owned;
+    const now = Date.now();
+    const status = (kind: PairKind) =>
+      deviceStatus(this.#room.store, kind, openSockets(this.ctx, kind).length > 0, now);
+    return ok({
+      status: owned.value.state.status,
+      screen: status('screen'),
+      remote: status('remote'),
+    });
+  }
+
+  async startPairing(
+    roomId: string,
+    kind: PairKind,
+  ): Promise<Result<{ secret: string; expiresAt: number }>> {
+    const { secret, hash } = await newSecret(kind);
+    const owned = this.#owned(roomId);
+    if (!owned.ok) return owned;
+    if (owned.value.state.status === 'ended') return { ok: false, code: 'conflict' };
+
+    const now = Date.now();
+    const expiresAt = now + LIMITS.pinTtlMs;
+    this.#room.store.putPairing(kind, hash, expiresAt);
+    await this.#room.timers.touch(now);
+    return ok({ secret, expiresAt });
+  }
+
+  async revoke(roomId: string, kind: PairKind): Promise<Result<null>> {
+    const owned = this.#owned(roomId);
+    if (!owned.ok) return owned;
+    this.#room.store.deletePairing(kind);
+    this.#room.store.deleteTokens(kind);
+    this.#disconnect(kind);
+    return ok(null);
+  }
+
+  async end(roomId: string): Promise<Result<RoomSummary>> {
+    const owned = this.#owned(roomId);
+    return owned.ok ? ok(await this.#end()) : owned;
+  }
+
+  async destroy(roomId: string): Promise<Result<null>> {
+    const record = this.#room.record();
+    if (!record) {
+      return this.#room.store.isGone() ? ok(null) : { ok: false, code: 'not_found' };
+    }
+    if (record.roomId !== roomId) return { ok: false, code: 'not_found' };
+    await this.#room.erase();
+    return ok(null);
+  }
+
+  /** The id behind this code. Only the emulator-only routes, which have no database, ask. */
+  async identify(): Promise<Result<string>> {
+    const found = this.#room.lookup(Date.now());
+    return found.ok ? ok(found.record.roomId) : found;
+  }
+
+  // ------------------------------------------------------------ public
+
+  async pair(kind: PairKind, secret: string): Promise<Result<{ token: string }>> {
+    const token = randomSecret();
+    const [secretHash, tokenHash] = await Promise.all([sha256Hex(secret), sha256Hex(token)]);
+    const now = Date.now();
+    const found = this.#room.lookup(now);
+    if (!found.ok) return found;
+    if (found.record.state.status === 'ended') return { ok: false, code: 'pin_expired' };
+
+    const redeemed = redeem(this.#room.store, kind, secretHash, tokenHash, now);
+    if (!redeemed.ok) return redeemed;
+    // The pairing is complete: whoever held this role before is out.
+    this.#disconnect(kind);
+    await this.#room.timers.touch(now);
+    return ok({ token });
+  }
+
+  async audienceState(
+    pid: string | null,
+    since: number | null,
+  ): Promise<Result<AudienceSnapshot | null>> {
+    const now = Date.now();
+    const found = this.#room.lookup(now);
+    if (!found.ok) return found;
+    const { record } = found;
+    if (pid && record.state.status === 'live') {
+      const joined = await this.#joinOverHttp(pid, now);
+      if (!joined.ok) return joined;
+    }
+    const seq = record.seq.audience;
+    if (since === seq) return ok(null);
+    const state = viewFor('audience', record.sent.audience ?? record.state, this.#room.deck());
+    return ok({ seq, now, state });
+  }
+
+  async audienceVote(pid: string, choice: VoteChoice): Promise<Result<null>> {
+    return this.#overHttp(pid, (now) => this.#room.vote(pid, choice, now));
+  }
+
+  async audienceReact(pid: string, kind: ReactionKind, count: number): Promise<Result<null>> {
+    return this.#overHttp(pid, (now) => this.#room.reactOverHttp(pid, kind, count, now));
+  }
+
+  async audienceClick(pid: string, linkId: string): Promise<Result<null>> {
+    return this.#overHttp(pid, () => this.#room.click(pid, linkId));
+  }
+
+  // ------------------------------------------------------------ WebSocket
+
+  /** Upgrade requests forwarded by the Worker, which has already checked `Origin` and code. */
+  override async fetch(request: Request): Promise<Response> {
+    const role = roleOf(request);
+    if (!role) return new Response(null, { status: 404 });
+    const token = role === 'audience' ? null : readCookie(request, cookieName(role));
+    const tokenHash = token ? await sha256Hex(token) : null;
+
+    const now = Date.now();
+    const found = this.#room.lookup(now);
+    if (!found.ok) {
+      const miss = found.code === 'not_found' ? { [MISS_HEADER]: '1' } : undefined;
+      return rejectSocket(CLOSE.notFound, miss);
+    }
+    if (found.record.state.status === 'ended') return rejectSocket(CLOSE.ended);
+    if (role !== 'audience' && !(tokenHash && holdsToken(this.#room.store, role, tokenHash))) {
+      return rejectSocket(CLOSE.unauthorized);
+    }
+    if (role === 'audience' && openSockets(this.ctx, role).length >= this.audienceLimit) {
+      return rejectSocket(CLOSE.full);
+    }
+
+    const { 0: client, 1: server } = new WebSocketPair();
+    this.ctx.acceptWebSocket(server, [role]);
+    server.serializeAttachment(newAttachment(role, now));
+    this.#room.outbox.snapshot(server, found.record, role);
+    if (role === 'audience' && this.images.enabled) this.ctx.waitUntil(this.images.greet(server));
+    if (role === 'screen') this.#room.outbox.metricsChanged();
+    if (role === 'remote') {
+      this.#room.outbox.greetRemote(server, now);
+      this.#room.watchReactionDecay();
+    }
+    await this.#room.timers.touch(now);
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  override async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
+    // A socket the room has already closed may still have frames on the way.
+    if (ws.readyState !== WebSocket.READY_STATE_OPEN) return;
+    await handleMessage(this.#room, ws, message, () => this.#end());
+  }
+
+  override async webSocketClose(ws: WebSocket): Promise<void> {
+    this.#left(ws);
+  }
+
+  override async webSocketError(ws: WebSocket): Promise<void> {
+    this.#left(ws);
+  }
+
+  // ------------------------------------------------------------ deadlines
+
+  override async alarm(): Promise<void> {
+    if (!this.#room.record()) return;
+    for (const kind of this.#room.store.dueTimers(Date.now())) {
+      if (kind === 'links') {
+        await this.#room.erase();
+        return;
+      }
+      if (kind === 'idle') {
+        await this.#end();
+        // A deadline left in the past would fire the alarm again and again.
+        await this.#room.timers.clear('idle');
+      } else {
+        await this.#deliverSummary();
+      }
+    }
+    await this.#room.timers.arm();
+  }
+
+  // ------------------------------------------------------------ helpers
+
+  #owned(roomId: string): Result<RoomRecord> {
+    const found = this.#room.lookup(Date.now());
+    if (!found.ok) return found;
+    return found.record.roomId === roomId ? ok(found.record) : { ok: false, code: 'not_found' };
+  }
+
+  async #end(): Promise<RoomSummary> {
+    const now = Date.now();
+    const wasLive = this.#room.record()?.state.status === 'live';
+    const summary = await this.#room.end(now);
+    if (wasLive) {
+      // The retry is scheduled before the first attempt, so a restart cannot lose the summary.
+      await this.#room.timers.set('summary', now + retryDelay(1));
+      this.ctx.waitUntil(this.#deliverSummary());
+    }
+    return summary;
+  }
+
+  #deliverSummary(): Promise<void> {
+    this.#delivering ??= this.#trySummary().finally(() => {
+      this.#delivering = null;
+    });
+    return this.#delivering;
+  }
+
+  async #trySummary(): Promise<void> {
+    const record = this.#room.record();
+    const pending = record && this.#room.store.summary();
+    if (!record) return;
+    if (!pending || pending.saved) return this.#room.timers.clear('summary');
+
+    let saved = true;
+    try {
+      await this.sink.save({
+        roomId: record.roomId,
+        ownerUid: record.ownerUid,
+        code: record.state.code,
+        summary: pending.summary,
+        endedAt: record.state.endedAt ?? Date.now(),
+        linksUntil: record.state.linksUntil ?? Date.now(),
+      });
+    } catch {
+      saved = false;
+    }
+    // The room may have been erased while the save was in flight.
+    if (this.#room.record()?.roomId !== record.roomId) return;
+
+    if (saved) {
+      this.#room.store.saveSummary({ ...pending, saved });
+      await this.#room.timers.clear('summary');
+    } else {
+      const failures = pending.failures + 1;
+      this.#room.store.saveSummary({ ...pending, failures });
+      await this.#room.timers.set('summary', Date.now() + retryDelay(failures));
+    }
+  }
+
+  #disconnect(kind: PairKind): void {
+    for (const ws of openSockets(this.ctx, kind)) close(ws, CLOSE.replaced);
+    this.#room.outbox.metricsChanged();
+  }
+
+  async #joinOverHttp(pid: string, now: number): Promise<Result<null>> {
+    if (!this.#room.activity.admit(pid, now)) return { ok: false, code: 'rate_limited' };
+    this.#room.store.seeParticipant(pid, now);
+    this.#room.presenceChanged(now);
+    await this.#room.timers.touch(now);
+    return ok(null);
+  }
+
+  /** An action of the HTTP fallback. After the talk ends it is accepted and ignored. */
+  async #overHttp(pid: string, act: (now: number) => void): Promise<Result<null>> {
+    const now = Date.now();
+    const found = this.#room.lookup(now);
+    if (!found.ok) return found;
+    if (found.record.state.status === 'ended') return ok(null);
+    const joined = await this.#joinOverHttp(pid, now);
+    if (joined.ok) act(now);
+    return joined;
+  }
+
+  #left(ws: WebSocket): void {
+    const now = Date.now();
+    const found = this.#room.lookup(now);
+    if (!found.ok || found.record.state.status === 'ended') return;
+    if (attachmentOf(ws).role === 'audience') this.#room.presenceChanged(now, ws);
+    else this.#room.outbox.metricsChanged();
   }
 }

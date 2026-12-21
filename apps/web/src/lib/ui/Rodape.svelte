@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { resolve } from '$app/paths';
   import { common } from '#lib/i18n/common/index.ts';
   import { LOCALES } from '#lib/i18n/detect.ts';
   import { locale, setLocale } from '#lib/i18n/locale.svelte.ts';
@@ -9,8 +8,11 @@
 
 <footer class="rodape">
   <nav aria-label={t.footerMenu}>
-    <a href={resolve('/(site)/privacidade')}>{t.privacy}</a>
-    <a href={resolve('/(site)/termos')}>{t.terms}</a>
+    <!-- Plain addresses: the audience page draws this footer without the SvelteKit router. -->
+    <!-- eslint-disable svelte/no-navigation-without-resolve -->
+    <a href="/privacidade">{t.privacy}</a>
+    <a href="/termos">{t.terms}</a>
+    <!-- eslint-enable svelte/no-navigation-without-resolve -->
   </nav>
   <div role="group" aria-label={t.language}>
     {#each LOCALES as option (option)}
