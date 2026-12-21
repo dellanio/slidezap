@@ -12,3 +12,4 @@ export * from './view.js';
 export * from './patch.js';
 export * from './reduce.js';
 export * from './tokenBucket.js';
+export * from './quiz.js';
