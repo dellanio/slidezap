@@ -30,6 +30,8 @@ const en: Messages = {
     `Slide ${number} of ${total}: ${title}`,
   connecting: 'Connecting the big screen…',
   reconnecting: 'Reconnecting',
+  noConnection:
+    'Check the internet on this computer. The big screen keeps trying; there is no need to reload.',
   fullscreen: 'Full screen',
   leaveFullscreen: 'Leave full screen',
   extra: (count: number) => `+${count}`,
@@ -43,6 +45,7 @@ const en: Messages = {
 
   endedTitle: 'Thanks for following',
   linksUntil: (date: string) => `The links stay online until ${date}.`,
+  endedText: 'This room is closed.',
   replacedTitle: 'Another screen took over',
   replacedText: 'Only one screen stays on at a time. To use this one again, create a new PIN.',
   missingTitle: 'Room not found',

@@ -28,6 +28,8 @@ const ptBR = {
     `Slide ${number} de ${total}: ${title}`,
   connecting: 'Conectando ao telão…',
   reconnecting: 'Reconectando',
+  noConnection:
+    'Confira a internet deste computador. O telão tenta de novo sozinho; não precisa recarregar.',
   fullscreen: 'Tela cheia',
   leaveFullscreen: 'Sair da tela cheia',
   extra: (count: number) => `+${count}`,
@@ -41,6 +43,7 @@ const ptBR = {
 
   endedTitle: 'Obrigado por acompanhar',
   linksUntil: (date: string) => `Os links continuam no ar até ${date}.`,
+  endedText: 'Esta sala foi encerrada.',
   replacedTitle: 'Outro telão assumiu',
   replacedText: 'Só um telão fica ligado por vez. Para voltar a usar este, gere um PIN novo.',
   missingTitle: 'Sala não encontrada',

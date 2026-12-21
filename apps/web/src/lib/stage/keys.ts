@@ -1,6 +1,7 @@
 /** Keyboard and USB clicker keys of the big screen. */
 export type StageAction = 'next' | 'prev' | 'first' | 'last' | 'blackout' | 'timerReset';
-export type KeyAction = StageAction | 'fullscreen';
+/** Full screen and theme belong to this computer alone: the room never hears of them. */
+export type KeyAction = StageAction | 'fullscreen' | 'theme';
 
 const KEYS: Record<string, KeyAction> = {
   ArrowRight: 'next',
@@ -14,6 +15,7 @@ const KEYS: Record<string, KeyAction> = {
   '.': 'blackout',
   f: 'fullscreen',
   r: 'timerReset',
+  t: 'theme',
 };
 
 export type KeyPress = Pick<

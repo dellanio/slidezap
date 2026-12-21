@@ -14,6 +14,8 @@
   import { fit } from './fit.ts';
   import { displayUrl } from './format.ts';
   import type { Flying } from './flying.ts';
+  import type { StagePointer } from './pointerLayer.ts';
+  import Ponteiro from './Ponteiro.svelte';
 
   interface Props {
     state: StageState;
@@ -26,6 +28,8 @@
     onlanded: (id: number) => void;
     /** Goes up on each reconnection, to ask again for a slide that failed to load without one. */
     attempt: number;
+    /** The laser and the spotlight, over the slide only. */
+    pointer: StagePointer;
     /** What the side column says about the slides stored on this computer. */
     stored?: Snippet<[onPaper: boolean]>;
   }
@@ -39,6 +43,7 @@
     onlyCounter,
     onlanded,
     attempt,
+    pointer,
     stored,
   }: Props = $props();
 
@@ -53,6 +58,10 @@
   );
 </script>
 
+{#snippet ponteiro()}
+  <Ponteiro {pointer} ratio={slide.w / slide.h} />
+{/snippet}
+
 <div class="quadro">
   {#if invite}
     <div class={['abertura', { ultimo: isLast }]}>
@@ -60,7 +69,9 @@
         <p class="titulo">{isLast ? t.callLast : t.call}</p>
       </div>
       <div class="baixo">
-        <div class="pequeno"><Encaixe deckId={room.deckId} {slide} {attempt} lugar="canto" /></div>
+        <div class="pequeno">
+          <Encaixe deckId={room.deckId} {slide} {attempt} lugar="canto" sobre={ponteiro} />
+        </div>
         <div class="raia">
           <Flutuantes itens={reactions} onchegou={onlanded} />
           {#if counter}<p class="contador">{counter}</p>{/if}
@@ -76,7 +87,9 @@
     </div>
   {:else}
     <div class="comum">
-      <div class="area"><Encaixe deckId={room.deckId} {slide} {attempt} /></div>
+      <div class="area">
+        <Encaixe deckId={room.deckId} {slide} {attempt} sobre={ponteiro} />
+      </div>
       {#if openPoll}
         <div class="faixa">
           <p class="rotulo">{t.pollOpen}</p>
@@ -176,8 +189,8 @@
     justify-content: center;
     align-items: center;
     width: calc(560 * var(--u));
-    background: var(--papel);
-    color: var(--tinta);
+    background: var(--leitura-fundo);
+    color: var(--leitura-texto);
     text-align: center;
   }
 
@@ -284,6 +297,19 @@
     font-weight: 700;
   }
 
+  /* ------------------------------------------------------------ dark room */
+
+  /* On ink the white of the QR is a card: it needs air around it, which paper gave for free. */
+  :global([data-theme='escura']) .qr-grande {
+    width: calc(524 * var(--u));
+    margin-bottom: calc(14 * var(--u));
+  }
+
+  :global([data-theme='escura']) .qr-ampliado {
+    width: min(82cqh, 90cqw);
+    margin-bottom: calc(14 * var(--u));
+  }
+
   /* ------------------------------------------------------------ shared */
 
   .contador {
@@ -299,8 +325,8 @@
   .aviso {
     flex: none;
     padding: calc(4 * var(--u)) calc(8 * var(--u));
-    background: var(--lilas);
-    color: var(--tinta);
+    background: var(--leitura-leve);
+    color: var(--leitura-texto);
     text-align: center;
     font-size: calc(18 * var(--u));
     font-weight: 700;
@@ -313,8 +339,8 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    background: var(--papel);
-    color: var(--tinta);
+    background: var(--leitura-fundo);
+    color: var(--leitura-texto);
   }
 
   .qr-ampliado {
