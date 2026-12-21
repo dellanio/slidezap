@@ -6,6 +6,7 @@ import {
   type HttpReply,
   type SocketHandlers,
 } from './connection.ts';
+import { IMAGE_WAIT_MS, KEPT_IMAGES } from './images.ts';
 
 const PID = 'ab'.repeat(16);
 
@@ -34,6 +35,10 @@ class FakeSocket {
 
   receive(message: object): void {
     this.handlers.message(JSON.stringify(message));
+  }
+
+  binary(data: ArrayBuffer): void {
+    this.handlers.message(data);
   }
 
   drop(code = 1006): void {
@@ -697,6 +702,145 @@ describe('reactions', () => {
     socket().open();
     await tick(2000);
     expect(reacts(socket())).toEqual([]);
+    connection.stop();
+  });
+});
+
+describe('images pushed over the socket', () => {
+  const hashOf = (n: number) => n.toString(16).padStart(32, '0');
+  const frame = (n: number) => {
+    const bytes = new Uint8Array(20);
+    bytes[15] = n;
+    bytes.set([1, 2, 3, 4], 16);
+    return bytes.buffer;
+  };
+  const slideAt = (n: number) => ({
+    slide: n,
+    maxSlideReached: n,
+    slides: [{ n, title: 't', w: 1280, h: 720, h1280: hashOf(n), h1920: 'b' }],
+  });
+
+  let created: Blob[] = [];
+  let revoked: string[] = [];
+  beforeEach(() => {
+    created = [];
+    revoked = [];
+    vi.spyOn(URL, 'createObjectURL').mockImplementation(
+      (blob) => `blob:${created.push(blob as Blob)}`,
+    );
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation((url) => void revoked.push(url));
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  /** A room whose server announced that images come over the socket. */
+  function pushing<R extends Role = 'audience'>(role?: R) {
+    const context = setup(role);
+    context.connection.start();
+    context.socket().open();
+    context.socket().receive({ ...snapshot(1, slideAt(1)), images: 'ws' });
+    return context;
+  }
+
+  it('expects the image of the current slide and keeps what arrives', async () => {
+    const { connection, socket } = pushing();
+    expect(connection.pushed?.awaited).toBe(hashOf(1));
+    socket().binary(frame(1));
+    expect(connection.pushed?.awaited).toBeNull();
+    expect(connection.pushed?.urls.get(hashOf(1))).toBe('blob:1');
+    expect(created[0]?.type).toBe('image/webp');
+    expect(new Uint8Array(await (created[0] as Blob).arrayBuffer())).toEqual(
+      new Uint8Array([1, 2, 3, 4]),
+    );
+    socket().receive({ type: 'delta', seq: 2, patch: slideAt(2) });
+    expect(connection.pushed?.awaited).toBe(hashOf(2));
+    socket().binary(frame(2));
+    expect(connection.pushed?.awaited).toBeNull();
+  });
+
+  it('gives up after a moment, and tells the screens', async () => {
+    const changes = vi.fn();
+    const context = setup();
+    const sockets: FakeSocket[] = [];
+    const connection = new RoomConnection(
+      'audience',
+      'K7QM',
+      {
+        socket: (path, handlers) => {
+          const socket = new FakeSocket(path, handlers);
+          sockets.push(socket);
+          return socket;
+        },
+        http: () => Promise.reject(new Error('offline')),
+        now: () => Date.now(),
+        random: () => 0,
+        participantId: () => PID,
+        window: context.window,
+        document: context.document,
+      },
+      changes,
+    );
+    connection.start();
+    sockets[0]?.open();
+    sockets[0]?.receive({ ...snapshot(1, slideAt(1)), images: 'ws' });
+    changes.mockClear();
+    await tick(IMAGE_WAIT_MS - 1);
+    expect(connection.pushed?.awaited).toBe(hashOf(1));
+    expect(changes).not.toHaveBeenCalled();
+    await tick(1);
+    expect(connection.pushed?.awaited).toBeNull();
+    expect(changes).toHaveBeenCalledOnce();
+    connection.stop();
+  });
+
+  it('waits for nothing when the room announces nothing', () => {
+    const { connection, socket, live } = setup();
+    live(slideAt(1));
+    socket().receive({ type: 'delta', seq: 2, patch: slideAt(2) });
+    expect(connection.pushed).toBeNull();
+  });
+
+  it('does not wait for an image it already has, nor for a withheld one', () => {
+    const { connection, socket } = pushing();
+    socket().binary(frame(1));
+    socket().receive({ type: 'delta', seq: 2, patch: slideAt(2) });
+    socket().receive({ type: 'delta', seq: 3, patch: slideAt(1) });
+    expect(connection.pushed?.awaited).toBeNull();
+    const withheld = slideAt(3);
+    socket().receive({
+      type: 'delta',
+      seq: 4,
+      patch: { ...withheld, slides: [{ ...withheld.slides[0], h1280: null }] },
+    });
+    expect(connection.pushed?.awaited).toBeNull();
+  });
+
+  it('keeps the last twenty and revokes the older addresses', () => {
+    const { connection, socket } = pushing();
+    for (let n = 1; n <= KEPT_IMAGES; n++) socket().binary(frame(n));
+    // Sent again: same address, and no longer the oldest.
+    socket().binary(frame(1));
+    expect(created).toHaveLength(KEPT_IMAGES);
+    expect(revoked).toEqual([]);
+    socket().binary(frame(KEPT_IMAGES + 1));
+    expect(connection.pushed?.urls.size).toBe(KEPT_IMAGES);
+    expect(connection.pushed?.urls.get(hashOf(1))).toBe('blob:1');
+    expect(connection.pushed?.urls.has(hashOf(2))).toBe(false);
+    expect(revoked).toEqual(['blob:2']);
+    connection.stop();
+  });
+
+  it('stops expecting when the talk ends', () => {
+    const { connection, socket } = pushing();
+    socket().receive({ type: 'ended', linksUntil: 5 });
+    expect(connection.pushed?.awaited).toBeNull();
+  });
+
+  it('is nothing to the screen', () => {
+    const { connection, socket } = pushing('screen');
+    socket().binary(frame(1));
+    expect(created).toEqual([]);
     connection.stop();
   });
 });

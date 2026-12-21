@@ -15,6 +15,7 @@ import {
   type VoteChoice,
 } from '@slidezap/protocol';
 import { Activity } from './activity.js';
+import { SlidePush, visibleImage, type LoadImage } from './images.js';
 import { Outbox, type OutboxSource } from './outbox.js';
 import type { RoomCreateInput } from './rpc.js';
 import { attachmentOf, broadcast, close, openSockets } from './sockets.js';
@@ -41,6 +42,7 @@ export class LiveRoom implements OutboxSource {
   readonly timers: Timers;
   readonly outbox: Outbox;
   readonly tally: Tally;
+  readonly images: SlidePush;
   readonly activity = new Activity();
   readonly #ctx: DurableObjectState;
   #record: RoomRecord | null = null;
@@ -48,12 +50,13 @@ export class LiveRoom implements OutboxSource {
   readonly #httpBuckets = new Map<string, TokenBucket>();
   #pointerBucket: TokenBucket | null = null;
 
-  constructor(ctx: DurableObjectState) {
+  constructor(ctx: DurableObjectState, load: LoadImage, pushImages: boolean) {
     this.#ctx = ctx;
     this.store = new RoomStore(ctx.storage);
     this.timers = new Timers(ctx.storage, this.store);
     this.outbox = new Outbox(ctx, this);
     this.tally = new Tally(this.store);
+    this.images = new SlidePush(ctx, this, load, pushImages);
   }
 
   // ------------------------------------------------------------ loading
@@ -83,6 +86,10 @@ export class LiveRoom implements OutboxSource {
 
   save(record: RoomRecord): void {
     this.store.saveRecord(record);
+  }
+
+  imagesOverSocket(): boolean {
+    return this.images.enabled;
   }
 
   /** After a restart: the votes table is the truth, and unsent changes still have to go out. */
@@ -145,6 +152,7 @@ export class LiveRoom implements OutboxSource {
     this.#record = null;
     this.#deck = null;
     this.outbox.stop();
+    this.images.reset();
     this.tally.reset();
     this.activity.reset();
     this.timers.reset();
@@ -160,6 +168,7 @@ export class LiveRoom implements OutboxSource {
     const { state, effects } = applyCommand(record.state, command, { now });
     if (state === record.state) return;
 
+    const imageBefore = this.images.enabled ? visibleImage(record.state, this.deck()) : null;
     this.outbox.hold(record);
     record.state = state;
     let immediate = false;
@@ -171,6 +180,10 @@ export class LiveRoom implements OutboxSource {
     if (immediate) this.outbox.flush(record);
     else this.outbox.schedule();
     this.save(record);
+    // After the delta, so that a phone knows the slide before its image arrives.
+    if (this.images.enabled && visibleImage(state, this.deck()) !== imageBefore) {
+      this.#ctx.waitUntil(this.images.changed());
+    }
   }
 
   /** One vote per device, changeable while the poll is open. Null when there is no poll. */

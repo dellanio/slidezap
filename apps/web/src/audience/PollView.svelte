@@ -2,6 +2,7 @@
   import type { PublicSlide, PublicState, VoteChoice } from '@slidezap/protocol';
   import { audience } from '#lib/i18n/audience/index.ts';
   import { common } from '#lib/i18n/common/index.ts';
+  import type { PushedImages } from '#lib/rt/types.ts';
   import Icone from '#lib/ui/Icone.svelte';
   import Slide from '#lib/ui/Slide.svelte';
   import { slideImage } from './view.ts';
@@ -9,13 +10,14 @@
   interface Props {
     room: PublicState;
     slide: PublicSlide;
+    pushed?: PushedImages | null | undefined;
     /** This device's vote in the open poll. */
     choice: VoteChoice | null;
     disabled: boolean;
     onvote: (choice: VoteChoice) => void;
   }
 
-  let { room, slide, choice, disabled, onvote }: Props = $props();
+  let { room, slide, pushed, choice, disabled, onvote }: Props = $props();
 
   const t = $derived(audience());
   const c = $derived(common());
@@ -32,7 +34,7 @@
       titulo={slide.title}
       largura={slide.w}
       altura={slide.h}
-      src={slideImage(room, slide)}
+      src={slideImage(room, slide, pushed)}
     />
   </div>
   <h1><span>{t.pollOpen}</span> {t.question}</h1>

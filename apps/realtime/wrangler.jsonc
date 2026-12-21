@@ -34,6 +34,9 @@
   "vars": {
     "FIREBASE_PROJECT_ID": "slidezap",
     "APP_ORIGIN": "https://slidezap.com.br",
+    // Experimental: `on` also sends slide images to the audience over its WebSocket.
+    // See docs/experiments/image-over-websocket.md.
+    "IMAGES_OVER_WS": "off",
   },
 
   // Invocation logs and traces carry URLs and headers, so only our own log lines are kept.

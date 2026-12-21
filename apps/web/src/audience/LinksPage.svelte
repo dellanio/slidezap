@@ -2,16 +2,18 @@
   import type { PublicLink, PublicState } from '@slidezap/protocol';
   import { audience } from '#lib/i18n/audience/index.ts';
   import { locale } from '#lib/i18n/locale.svelte.ts';
+  import type { PushedImages } from '#lib/rt/types.ts';
   import Slide from '#lib/ui/Slide.svelte';
   import LinkList from './LinkList.svelte';
   import { dayAndMonth, linksAsText, safeLinks, slideImage } from './view.ts';
 
   interface Props {
     room: PublicState;
+    pushed?: PushedImages | null | undefined;
     onopen: (link: PublicLink) => void;
   }
 
-  let { room, onopen }: Props = $props();
+  let { room, pushed, onopen }: Props = $props();
 
   const t = $derived(audience());
   const links = $derived(safeLinks(room.links));
@@ -50,7 +52,7 @@
       titulo={cover.title}
       largura={cover.w}
       altura={cover.h}
-      src={slideImage(room, cover)}
+      src={slideImage(room, cover, pushed)}
     />
   {/if}
   <h1>{t.linksTitle}</h1>

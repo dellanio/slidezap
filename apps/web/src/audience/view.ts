@@ -1,6 +1,6 @@
 /** What the audience page decides, kept apart from how it draws it. */
 import { parseCode, type PublicLink, type PublicSlide, type PublicState } from '@slidezap/protocol';
-import type { Phase } from '#lib/rt/types.ts';
+import type { Phase, PushedImages } from '#lib/rt/types.ts';
 
 /** The room code of a `/j/:code` address, or null when it cannot name a room. */
 export function codeFromPath(pathname: string): string | null {
@@ -35,8 +35,20 @@ export function step(room: PublicState, chosen: number | null, by: -1 | 1): numb
   return to === room.slide ? null : to;
 }
 
-export function slideImage(room: PublicState, slide: PublicSlide): string | null {
-  return slide.h1280 === null ? null : `/img/${room.deckId}/${slide.h1280}`;
+/**
+ * Null while the image is withheld, and for the moment in which it is expected over the socket;
+ * otherwise what came over the socket or, failing that, its HTTP address.
+ */
+export function slideImage(
+  room: PublicState,
+  slide: PublicSlide,
+  pushed?: PushedImages | null,
+): string | null {
+  const hash = slide.h1280;
+  if (hash === null) return null;
+  return (
+    pushed?.urls.get(hash) ?? (pushed?.awaited === hash ? null : `/img/${room.deckId}/${hash}`)
+  );
 }
 
 /** Only web addresses become links; the server already refuses the others. */
