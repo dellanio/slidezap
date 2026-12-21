@@ -24,6 +24,7 @@
 
   const phase = $derived(client?.phase ?? 'notFound');
   const room = $derived(client?.state ?? null);
+  const pushed = $derived(client?.pushed);
   const screen = $derived(screenFor(phase, room));
   const connected = $derived(phase === 'live' || phase === 'http');
 
@@ -121,6 +122,7 @@
       <LiveView
         {room}
         {slide}
+        {pushed}
         {connected}
         onprevious={() => (chosen = step(room, chosen, -1))}
         onnext={() => (chosen = step(room, chosen, 1))}
@@ -129,9 +131,9 @@
         onopen={opened}
       />
     {:else if screen === 'poll' && room && slide}
-      <PollView {room} {slide} choice={myChoice} disabled={!connected} onvote={vote} />
+      <PollView {room} {slide} {pushed} choice={myChoice} disabled={!connected} onvote={vote} />
     {:else if screen === 'links' && room}
-      <LinksPage {room} onopen={opened} />
+      <LinksPage {room} {pushed} onopen={opened} />
     {:else if screen === 'full'}
       <MessageScreen title={t.fullTitle} text={t.full}>
         {#if room}

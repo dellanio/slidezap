@@ -10,10 +10,11 @@ import {
   type RoomSummary,
   type VoteChoice,
 } from '@slidezap/protocol';
-import type { Env } from '../env.js';
+import { imagesOverSocket, type Env } from '../env.js';
 import { cookieName, readCookie } from '../lib/cookies.js';
 import { randomSecret, sha256Hex } from '../lib/crypto.js';
 import { SqliteObject, type Migrations } from '../lib/migrate.js';
+import type { SlidePush } from './images.js';
 import { LiveRoom } from './live.js';
 import { handleMessage } from './messages.js';
 import { deviceStatus, holdsToken, newSecret, redeem } from './pairing.js';
@@ -60,7 +61,16 @@ export class RoomDO extends SqliteObject implements RoomRpc {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env, MIGRATIONS);
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(PING, PONG));
-    this.#room = new LiveRoom(ctx);
+    this.#room = new LiveRoom(
+      ctx,
+      (deckId, hash) => env.DECK.get(env.DECK.idFromName(deckId)).get(hash),
+      imagesOverSocket(env),
+    );
+  }
+
+  /** Experimental image push. Tests turn it on and replace its loader. */
+  get images(): SlidePush {
+    return this.#room.images;
   }
 
   // ------------------------------------------------------------ owner
@@ -208,6 +218,7 @@ export class RoomDO extends SqliteObject implements RoomRpc {
     this.ctx.acceptWebSocket(server, [role]);
     server.serializeAttachment(newAttachment(role, now));
     this.#room.outbox.snapshot(server, found.record, role);
+    if (role === 'audience' && this.images.enabled) this.ctx.waitUntil(this.images.greet(server));
     if (role === 'screen') this.#room.outbox.metricsChanged();
     if (role === 'remote') {
       this.#room.outbox.greetRemote(server, now);

@@ -20,7 +20,8 @@ import {
   type ViewByRole,
   type VoteChoice,
 } from '@slidezap/protocol';
-import type { Phase, RoomEvents } from './types.ts';
+import { ImageInbox } from './images.ts';
+import type { Phase, PushedImages, RoomEvents } from './types.ts';
 
 export interface SocketHandlers {
   open(): void;
@@ -127,6 +128,10 @@ export class RoomConnection<R extends Role> {
   private reactionTimer: Timer;
   private finalTimer: Timer;
 
+  private readonly images = new ImageInbox(() => this.onChange());
+  /** The room said that slide images also come over this socket. */
+  private imagesPushed = false;
+
   private confirmedVote: MyVote | null = null;
   private pendingVotes: PendingVote[] = [];
   private readonly reactions = new Map<ReactionKind, number>();
@@ -147,6 +152,10 @@ export class RoomConnection<R extends Role> {
   get myVote(): MyVote | null {
     const pending = this.pendingVotes.at(-1);
     return pending ? { pollId: pending.pollId, choice: pending.choice } : this.confirmedVote;
+  }
+
+  get pushed(): PushedImages | null {
+    return this.images.view;
   }
 
   now(): number {
@@ -220,6 +229,12 @@ export class RoomConnection<R extends Role> {
   }
 
   private handleMessage(data: unknown): void {
+    if (data instanceof ArrayBuffer && this.role === 'audience') {
+      this.clearPongTimer();
+      this.images.add(data);
+      this.onChange();
+      return;
+    }
     if (typeof data !== 'string') return;
     let message: ServerMessage<ViewByRole[R]>;
     try {
@@ -252,10 +267,16 @@ export class RoomConnection<R extends Role> {
         this.client = reduce(this.client, message, this.deps.now());
         if (this.client.stale && !wasStale) this.write({ type: 'sync' });
         if (message.type === 'snapshot') {
+          this.imagesPushed = message.images === 'ws';
           this.attempt = 0;
           this.phase = 'live';
         } else if (message.type === 'delta') {
           if (message.burst) this.emit('burst', message.burst);
+        }
+        const room = this.client.state;
+        if (this.imagesPushed && room) {
+          const current = room.slides.find((slide) => slide.n === room.slide);
+          this.images.expect(current?.h1280 ?? null);
         }
         if (message.type === 'ended' || this.client.state?.status === 'ended') {
           this.finish('ended');
@@ -652,6 +673,7 @@ export class RoomConnection<R extends Role> {
     clearTimeout(this.socketRetryTimer);
     this.clearReactions();
     this.clearPingTimers();
+    this.images.stopWaiting();
   }
 
   private clearReactions(): void {

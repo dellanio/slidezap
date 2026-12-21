@@ -3,7 +3,15 @@ import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import type { Phase, RoomClient } from '#lib/rt/types.ts';
 import Audience from './Audience.svelte';
-import { codeFromPath, dayAndMonth, linksAsText, screenFor, step, viewedSlide } from './view.ts';
+import {
+  codeFromPath,
+  dayAndMonth,
+  linksAsText,
+  screenFor,
+  slideImage,
+  step,
+  viewedSlide,
+} from './view.ts';
 
 const slide = (n: number, title: string, hash: string | null = `h${n}`) => ({
   n,
@@ -102,6 +110,17 @@ describe('audience decisions', () => {
     expect(viewedSlide(state, 40)?.title).toBe('Sombra');
   });
 
+  it('takes an image from the socket, waits for it, or asks over HTTP', () => {
+    const state = room();
+    const current = slide(3, 'Sombra');
+    const urls = new Map([['h3', 'blob:3']]);
+    expect(slideImage(state, current)).toBe('/img/deck1/h3');
+    expect(slideImage(state, current, { urls, awaited: null })).toBe('blob:3');
+    expect(slideImage(state, current, { urls: new Map(), awaited: 'h3' })).toBeNull();
+    expect(slideImage(state, slide(2, 'Calor'), { urls, awaited: 'h3' })).toBe('/img/deck1/h2');
+    expect(slideImage(state, slide(3, 'Sombra', null), { urls, awaited: null })).toBeNull();
+  });
+
   it('writes the date short and the links as plain text', () => {
     expect(dayAndMonth(Date.UTC(2026, 11, 28, 12), 'pt-BR')).toEqual({ day: '28', month: 'dez' });
     expect(dayAndMonth(Date.UTC(2026, 11, 28, 12), 'en')).toEqual({ day: '28', month: 'Dec' });
@@ -146,6 +165,24 @@ describe('audience screens', () => {
   it('never makes a link of an address that is not from the web', () => {
     const bad = { id: 'x', slide: 1, label: 'Ruim', url: 'javascript:alert(1)' };
     expect(page(fake('live', room({ links: [bad] })))).not.toContain('javascript:');
+  });
+
+  it('shows the image that came over the socket, on every screen that has one', () => {
+    const urls = new Map([
+      ['h1', 'blob:cover'],
+      ['h3', 'blob:current'],
+    ]);
+    const pushed = { urls, awaited: null };
+    const poll = { id: 4, slide: 3, open: true, up: 0, down: 0 };
+    for (const [client, address] of [
+      [fake('live', room()), 'blob:current'],
+      [fake('live', room({ poll })), 'blob:current'],
+      [fake('ended', room({ status: 'ended' })), 'blob:cover'],
+    ] as const) {
+      const body = page({ ...client, pushed });
+      expect(body).toContain(`src="${address}"`);
+      expect(body).not.toContain('src="/img/');
+    }
   });
 
   it('shows number and title, without an image, for a paused slide', () => {

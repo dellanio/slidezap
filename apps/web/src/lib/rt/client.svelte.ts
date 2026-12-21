@@ -6,7 +6,7 @@ import {
   type SocketHandlers,
 } from './connection.ts';
 import { participantId } from './pid.ts';
-import type { Phase, RoomClient } from './types.ts';
+import type { Phase, PushedImages, RoomClient } from './types.ts';
 
 const HTTP_TIMEOUT_MS = 10_000;
 
@@ -16,6 +16,7 @@ export type RoomClientOptions = Partial<ConnectionDeps>;
 function browserSocket(path: string, handlers: SocketHandlers) {
   const scheme = location.protocol === 'https:' ? 'wss:' : 'ws:';
   const socket = new WebSocket(`${scheme}//${location.host}${path}`);
+  socket.binaryType = 'arraybuffer';
   socket.onopen = () => handlers.open();
   socket.onmessage = (event) => handlers.message(event.data);
   // `error` is always followed by `close`, which carries the code.
@@ -66,11 +67,13 @@ export function createRoomClient<R extends Role>(
   let state = $state.raw<ViewByRole[R] | null>(null);
   let metrics = $state.raw<Metrics | null>(null);
   let myVote = $state.raw<MyVote | null>(null);
+  let pushed = $state.raw<PushedImages | null>(null);
 
   const connection: RoomConnection<R> = new RoomConnection(role, code, browserDeps(options), () => {
     phase = connection.phase;
     state = connection.state;
     metrics = connection.metrics;
+    pushed = connection.pushed;
     const next = connection.myVote;
     if (next?.pollId !== myVote?.pollId || next?.choice !== myVote?.choice) myVote = next;
   });
@@ -87,6 +90,9 @@ export function createRoomClient<R extends Role>(
     },
     get myVote() {
       return myVote;
+    },
+    get pushed() {
+      return pushed;
     },
     now: () => connection.now(),
     send: (message) => connection.send(message),

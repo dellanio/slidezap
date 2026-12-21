@@ -71,12 +71,24 @@ export class TestSocket {
   readonly messages: Message[] = [];
   /** When each message arrived, in step with `messages`. */
   readonly times: number[] = [];
+  /** Binary frames, apart from the messages. */
+  readonly frames: ArrayBuffer[] = [];
+  /** Every arrival in order: the type of a message, or `binary`. */
+  readonly arrivals: string[] = [];
   closeCode: number | null = null;
 
   constructor(readonly ws: WebSocket) {
+    ws.binaryType = 'arraybuffer';
     ws.addEventListener('message', (event) => {
+      if (typeof event.data !== 'string') {
+        this.arrivals.push('binary');
+        this.frames.push(event.data as ArrayBuffer);
+        return;
+      }
       this.times.push(Date.now());
-      this.messages.push(JSON.parse(event.data as string) as Message);
+      const message = JSON.parse(event.data) as Message;
+      this.arrivals.push(message.type);
+      this.messages.push(message);
     });
     ws.addEventListener('close', (event) => {
       this.closeCode = event.code;

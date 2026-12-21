@@ -17,6 +17,13 @@ export interface Env {
   FIRESTORE_EMULATOR_HOST?: string;
   /** Local only. */
   FIREBASE_AUTH_EMULATOR_HOST?: string;
+  /** Experimental, see `imagesOverSocket`. */
+  IMAGES_OVER_WS?: string;
+}
+
+/** Slide images also go to the audience over its WebSocket. Off unless the variable says `on`. */
+export function imagesOverSocket(env: Env): boolean {
+  return env.IMAGES_OVER_WS === 'on';
 }
 
 /** Firebase reserves the `demo-` prefix for projects that only exist in the emulators. */

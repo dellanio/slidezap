@@ -2,6 +2,7 @@
   import type { PublicLink, PublicSlide, PublicState, ReactionKind } from '@slidezap/protocol';
   import { audience } from '#lib/i18n/audience/index.ts';
   import { common } from '#lib/i18n/common/index.ts';
+  import type { PushedImages } from '#lib/rt/types.ts';
   import Icone from '#lib/ui/Icone.svelte';
   import Reacoes from '#lib/ui/Reacoes.svelte';
   import Slide from '#lib/ui/Slide.svelte';
@@ -12,6 +13,7 @@
     room: PublicState;
     /** The slide on this phone, which may be behind the presenter. */
     slide: PublicSlide;
+    pushed?: PushedImages | null | undefined;
     connected: boolean;
     onprevious: () => void;
     onnext: () => void;
@@ -20,7 +22,8 @@
     onopen: (link: PublicLink) => void;
   }
 
-  let { room, slide, connected, onprevious, onnext, onlive, onreact, onopen }: Props = $props();
+  let { room, slide, pushed, connected, onprevious, onnext, onlive, onreact, onopen }: Props =
+    $props();
 
   const t = $derived(audience());
   const c = $derived(common());
@@ -39,7 +42,7 @@
         titulo={slide.title}
         largura={slide.w}
         altura={slide.h}
-        src={slideImage(room, slide)}
+        src={slideImage(room, slide, pushed)}
       />
     </div>
     <h1><span>{c.slide(slide.n)}</span> {slide.title}</h1>

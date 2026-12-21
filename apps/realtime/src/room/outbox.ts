@@ -21,6 +21,8 @@ export interface OutboxSource {
   deck(): RoomDeck;
   save(record: RoomRecord): void;
   metrics(now: number): Metrics;
+  /** True when the audience also gets slide images over its socket. */
+  imagesOverSocket(): boolean;
 }
 
 /**
@@ -73,6 +75,7 @@ export class Outbox {
       seq: record.seq[role],
       now: Date.now(),
       state: viewFor(role, record.sent[role] ?? record.state, this.#source.deck()),
+      ...(role === 'audience' && this.#source.imagesOverSocket() && { images: 'ws' }),
     });
   }
 

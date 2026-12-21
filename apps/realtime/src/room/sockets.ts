@@ -42,6 +42,14 @@ export function send(ws: WebSocket, message: ServerMessage): void {
   sendText(ws, JSON.stringify(message));
 }
 
+export function sendBytes(ws: WebSocket, data: ArrayBuffer): void {
+  try {
+    ws.send(data);
+  } catch {
+    // The peer is already gone; its close event does the bookkeeping.
+  }
+}
+
 export function broadcast(sockets: readonly WebSocket[], message: ServerMessage): void {
   if (sockets.length === 0) return;
   const text = JSON.stringify(message);
