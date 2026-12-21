@@ -24,8 +24,9 @@ async function readText(request: Request, limit: number): Promise<string> {
 export async function readJson<TSchema extends v.GenericSchema>(
   request: Request,
   schema: TSchema,
+  limit: number = LIMITS.jsonBodyBytes,
 ): Promise<v.InferOutput<TSchema>> {
-  const text = await readText(request, LIMITS.jsonBodyBytes);
+  const text = await readText(request, limit);
   let data: unknown;
   try {
     data = JSON.parse(text);
