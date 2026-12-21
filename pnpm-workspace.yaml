@@ -1,0 +1,12 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Install scripts stay off unless a package cannot work without them.
+allowBuilds:
+  esbuild: true
+  workerd: true
+  "@firebase/util": false
+  protobufjs: false
+  re2: false
+  sharp: false

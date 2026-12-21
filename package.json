@@ -1,0 +1,43 @@
+{
+  "name": "slidezap",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@12.15.0",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint .",
+    "check": "pnpm -r --workspace-concurrency=2 run check && tsc -p tsconfig.tools.json",
+    "test:unit": "pnpm --filter @slidezap/protocol --filter @slidezap/ingest --filter @slidezap/web run test",
+    "test:worker": "firebase emulators:exec --only auth,firestore --project demo-slidezap \"pnpm --filter @slidezap/realtime run test\"",
+    "test": "pnpm test:unit && pnpm test:worker",
+    "build": "pnpm --filter @slidezap/web run build",
+    "budgets": "node scripts/budgets.mjs",
+    "test:e2e": "firebase emulators:exec --only auth,firestore --project demo-slidezap \"playwright test\"",
+    "verify": "pnpm format:check && pnpm lint && pnpm check && pnpm test && pnpm build && pnpm budgets && pnpm test:e2e"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.66.1",
+    "@types/node": "22.20.8",
+    "@types/ws": "8.18.1",
+    "eslint": "10.17.0",
+    "eslint-plugin-svelte": "3.24.1",
+    "firebase-tools": "16.0.1",
+    "globals": "17.15.0",
+    "pdf-lib": "1.17.1",
+    "prettier": "3.10.3",
+    "prettier-plugin-svelte": "4.2.0",
+    "svelte": "5.62.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.76.0",
+    "ws": "8.23.4"
+  }
+}

@@ -1,0 +1,3 @@
+# .gitignore is honored too, so only tracked files are listed here.
+pnpm-lock.yaml
+**/static/fonts/
