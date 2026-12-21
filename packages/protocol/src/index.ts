@@ -1,6 +1,7 @@
 // Valibot schemas are deliberately left out: they live in `@slidezap/protocol/schemas`,
 // so that the audience bundle never pays for the validation library.
 export * from './types.js';
+export * from './wire.js';
 export * from './errors.js';
 export * from './limits.js';
 export * from './api.js';

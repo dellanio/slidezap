@@ -17,8 +17,8 @@ export const FIREBASE_AUTH_ORIGINS = [
 const MAX_LINE = 2000;
 
 export interface HeaderOptions {
-  /** HTML of the prerendered pages and of the SPA fallback. */
-  html: { home: string; privacy: string; terms: string; fallback: string };
+  /** HTML of the prerendered pages, of the SPA fallback and of the audience page. */
+  html: { home: string; privacy: string; terms: string; fallback: string; audience: string };
   /** Set only for demo builds. */
   emulatorOrigin: string | null;
   googleLogin: boolean;
@@ -103,7 +103,9 @@ function pages({ html }: HeaderOptions): Page[] {
     spa('/screen', 'live', true),
     spa('/screen/*', 'live', true),
     spa('/remote/*', 'live', true),
-    spa('/j/*', 'live', true),
+    // The audience has its own document, also reachable by its own address.
+    { path: '/j/*', html: html.audience, zone: 'live', private: true },
+    { path: '/audience', html: html.audience, zone: 'live', private: true },
     // The fallback asked for by its own address gets the strictest policy.
     spa('/200', 'live', true),
   ];
@@ -121,6 +123,7 @@ export function buildHeaders(options: HeaderOptions): string {
       ],
     ],
     ['/_app/immutable/*', ['Cache-Control: public, max-age=31536000, immutable']],
+    ['/_audience/*', ['Cache-Control: public, max-age=31536000, immutable']],
     ...pages(options).map((page): [string, string[]] => [
       page.path,
       [
@@ -140,17 +143,11 @@ export function buildHeaders(options: HeaderOptions): string {
   return `${text}\n`;
 }
 
-/** Routes rendered in the browser are answered with the SPA fallback. */
+/**
+ * Routes rendered in the browser are answered with the SPA fallback, and the rooms' audience
+ * with its own page.
+ */
 export function buildRedirects(): string {
-  const spa = [
-    '/denunciar',
-    '/entrar',
-    '/app',
-    '/app/*',
-    '/screen',
-    '/screen/*',
-    '/remote/*',
-    '/j/*',
-  ];
-  return spa.map((path) => `${path} /200 200\n`).join('');
+  const spa = ['/denunciar', '/entrar', '/app', '/app/*', '/screen', '/screen/*', '/remote/*'];
+  return [...spa.map((path) => `${path} /200 200\n`), '/j/* /audience 200\n'].join('');
 }

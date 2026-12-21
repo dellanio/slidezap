@@ -3,5 +3,11 @@
   "compilerOptions": {
     "types": ["$app/types", "node"]
   },
-  "include": ["src", "scripts/**/*.ts", "vite.config.ts", "vitest.config.ts"]
+  "include": [
+    "src",
+    "scripts/**/*.ts",
+    "vite.config.ts",
+    "vite.audience.config.ts",
+    "vitest.config.ts"
+  ]
 }

@@ -1,0 +1,290 @@
+import {
+  applyCommand,
+  CLOSE,
+  createRoomState,
+  LIMITS,
+  SCREEN_SILENCE_MS,
+  takeTokens,
+  type Metrics,
+  type PointerMessage,
+  type ReactionKind,
+  type RoomCommand,
+  type RoomDeck,
+  type RoomSummary,
+  type TokenBucket,
+  type VoteChoice,
+} from '@slidezap/protocol';
+import { Activity } from './activity.js';
+import { SlidePush, visibleImage, type LoadImage } from './images.js';
+import { Outbox, type OutboxSource } from './outbox.js';
+import type { RoomCreateInput } from './rpc.js';
+import { attachmentOf, broadcast, close, openSockets } from './sockets.js';
+import { RoomStore, type RoomRecord } from './store.js';
+import { buildSummary } from './summary.js';
+import { Tally } from './tally.js';
+import { Timers } from './timers.js';
+
+const REACTION_RATE = { burst: LIMITS.reactionBurst, refillMs: LIMITS.reactionRefillMs };
+const POINTER_RATE = { burst: 3, refillMs: 1000 / LIMITS.pointersPerSecond };
+/** Allowances kept for HTTP devices; past this the map starts over. */
+const HTTP_BUCKETS_MAX = 500;
+
+export type Lookup = { ok: true; record: RoomRecord } | { ok: false; code: 'not_found' | 'gone' };
+
+export interface MyVote {
+  pollId: number;
+  choice: VoteChoice | null;
+}
+
+/** The talk itself: applies commands and audience actions on top of storage and sockets. */
+export class LiveRoom implements OutboxSource {
+  readonly store: RoomStore;
+  readonly timers: Timers;
+  readonly outbox: Outbox;
+  readonly tally: Tally;
+  readonly images: SlidePush;
+  readonly activity = new Activity();
+  readonly #ctx: DurableObjectState;
+  #record: RoomRecord | null = null;
+  #deck: RoomDeck | null = null;
+  readonly #httpBuckets = new Map<string, TokenBucket>();
+  #pointerBucket: TokenBucket | null = null;
+
+  constructor(ctx: DurableObjectState, load: LoadImage, pushImages: boolean) {
+    this.#ctx = ctx;
+    this.store = new RoomStore(ctx.storage);
+    this.timers = new Timers(ctx.storage, this.store);
+    this.outbox = new Outbox(ctx, this);
+    this.tally = new Tally(this.store);
+    this.images = new SlidePush(ctx, this, load, pushImages);
+  }
+
+  // ------------------------------------------------------------ loading
+
+  record(): RoomRecord | null {
+    if (this.#record) return this.#record;
+    if (!this.store.hasSchema()) return null;
+    this.#record = this.store.record();
+    if (this.#record) this.#recover(this.#record);
+    return this.#record;
+  }
+
+  /** `gone` also covers a links page past its date whose alarm has not run yet. */
+  lookup(now: number): Lookup {
+    const record = this.record();
+    if (!record) return { ok: false, code: this.store.isGone() ? 'gone' : 'not_found' };
+    const { linksUntil } = record.state;
+    if (linksUntil !== null && now >= linksUntil) return { ok: false, code: 'gone' };
+    return { ok: true, record };
+  }
+
+  deck(): RoomDeck {
+    this.#deck ??= this.store.deck();
+    if (!this.#deck) throw new Error('room without a deck');
+    return this.#deck;
+  }
+
+  save(record: RoomRecord): void {
+    this.store.saveRecord(record);
+  }
+
+  imagesOverSocket(): boolean {
+    return this.images.enabled;
+  }
+
+  /** After a restart: the votes table is the truth, and unsent changes still have to go out. */
+  #recover(record: RoomRecord): void {
+    const { poll } = record.state;
+    if (poll) {
+      const counts = this.store.voteCounts(poll.id);
+      if (counts.up !== poll.up || counts.down !== poll.down) {
+        this.outbox.hold(record);
+        record.state = { ...record.state, poll: { ...poll, ...counts } };
+        this.save(record);
+      }
+    }
+    if (Object.keys(record.sent).length > 0) this.outbox.schedule();
+  }
+
+  // ------------------------------------------------------------ lifecycle
+
+  /** The schema must exist and the code must be free. */
+  create({ roomId, ownerUid, code, publicUrl, deck }: RoomCreateInput, now: number): void {
+    this.reset();
+    this.store.clearGone();
+    this.store.saveDeck(deck);
+    const state = createRoomState(deck, { code, publicUrl, now });
+    this.save({ roomId, ownerUid, state, sent: {}, seq: { audience: 0, screen: 0, remote: 0 } });
+  }
+
+  /** Freezes the numbers, says goodbye to everyone and leaves the links page behind. */
+  async end(now: number): Promise<RoomSummary> {
+    const record = this.record();
+    if (!record) throw new Error('no room to end');
+    const stored = this.store.summary();
+    if (record.state.status === 'ended' && stored) return stored.summary;
+
+    this.tally.flush();
+    this.outbox.stop();
+    this.apply({ type: 'end' }, now);
+
+    const { state } = record;
+    const linksUntil = state.linksUntil ?? now + LIMITS.linksPageMs;
+    broadcast(openSockets(this.#ctx, 'audience'), { type: 'ended', linksUntil });
+    for (const ws of openSockets(this.#ctx)) close(ws, CLOSE.ended);
+    this.activity.reset();
+    this.store.clearCredentials();
+
+    const summary = buildSummary(this.store, this.deck(), state);
+    this.store.saveSummary({ summary, failures: 0, saved: false });
+    await this.timers.clear('idle');
+    await this.timers.set('links', linksUntil);
+    return summary;
+  }
+
+  async erase(): Promise<void> {
+    for (const ws of openSockets(this.#ctx)) close(ws, CLOSE.notFound);
+    this.reset();
+    await this.store.erase();
+  }
+
+  reset(): void {
+    this.#record = null;
+    this.#deck = null;
+    this.outbox.stop();
+    this.images.reset();
+    this.tally.reset();
+    this.activity.reset();
+    this.timers.reset();
+    this.#httpBuckets.clear();
+    this.#pointerBucket = null;
+  }
+
+  // ------------------------------------------------------------ commands
+
+  apply(command: RoomCommand, now: number): void {
+    const record = this.record();
+    if (!record) return;
+    const { state, effects } = applyCommand(record.state, command, { now });
+    if (state === record.state) return;
+
+    const imageBefore = this.images.enabled ? visibleImage(record.state, this.deck()) : null;
+    this.outbox.hold(record);
+    record.state = state;
+    let immediate = false;
+    for (const effect of effects) {
+      if (effect.type === 'flush') immediate ||= effect.immediate;
+      if (effect.type === 'pollOpened') this.store.openPoll(effect.pollId, effect.slide, now);
+      if (effect.type === 'pollClosed') this.store.closePoll(effect.pollId, now);
+    }
+    if (immediate) this.outbox.flush(record);
+    else this.outbox.schedule();
+    this.save(record);
+    // After the delta, so that a phone knows the slide before its image arrives.
+    if (this.images.enabled && visibleImage(state, this.deck()) !== imageBefore) {
+      this.#ctx.waitUntil(this.images.changed());
+    }
+  }
+
+  /** One vote per device, changeable while the poll is open. Null when there is no poll. */
+  vote(pid: string, choice: VoteChoice, now: number): MyVote | null {
+    const poll = this.record()?.state.poll;
+    if (!poll) return null;
+    const previous = this.store.vote(poll.id, pid);
+    if (!poll.open) return { pollId: poll.id, choice: previous };
+    if (previous !== choice) this.store.putVote(poll.id, pid, choice);
+    this.apply({ type: 'vote', choice, previous }, now);
+    return { pollId: poll.id, choice };
+  }
+
+  myVote(pid: string): MyVote | null {
+    const poll = this.record()?.state.poll;
+    return poll ? { pollId: poll.id, choice: this.store.vote(poll.id, pid) } : null;
+  }
+
+  /** Returns the allowance left to this device. */
+  react(
+    kind: ReactionKind,
+    count: number,
+    bucket: TokenBucket | null,
+    now: number,
+  ): TokenBucket | null {
+    const record = this.record();
+    if (!record || !this.deck().reactions.includes(kind)) return bucket;
+    const taken = takeTokens(bucket, count, now, REACTION_RATE);
+    if (taken.granted > 0) {
+      this.tally.addReaction(record.state.slide, kind, taken.granted, now);
+      this.outbox.addBurst(kind, taken.granted);
+      this.activity.addReactions(taken.granted, now);
+      this.watchReactionDecay();
+      this.outbox.metricsChanged();
+    }
+    return taken.bucket;
+  }
+
+  reactOverHttp(pid: string, kind: ReactionKind, count: number, now: number): void {
+    if (this.#httpBuckets.size >= HTTP_BUCKETS_MAX) this.#httpBuckets.clear();
+    const bucket = this.react(kind, count, this.#httpBuckets.get(pid) ?? null, now);
+    if (bucket) this.#httpBuckets.set(pid, bucket);
+  }
+
+  watchReactionDecay(): void {
+    if (openSockets(this.#ctx, 'remote').length === 0) return;
+    this.activity.watchDecay(() => this.outbox.metricsChanged());
+  }
+
+  /** Only links already shown count, once per device. */
+  click(pid: string, linkId: string): void {
+    const record = this.record();
+    const link = this.deck().links.find((candidate) => candidate.id === linkId);
+    if (record && link && link.slide <= record.state.maxSlideReached) {
+      this.store.addClick(linkId, pid);
+    }
+  }
+
+  /** To the screen only, about 20 moves a second, never stored. */
+  point(message: PointerMessage, now: number): void {
+    if (!('off' in message) && !message.tap) {
+      const taken = takeTokens(this.#pointerBucket, 1, now, POINTER_RATE);
+      this.#pointerBucket = taken.bucket;
+      if (taken.granted === 0) return;
+    }
+    broadcast(openSockets(this.#ctx, 'screen'), message);
+  }
+
+  // ------------------------------------------------------------ presence
+
+  /** `leaving` is a socket that is closing and may still look open. */
+  presenceChanged(now: number, leaving?: WebSocket): void {
+    this.tally.notePresence(this.#connected(now, leaving), now);
+    this.outbox.metricsChanged();
+  }
+
+  metrics(now: number): Metrics {
+    return {
+      connected: this.#connected(now),
+      reactions10s: this.activity.reactions10s(now),
+      screenOnline: this.#screenOnline(now),
+    };
+  }
+
+  /**
+   * Devices in the audience, on a socket or on the HTTP fallback. Each counts once, and only
+   * after `hello`: an anonymous socket may be a reconnection of a device already counted.
+   */
+  #connected(now: number, leaving?: WebSocket): number {
+    const devices = new Set<string>(this.activity.httpDevices(now));
+    for (const ws of openSockets(this.#ctx, 'audience')) {
+      const { pid } = attachmentOf(ws);
+      if (pid && ws !== leaving) devices.add(pid);
+    }
+    return devices.size;
+  }
+
+  #screenOnline(now: number): boolean {
+    return openSockets(this.#ctx, 'screen').some((ws) => {
+      const pinged = this.#ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() ?? 0;
+      return now - Math.max(attachmentOf(ws).seenAt, pinged) <= SCREEN_SILENCE_MS;
+    });
+  }
+}
