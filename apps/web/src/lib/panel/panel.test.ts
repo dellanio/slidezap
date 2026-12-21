@@ -338,8 +338,8 @@ describe('talk summary', () => {
         { label: 'z', clicks: 0 },
       ]),
     ).toEqual([
-      { label: 'a', clicks: 58, share: 1 },
-      { label: 'b', clicks: 29, share: 0.5 },
+      { label: 'a', value: 58, share: 1 },
+      { label: 'b', value: 29, share: 0.5 },
     ]);
     expect(linkBars([])).toEqual([]);
   });

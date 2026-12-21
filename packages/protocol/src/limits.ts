@@ -30,6 +30,10 @@ export const LIMITS = {
   linksPageMs: 7 * DAY,
   pointersPerSecond: 20,
   flagDetails: 500,
+  /** Width of one window of the talk's timeline. */
+  reportWindowMs: 10_000,
+  /** Points of a timeline, 8 hours of single windows; longer talks join windows. */
+  reportPoints: 2880,
 } as const;
 
 /**

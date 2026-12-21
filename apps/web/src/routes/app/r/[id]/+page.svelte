@@ -7,8 +7,10 @@
   import { ApiError, api, errorMessage } from '#lib/api/index.ts';
   import { panel } from '#lib/i18n/panel/index.ts';
   import { account, loadAccount } from '#lib/panel/account.svelte.ts';
+  import BarList from '#lib/panel/BarList.svelte';
   import Confirm from '#lib/panel/Confirm.svelte';
   import { shortDate } from '#lib/panel/format.ts';
+  import FullReport from '#lib/panel/FullReport.svelte';
   import { openRoom, type OpenRoomResult } from '#lib/panel/openRoom.ts';
   import OpenRoomNotice from '#lib/panel/OpenRoomNotice.svelte';
   import { lastPoll, linkBars } from '#lib/panel/report.ts';
@@ -185,15 +187,7 @@
         {#if bars.length === 0}
           <p>{t.noClicks}</p>
         {:else}
-          <ol>
-            {#each bars as bar, index (index)}
-              <li>
-                <span class="rotulo">{bar.label}</span>
-                <b>{number(bar.clicks)}</b>
-                <i aria-hidden="true" style:width="{bar.share * 100}%"></i>
-              </li>
-            {/each}
-          </ol>
+          <BarList {bars} />
         {/if}
       </section>
     </div>
@@ -218,6 +212,12 @@
       {opening ? panel().dashboard.opening : t.openAnother}
     </Botao>
   </div>
+
+  {#if report.full}
+    <FullReport {room} {summary} full={report.full} />
+  {:else}
+    <Bloco cor="lilas"><p>{t.noReport}</p></Bloco>
+  {/if}
 {/if}
 
 <OpenRoomNotice
@@ -332,36 +332,6 @@
 
   h2 {
     margin-bottom: 8px;
-  }
-
-  ol {
-    display: grid;
-    gap: 7px;
-  }
-
-  li {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 2px 12px;
-    font-weight: 700;
-  }
-
-  .rotulo {
-    overflow-wrap: anywhere;
-  }
-
-  li b {
-    font-size: 22px;
-  }
-
-  i {
-    grid-column: 1 / -1;
-    height: 28px;
-    background: var(--leitura-texto);
-  }
-
-  li:first-child i {
-    background: var(--destaque);
   }
 
   .pe {

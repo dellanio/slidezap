@@ -5,7 +5,7 @@
 import type { ImagesState } from '@slidezap/protocol';
 import type { Firestore, Query, StoredDoc, Transaction } from './client.js';
 import { deckPath } from './decks.js';
-import { roomPath } from './rooms.js';
+import { reportPath, roomPath } from './rooms.js';
 
 /** `pendingPurges/{deckId}`: images still to be erased. */
 export const purgePath = (deckId: string) => `pendingPurges/${deckId}`;
@@ -59,7 +59,7 @@ export function retentionStore(db: Firestore) {
       ids({ collection: 'invites', where: { field: 'usedBy', value: uid }, limit }),
 
     deleteRooms: (roomIds: readonly string[]) =>
-      remove(roomIds.flatMap((id) => [`${roomPath(id)}/report/full`, roomPath(id)])),
+      remove(roomIds.flatMap((id) => [reportPath(id), roomPath(id)])),
 
     deleteDecks: (deckIds: readonly string[]) =>
       remove(

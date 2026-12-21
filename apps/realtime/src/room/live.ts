@@ -21,6 +21,7 @@ import { Outbox, type OutboxSource } from './outbox.js';
 import { defaultLimits, Roster, type RoomLimits } from './roster.js';
 import type { RoomCreateInput } from './rpc.js';
 import { attachmentOf, broadcast, close, openSockets } from './sockets.js';
+import { buildReport } from './report.js';
 import { RoomStore, type RoomRecord } from './store.js';
 import { buildSummary } from './summary.js';
 import { Tally } from './tally.js';
@@ -136,16 +137,21 @@ export class LiveRoom implements OutboxSource {
     this.store.saveDeck(deck);
     const state = createRoomState(deck, { code, publicUrl, now });
     this.save({ roomId, ownerUid, state, sent: {}, seq: { audience: 0, screen: 0, remote: 0 } });
+    this.store.enterSlide(state.slide, now);
   }
 
-  /** Freezes the numbers, says goodbye to everyone and leaves the links page behind. */
-  async end(now: number): Promise<RoomSummary> {
+  /**
+   * Freezes the numbers, says goodbye to everyone and leaves the links page behind. `forgotten`
+   * is a room ending by itself: the talk stopped at the last thing recorded, not now.
+   */
+  async end(now: number, forgotten = false): Promise<RoomSummary> {
     const record = this.record();
     if (!record) throw new Error('no room to end');
     const stored = this.store.summary();
     if (record.state.status === 'ended' && stored) return stored.summary;
 
     this.tally.flush();
+    const until = forgotten ? (this.store.lastActivity() ?? record.state.startedAt) : now;
     this.outbox.stop();
     this.apply({ type: 'end' }, now);
 
@@ -156,7 +162,9 @@ export class LiveRoom implements OutboxSource {
     this.activity.reset();
     this.store.clearCredentials();
 
-    const summary = buildSummary(this.store, this.deck(), state);
+    this.store.closeSlides(until);
+    this.store.saveReport(buildReport(this.store, this.deck(), state, until));
+    const summary = buildSummary(this.store, this.deck(), state, until);
     this.store.saveSummary({ summary, failures: 0, saved: false });
     // Speaker notes have no use once the talk is over, so the links page does not keep them.
     this.#deck = { ...this.deck(), notes: {} };
@@ -165,6 +173,34 @@ export class LiveRoom implements OutboxSource {
     await this.timers.set('links', linksUntil);
     this.usage.flush(now, true);
     return summary;
+  }
+
+  /**
+   * After a rehearsal: forgets every number. The slide, the released links and everyone
+   * connected stay as they are, and count from this moment.
+   */
+  resetMetrics(now: number): void {
+    const record = this.record();
+    if (!record) return;
+    this.tally.reset();
+    this.activity.forgetReactions();
+    this.store.clearMetrics();
+    this.store.enterSlide(record.state.slide, now);
+    const devices = this.#devices(now);
+    // Its table was just emptied: the ceilings of the room start over with it.
+    this.roster.reset();
+    for (const pid of devices) this.roster.admit(pid, now);
+    this.#voteBuckets.clear();
+    record.voteChanges = 0;
+    this.tally.notePresence(devices.size, now);
+    this.tally.flush();
+
+    // The rehearsal poll goes too; its id is not used again.
+    this.outbox.hold(record);
+    record.state = { ...record.state, startedAt: now, poll: null };
+    this.outbox.flush(record);
+    this.save(record);
+    this.outbox.metricsChanged();
   }
 
   async erase(): Promise<void> {
@@ -196,6 +232,9 @@ export class LiveRoom implements OutboxSource {
     const { state, effects } = applyCommand(record.state, command, { now });
     if (state === record.state) return;
 
+    for (const effect of effects) {
+      if (effect.type === 'slideChanged') this.store.enterSlide(effect.to, now);
+    }
     const imageBefore = this.images.enabled ? visibleImage(record.state, this.deck()) : null;
     this.outbox.hold(record);
     const shown = record.state.maxSlideReached;
@@ -344,11 +383,15 @@ export class LiveRoom implements OutboxSource {
     };
   }
 
+  #connected(now: number, leaving?: WebSocket): number {
+    return this.#devices(now, leaving).size;
+  }
+
   /**
    * Devices in the audience, on a socket or on the HTTP fallback. Each counts once, and only
    * after `hello`: an anonymous socket may be a reconnection of a device already counted.
    */
-  #connected(now: number, leaving?: WebSocket): number {
+  #devices(now: number, leaving?: WebSocket): Set<string> {
     const devices = new Set<string>();
     for (const pid of this.activity.httpDevices(now)) {
       if (this.roster.has(pid)) devices.add(pid);
@@ -357,7 +400,7 @@ export class LiveRoom implements OutboxSource {
       const { pid } = attachmentOf(ws);
       if (pid && ws !== leaving && this.roster.has(pid)) devices.add(pid);
     }
-    return devices.size;
+    return devices;
   }
 
   #screenOnline(now: number): boolean {

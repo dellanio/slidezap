@@ -27,7 +27,7 @@ const en: Messages = {
         title: 'Speakers: what is stored and where',
         list: [
           'In Firebase Authentication, by Google: e-mail, name, password (kept and protected by Google; the SlideZap server never receives it) and, with Google sign-in, the basic Google profile.',
-          'In Cloud Firestore, by Google, in São Paulo: account status, dates and usage counts; presentations (titles, slide titles, settings, links, notes); talks (code, title, dates, summary with counts and the labels of the most opened links); reports about your talks.',
+          'In Cloud Firestore, by Google, in São Paulo: account status, dates and usage counts; presentations (titles, slide titles, settings, links, notes); talks (code, title, dates, summary and report, with counts and link labels only); reports about your talks.',
           'Also in Firestore: invitations, as a cryptographic digest (SHA-256) of the e-mail and the account that used it. The address itself is not stored.',
           'At Cloudflare: the slide images. The PDF never leaves your computer.',
           'At Cloudflare, while the room exists: a copy of the presentation (slides, links, notes and your display name), your account identifier, the audience data above and digests of the pairing codes.',
@@ -49,8 +49,8 @@ const en: Messages = {
           'Slide images: erased after 90 days without use. Links and notes stay, and the PDF can be sent again.',
           'An open room left idle: ends by itself after 7 days.',
           'Links page and room data: 7 days after the talk ends. If the summary could not be saved yet, up to 7 days more.',
-          'Talk summaries: 12 months.',
-          'Reports: until the reported account is deleted. They do not expire on their own.',
+          'Talk summaries and reports: 12 months.',
+          'Abuse reports: until the reported account is deleted. They do not expire on their own.',
           'Invitations: until withdrawn, or until the account that used it is deleted.',
           'Daily usage counts: about 30 days.',
         ],
@@ -75,9 +75,9 @@ const en: Messages = {
       {
         title: 'How to delete',
         list: [
-          'A talk: deleting the room erases the live room, the links page and the summary at once.',
+          'A talk: deleting the room erases the live room, the links page, the summary and the report at once.',
           'A presentation: removes images, links and notes. Talks already given keep their own copy of the links until their page expires.',
-          'The account: in Your account, in the panel, choose delete and confirm. Presentations, images, rooms, summaries, reports about your talks, your invitation, the account record and the sign-in are erased.',
+          'The account: in Your account, in the panel, choose delete and confirm. Presentations, images, rooms, summaries, talk reports, abuse reports about your talks, your invitation, the account record and the sign-in are erased.',
           'If the deletion stops halfway, the daily job finishes the server part. Only your browser erases the sign-in; if it never gets to that step, e-mail and name stay in Firebase until whoever runs the site removes them.',
           'A blocked account that is deleted leaves a record with the account identifier and the word “blocked”.',
         ],
