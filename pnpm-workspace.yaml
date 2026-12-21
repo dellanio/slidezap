@@ -6,7 +6,7 @@ packages:
 allowBuilds:
   esbuild: true
   workerd: true
-  "@firebase/util": false
+  '@firebase/util': false
   protobufjs: false
   re2: false
   sharp: false
