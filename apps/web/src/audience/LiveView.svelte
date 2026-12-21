@@ -4,9 +4,10 @@
   import { common } from '#lib/i18n/common/index.ts';
   import type { PushedImages } from '#lib/rt/types.ts';
   import Icone from '#lib/ui/Icone.svelte';
-  import Reacoes from '#lib/ui/Reacoes.svelte';
   import Slide from '#lib/ui/Slide.svelte';
-  import LinkList from './LinkList.svelte';
+  import ReactionBar from './ReactionBar.svelte';
+  import SlideLinks from './SlideLinks.svelte';
+  import TakeLinks from './TakeLinks.svelte';
   import { safeLinks, slideImage } from './view.ts';
 
   interface Props {
@@ -20,16 +21,36 @@
     onlive: () => void;
     onreact: (kind: ReactionKind) => void;
     onopen: (link: PublicLink) => void;
+    onzoom: () => void;
   }
 
-  let { room, slide, pushed, connected, onprevious, onnext, onlive, onreact, onopen }: Props =
-    $props();
+  let {
+    room,
+    slide,
+    pushed,
+    connected,
+    onprevious,
+    onnext,
+    onlive,
+    onreact,
+    onopen,
+    onzoom,
+  }: Props = $props();
 
   const t = $derived(audience());
   const c = $derived(common());
   const links = $derived(safeLinks(room.links));
-  const here = $derived(links.filter((link) => link.slide === slide.n));
+  const src = $derived(slideImage(room, slide, pushed));
   const behind = $derived(slide.n !== room.slide);
+  /** Positive when the person is behind the presenter. */
+  const delay = $derived(room.slide - slide.n);
+  let zoomButton = $state<HTMLButtonElement>();
+
+  /** A touch on the picture is the same as the button: focus returns there on closing. */
+  function touched(): void {
+    zoomButton?.focus({ preventScroll: true });
+    onzoom();
+  }
   const hasPrevious = $derived(slide.n > 1);
   const hasNext = $derived(slide.n < room.maxSlideReached);
 </script>
@@ -37,15 +58,22 @@
 <div class="ao-vivo">
   <div class="palco">
     <div class="imagem">
-      <Slide
-        numero={slide.n}
-        titulo={slide.title}
-        largura={slide.w}
-        altura={slide.h}
-        src={slideImage(room, slide, pushed)}
-      />
+      <Slide numero={slide.n} titulo={slide.title} largura={slide.w} altura={slide.h} {src} />
+      {#if src}
+        <!-- A second way in, for the finger; the button by the title is the accessible one. -->
+        <button type="button" class="toque" tabindex="-1" aria-hidden="true" onclick={touched}
+        ></button>
+      {/if}
     </div>
-    <h1><span>{c.slide(slide.n)}</span> {slide.title}</h1>
+    <div class="cabeca">
+      <h1><span>{c.slide(slide.n)}</span> {slide.title}</h1>
+      {#if src}
+        <button type="button" class="ampliar" bind:this={zoomButton} onclick={onzoom}>
+          <Icone nome="lupa" />
+          {t.tapToZoom}
+        </button>
+      {/if}
+    </div>
     {#if !room.shareOn && slide.n === room.slide}
       <p class="pausado">{t.paused}</p>
     {/if}
@@ -53,6 +81,7 @@
       <button type="button" class="voltar" onclick={onlive}>
         <Icone nome="ao-vivo" />
         {t.backToLive}
+        <span class="atraso">{delay > 0 ? t.behindBy(delay) : t.aheadBy(-delay)}</span>
       </button>
     {/if}
     {#if hasPrevious || hasNext}
@@ -74,21 +103,15 @@
   </div>
 
   <div class="lado">
-    {#if here.length > 0}
-      <section>
-        <h2>{t.slideLinks}</h2>
-        <LinkList links={here} {onopen} />
-      </section>
-    {/if}
-    {#if links.length > here.length}
-      <section>
-        <h2>{t.allLinks}</h2>
-        <LinkList {links} {onopen} />
-      </section>
+    <SlideLinks {room} current={slide.n} {onopen} />
+    {#if links.length > 0}
+      <div class="levar">
+        <TakeLinks {links} title={room.title} />
+      </div>
     {/if}
     {#if room.reactions.length > 0}
       <div class="reagir">
-        <Reacoes tipos={room.reactions} disabled={!connected} onreagir={onreact} />
+        <ReactionBar kinds={room.reactions} disabled={!connected} {onreact} />
       </div>
     {/if}
   </div>
@@ -107,11 +130,36 @@
     display: contents;
   }
 
-  h1 {
-    padding: 12px 16px 10px;
+  .imagem {
+    position: relative;
+  }
+
+  .toque {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    background: none;
+  }
+
+  /*
+   * The button sits beside the title while the longest word of the title fits next to it; a word
+   * that would be cut in two sends the button to a line of its own instead.
+   */
+  .cabeca {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: flex-end;
     background: var(--violeta);
     color: var(--papel);
-    font-size: clamp(42px, 11.8vw, 52px);
+  }
+
+  h1 {
+    flex: 1 1 auto;
+    width: min-content;
+    max-width: 100%;
+    padding: 12px 10px 10px 16px;
+    font-size: clamp(36px, 10.8vw, 42px);
     line-height: 0.86;
   }
 
@@ -121,6 +169,23 @@
     font: 700 17px/1.2 var(--fonte-texto);
     text-transform: none;
     letter-spacing: 0;
+  }
+
+  .ampliar {
+    flex: none;
+    gap: 6px;
+    width: 96px;
+    padding: 8px 12px 8px 0;
+    background: none;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.1;
+    text-align: left;
+  }
+
+  .ampliar:focus-visible {
+    outline-color: var(--papel);
+    box-shadow: none;
   }
 
   .pausado {
@@ -152,21 +217,23 @@
   }
 
   nav button {
-    background: var(--tinta);
+    background: var(--botao-secundario-fundo);
     color: var(--papel);
   }
 
   .voltar {
+    flex-wrap: wrap;
     background: var(--azul);
     color: var(--tinta);
   }
 
-  section {
-    padding: 16px 16px 6px;
+  .atraso {
+    font-weight: 400;
   }
 
-  h2 {
-    font-size: 30px;
+  .levar {
+    margin-bottom: 16px;
+    padding: 0 16px;
   }
 
   .reagir {
