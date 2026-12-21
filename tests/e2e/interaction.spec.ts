@@ -2,53 +2,13 @@
  * What the audience and the presenter do with their phones beyond following along: enlarging
  * the slide, looking back, taking the links, the pointer, the timer and the notes.
  */
-import { randomUUID } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
-import { closeImageBrowser, slideArt } from './support/images.ts';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { closeImageBrowser } from './support/images.ts';
 import { Plateia, Remoto, Screen, Telao } from './support/pages.ts';
-import { LINKS, openTestRoom, SLIDE_TITLES, type TestRoom } from './support/room.ts';
+import { openTestRoom, SLIDE_TITLES, type TestRoom } from './support/room.ts';
 
 test.afterAll(closeImageBrowser);
-
-type Theme = 'ultravioleta' | 'escura';
-
-/** Like `openTestRoom`, for a talk with a theme of its own. */
-async function openThemedRoom(request: APIRequestContext, theme: Theme): Promise<TestRoom> {
-  const titles = SLIDE_TITLES.slice(0, 4);
-  const slides = await slideArt(titles);
-  const response = await request.post('/api/dev/rooms', {
-    data: {
-      deck: {
-        deckId: `deck-${randomUUID()}`,
-        title: 'Cidades que respiram',
-        author: 'Marina Exemplo',
-        plannedMinutes: 20,
-        theme,
-        reactions: ['clap', 'heart', 'idea'],
-        slides: slides.map(({ n, title, w, h, images }) => {
-          const [small, large] = images;
-          return { n, title, w, h, h1280: small?.hash, h1920: large?.hash };
-        }),
-        links: LINKS,
-        notes: { '1': 'Agradecer a quem organizou.', '3': 'Contar o caso da praça.' },
-      },
-      images: slides.flatMap(({ n, images }) => images.map((image) => ({ n, ...image }))),
-    },
-  });
-  expect(response.status(), await response.text()).toBe(201);
-  const created = (await response.json()) as Pick<
-    TestRoom,
-    'code' | 'audienceUrl' | 'screenPin' | 'remoteUrl'
-  >;
-  return {
-    ...created,
-    title: 'Cidades que respiram',
-    total: titles.length,
-    links: LINKS,
-    titleOf: (n) => titles[n - 1] ?? '',
-  };
-}
 
 type Frame = Record<string, unknown>;
 
@@ -597,7 +557,11 @@ for (const theme of ['ultravioleta', 'escura'] as const) {
     browser,
     request,
   }) => {
-    const room = await openThemedRoom(request, theme);
+    const room = await openTestRoom(request, {
+      theme,
+      slideTitles: SLIDE_TITLES.slice(0, 4),
+      notes: { '1': 'Agradecer a quem organizou.', '3': 'Contar o caso da praça.' },
+    });
     const { remoto, plateia } = await join(browser, room);
     const page = plateia.page;
     const check = (screen: Page, state: string) => expectAccessible(screen, `${theme}: ${state}`);
