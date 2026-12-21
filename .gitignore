@@ -86,3 +86,6 @@ transcript*.jsonl
 chat.md
 conversa*.md
 prompt*.txt
+
+# Local project documents
+.docs/
