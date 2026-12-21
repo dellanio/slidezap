@@ -5,10 +5,18 @@
     rotulo: string;
     ligada?: boolean;
     disabled?: boolean;
+    /** For rows where the context already says what the switch is about. */
+    ocultarRotulo?: boolean;
     onchange?: (ligada: boolean) => void;
   }
 
-  let { rotulo, ligada = $bindable(false), disabled = false, onchange }: Props = $props();
+  let {
+    rotulo,
+    ligada = $bindable(false),
+    disabled = false,
+    ocultarRotulo = false,
+    onchange,
+  }: Props = $props();
   const t = $derived(common());
 </script>
 
@@ -24,7 +32,7 @@
     }}
   />
   <span class="trilho" aria-hidden="true"></span>
-  <span>{rotulo}</span>
+  <span class={{ 'visualmente-oculto': ocultarRotulo }}>{rotulo}</span>
   <!-- The switch role already announces the state; the word is for the eyes. -->
   <span class="estado" aria-hidden="true">{ligada ? t.on : t.off}</span>
 </label>
