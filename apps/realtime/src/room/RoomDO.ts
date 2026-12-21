@@ -18,10 +18,18 @@ import type { SlidePush } from './images.js';
 import { LiveRoom } from './live.js';
 import { handleMessage } from './messages.js';
 import { deviceStatus, holdsToken, newSecret, redeem } from './pairing.js';
-import type { AudienceSnapshot, Result, RoomCreateInput, RoomLiveStatus, RoomRpc } from './rpc.js';
+import type {
+  AudienceSnapshot,
+  Result,
+  RoomCreateInput,
+  RoomLiveStatus,
+  RoomOutcome,
+  RoomRpc,
+} from './rpc.js';
 import { attachmentOf, close, newAttachment, openSockets, rejectSocket } from './sockets.js';
+import { createSummarySink } from './sink.js';
 import type { RoomRecord } from './store.js';
-import { discardSummary, retryDelay, type SummarySink } from './summary.js';
+import { retryDelay, type SummarySink } from './summary.js';
 
 /** Times are epoch milliseconds; `bucket` is time in 10 s windows. */
 const MIGRATIONS: Migrations = [
@@ -53,7 +61,7 @@ function roleOf(request: Request): Role | null {
 /** One live talk and its links page. Addressed by room code. */
 export class RoomDO extends SqliteObject implements RoomRpc {
   /** Replaceable, so tests can fail the save or lower the ceiling. */
-  sink: SummarySink = discardSummary;
+  sink: SummarySink;
   audienceLimit: number = LIMITS.audiencePerRoom;
   readonly #room: LiveRoom;
   #delivering: Promise<void> | null = null;
@@ -66,6 +74,7 @@ export class RoomDO extends SqliteObject implements RoomRpc {
       (deckId, hash) => env.DECK.get(env.DECK.idFromName(deckId)).get(hash),
       imagesOverSocket(env),
     );
+    this.sink = createSummarySink(env);
   }
 
   /** Experimental image push. Tests turn it on and replace its loader. */
@@ -122,9 +131,24 @@ export class RoomDO extends SqliteObject implements RoomRpc {
     return ok(null);
   }
 
-  async end(roomId: string): Promise<Result<RoomSummary>> {
+  async end(roomId: string, ownerUid?: string): Promise<Result<RoomSummary>> {
     const owned = this.#owned(roomId);
-    return owned.ok ? ok(await this.#end()) : owned;
+    if (!owned.ok) return owned;
+    if (ownerUid !== undefined && owned.value.ownerUid !== ownerUid) {
+      return { ok: false, code: 'not_found' };
+    }
+    return ok(await this.#end());
+  }
+
+  /** Reads the record itself: the summary is still owed after the links page has expired. */
+  async outcome(roomId: string): Promise<Result<RoomOutcome | null>> {
+    const record = this.#room.record();
+    if (!record) return { ok: false, code: this.#room.store.isGone() ? 'gone' : 'not_found' };
+    if (record.roomId !== roomId) return { ok: false, code: 'not_found' };
+    const stored = this.#room.store.summary();
+    const { status, endedAt, linksUntil } = record.state;
+    if (status !== 'ended' || !stored || endedAt === null || linksUntil === null) return ok(null);
+    return ok({ summary: stored.summary, endedAt, linksUntil });
   }
 
   async destroy(roomId: string): Promise<Result<null>> {
@@ -135,12 +159,6 @@ export class RoomDO extends SqliteObject implements RoomRpc {
     if (record.roomId !== roomId) return { ok: false, code: 'not_found' };
     await this.#room.erase();
     return ok(null);
-  }
-
-  /** The id behind this code. Only the emulator-only routes, which have no database, ask. */
-  async identify(): Promise<Result<string>> {
-    const found = this.#room.lookup(Date.now());
-    return found.ok ? ok(found.record.roomId) : found;
   }
 
   // ------------------------------------------------------------ public
@@ -248,16 +266,16 @@ export class RoomDO extends SqliteObject implements RoomRpc {
     if (!this.#room.record()) return;
     for (const kind of this.#room.store.dueTimers(Date.now())) {
       if (kind === 'links') {
-        await this.#room.erase();
-        return;
-      }
-      if (kind === 'idle') {
+        await this.#expireLinks();
+      } else if (kind === 'idle') {
         await this.#end();
         // A deadline left in the past would fire the alarm again and again.
         await this.#room.timers.clear('idle');
       } else {
         await this.#deliverSummary();
       }
+      // The links page may be gone, and its tables with it.
+      if (!this.#room.record()) return;
     }
     await this.#room.timers.arm();
   }
@@ -280,6 +298,19 @@ export class RoomDO extends SqliteObject implements RoomRpc {
       this.ctx.waitUntil(this.#deliverSummary());
     }
     return summary;
+  }
+
+  /** A summary still unsaved keeps the room for up to another 7 days. */
+  async #expireLinks(): Promise<void> {
+    if (this.#room.store.summary()?.saved === false) await this.#deliverSummary();
+    const record = this.#room.record();
+    if (!record) return;
+    const giveUpAt = (record.state.linksUntil ?? 0) + LIMITS.linksPageMs;
+    if (this.#room.store.summary()?.saved === false && Date.now() < giveUpAt) {
+      await this.#room.timers.set('links', giveUpAt);
+    } else {
+      await this.#room.erase();
+    }
   }
 
   #deliverSummary(): Promise<void> {
@@ -314,6 +345,9 @@ export class RoomDO extends SqliteObject implements RoomRpc {
     if (saved) {
       this.#room.store.saveSummary({ ...pending, saved });
       await this.#room.timers.clear('summary');
+      // Only the summary was holding an expired room.
+      const { linksUntil } = record.state;
+      if (linksUntil !== null && Date.now() >= linksUntil) await this.#room.erase();
     } else {
       const failures = pending.failures + 1;
       this.#room.store.saveSummary({ ...pending, failures });

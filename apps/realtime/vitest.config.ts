@@ -20,4 +20,10 @@ export default defineConfig({
       },
     }),
   ],
+  test: {
+    // The files share one emulator, and some compare the whole database before and after.
+    fileParallelism: false,
+    // Contended Firestore transactions wait out a lock timeout of seconds in the emulator.
+    testTimeout: 30_000,
+  },
 });

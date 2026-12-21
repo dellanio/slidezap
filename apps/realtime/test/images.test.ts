@@ -2,11 +2,10 @@ import { runInDurableObject } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
 import { imageHash } from '../src/lib/crypto.js';
-import { call, errorCode, productionEnv } from './helpers.js';
-import { connect, fakeHash, makeDeck, postJson } from './room-helpers.js';
+import { call } from './helpers.js';
+import { connect, makeDeck, openTestRoom, pairCookie, value } from './room-helpers.js';
 
 const bytes = (text: string) => new TextEncoder().encode(text).buffer as ArrayBuffer;
-const base64 = (data: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(data)));
 const deckStub = (id: string) => env.DECK.get(env.DECK.idFromName(id));
 
 describe('DeckDO', () => {
@@ -74,71 +73,20 @@ describe('GET /img/:deckId/:hash', () => {
   });
 });
 
-async function devBody(deckId: string) {
-  const data = bytes(`image of ${deckId}`);
-  const hash = await imageHash(data);
-  const deck = { ...makeDeck(2), deckId };
-  return { deck, hash, images: [{ n: 1, size: 1280, hash, base64: base64(data) }] };
-}
+describe('a room opened on the object', () => {
+  it('can be paired, watched and ended, with its images served', async () => {
+    const data = bytes('image of a talk');
+    const hash = await imageHash(data);
+    await deckStub('deck-talk').put({ n: 1, size: 1280, hash, data });
+    const room = await openTestRoom({ ...makeDeck(2), deckId: 'deck-talk' });
+    expect((await call(`/img/deck-talk/${hash}`)).status).toBe(200);
 
-interface DevRoom {
-  id: string;
-  code: string;
-  audienceUrl: string;
-  screenPin: string;
-  remoteUrl: string;
-}
-
-describe('emulator-only rooms', () => {
-  it('creates a room that can be paired, watched and ended', async () => {
-    const { deck, hash, images } = await devBody('deck-dev');
-    const response = await postJson('/api/dev/rooms', { deck, images });
-    expect(response.status).toBe(201);
-    const room = await response.json<DevRoom>();
-    expect(room.audienceUrl).toBe(`${env.APP_ORIGIN}/j/${room.code}`);
-    expect(room.screenPin).toMatch(/^\d{6}$/);
-    expect(room.remoteUrl).toMatch(
-      new RegExp(`^${env.APP_ORIGIN}/remote/${room.code}#[A-Za-z0-9_-]{43}$`),
-    );
-    expect((await call(`/img/deck-dev/${hash}`)).status).toBe(200);
-
-    for (const [kind, secret] of [
-      ['screen', room.screenPin],
-      ['remote', room.remoteUrl.split('#')[1]],
-    ]) {
-      const paired = await postJson('/api/pair', { code: room.code, kind, secret });
-      expect(paired.status).toBe(204);
-    }
+    await pairCookie(room, 'screen');
+    await pairCookie(room, 'remote');
     const phone = await connect(room.code, 'audience');
     await phone.next('snapshot');
 
-    const ended = await postJson(`/api/dev/rooms/${room.code}/end`, {});
-    expect(await ended.json()).toMatchObject({ summary: { durationMin: 0 } });
+    expect(value(await room.stub.end(room.roomId))).toMatchObject({ durationMin: 0 });
     expect(await phone.closed()).toBe(4000);
   });
-
-  it('refuses images that do not match their hash, and broken decks', async () => {
-    const { deck, images } = await devBody('deck-bad');
-    const [image] = images;
-    const post = async (body: unknown) =>
-      errorCode(await postJson('/api/dev/rooms', body as object));
-
-    expect(await post({ deck, images: [{ ...image, hash: fakeHash(1, 1280) }] })).toBe(
-      'invalid_input',
-    );
-    expect(await post({ deck: { ...deck, slides: [] }, images: [] })).toBe('invalid_input');
-    for (const url of ['javascript:alert(1)', 'data:text/html,x', 'https://user:pw@example.com']) {
-      const links = [{ id: 'x', slide: 1, label: 'x', url }];
-      expect(await post({ deck: { ...deck, links }, images: [] })).toBe('invalid_input');
-    }
-  });
-
-  it.each(['/api/dev/rooms', '/api/dev/rooms/ABCD/end'])(
-    'does not exist outside the emulators: %s',
-    async (path) => {
-      const response = await call(path, { method: 'POST', body: '{}' }, productionEnv());
-      expect(response.status).toBe(404);
-      expect(await errorCode(response)).toBe('not_found');
-    },
-  );
 });

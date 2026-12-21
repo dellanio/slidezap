@@ -11,12 +11,14 @@ export function roomStub(env: Env, code: string) {
 }
 
 export interface OpenRoomInput {
-  roomId: string;
+  /** A function when the id depends on the code drawn. */
+  roomId: string | ((code: string) => string);
   ownerUid: string;
   deck: RoomDeck;
 }
 
 export interface OpenedRoom {
+  roomId: string;
   code: string;
   audienceUrl: string;
 }
@@ -30,8 +32,14 @@ export async function openRoom(
   for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
     const code = draw();
     const audienceUrl = `${env.APP_ORIGIN}/j/${code}`;
-    const created = await roomStub(env, code).create({ ...input, code, publicUrl: audienceUrl });
-    if (created.ok) return { ok: true, value: { code, audienceUrl } };
+    const roomId = typeof input.roomId === 'function' ? input.roomId(code) : input.roomId;
+    const created = await roomStub(env, code).create({
+      ...input,
+      roomId,
+      code,
+      publicUrl: audienceUrl,
+    });
+    if (created.ok) return { ok: true, value: { roomId, code, audienceUrl } };
     if (created.code !== 'conflict') return created;
   }
   return { ok: false, code: 'unavailable' };
