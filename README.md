@@ -10,9 +10,15 @@ links, reacts and votes.
 
 ## What works today
 
-- The monorepo, the shared protocol package and its tests.
-- A Worker that serves the site and `GET /api/config`.
-- The visual base: tokens, fonts and components.
+- A live room: the phone changes the slide, and the big screen and the audience follow it.
+- Pairing without passwords: a one-time PIN for the big screen and a one-time link for the phone.
+- Audience page: current slide, links, reactions and voting. It reconnects by itself and falls back to
+  plain HTTP where WebSockets are blocked.
+- Big screen driven by keyboard or clicker, which goes on when the network drops.
+- PDF reading in the browser, still without a page that uses it.
+
+Accounts, uploading a presentation and opening a room from the panel are not there yet. For now a room only
+opens in local development, with sample slides.
 
 ## Run it locally
 

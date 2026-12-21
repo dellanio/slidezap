@@ -10,9 +10,15 @@ abre os links, reage e vota.
 
 ## O que já funciona
 
-- O monorepo, o pacote de protocolo e os testes dele.
-- Um Worker que serve o site e `GET /api/config`.
-- A base visual: cores, fontes e componentes.
+- Sala ao vivo: o celular troca o slide, e o telão e a plateia acompanham.
+- Pareamento sem senha: um PIN de uso único para o telão e um link de uso único para o celular.
+- Página da plateia: slide atual, links, reações e votação. Ela reconecta sozinha e usa HTTP comum onde o
+  WebSocket é bloqueado.
+- Telão comandado por teclado ou passador, que continua quando a rede cai.
+- Leitura do PDF no navegador, ainda sem uma página que a use.
+
+Contas, envio de apresentação e abertura da sala pelo painel ainda não existem. Por enquanto uma sala só
+abre no desenvolvimento local, com slides de exemplo.
 
 ## Rodar na sua máquina
 
