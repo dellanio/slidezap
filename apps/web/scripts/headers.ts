@@ -1,0 +1,156 @@
+/**
+ * Builds the `_headers` and `_redirects` files of the static site.
+ *
+ * Every page gets one content security policy, and only one: rules that both match a request
+ * add up, and two policies would be enforced together. That is why the rules for pages never
+ * overlap and the catch-all rule carries no policy.
+ */
+import { createHash } from 'node:crypto';
+import type { Zone } from '../src/lib/zones.ts';
+
+export const FIREBASE_AUTH_ORIGINS = [
+  'https://identitytoolkit.googleapis.com',
+  'https://securetoken.googleapis.com',
+];
+
+/** Longest line the static assets host accepts. */
+const MAX_LINE = 2000;
+
+export interface HeaderOptions {
+  /** HTML of the prerendered pages and of the SPA fallback. */
+  html: { home: string; privacy: string; terms: string; fallback: string };
+  /** Set only for demo builds. */
+  emulatorOrigin: string | null;
+  googleLogin: boolean;
+  authDomain: string;
+}
+
+/** `sha256-…` sources for the inline scripts the browser would run. */
+export function scriptHashes(html: string): string[] {
+  const hashes = new Set<string>();
+  for (const [, attributes = '', body = ''] of html.matchAll(
+    /<script\b([^>]*)>([\s\S]*?)<\/script>/g,
+  )) {
+    if (/\ssrc=/.test(attributes) || /type="application\/(ld\+)?json"/.test(attributes)) continue;
+    hashes.add(`'sha256-${createHash('sha256').update(body).digest('base64')}'`);
+  }
+  return [...hashes];
+}
+
+/** Inline event handlers cannot be allowed by hash, so none may be left in the HTML. */
+export function inlineHandlers(html: string): string[] {
+  const markup = html.replace(/(<script\b[^>]*>)[\s\S]*?<\/script>/g, '$1</script>');
+  return [...markup.matchAll(/<[a-z][^<>]*?\s(on[a-z]+)\s*=/gi)].map(([, name = '']) => name);
+}
+
+interface Page {
+  path: string;
+  html: string;
+  zone: Zone;
+  /** Kept out of search engines and never leaks its address as a referrer. */
+  private: boolean;
+  /** Reads PDF files in a worker. */
+  worker?: boolean;
+}
+
+function policy(page: Page, options: HeaderOptions): string {
+  const account = page.zone === 'account';
+  const google = account && options.googleLogin;
+  const emulator = account && options.emulatorOrigin ? [options.emulatorOrigin] : [];
+
+  const directives: [string, string[]][] = [
+    ['default-src', ["'self'"]],
+    [
+      'script-src',
+      ["'self'", ...scriptHashes(page.html), ...(google ? ['https://apis.google.com'] : [])],
+    ],
+    ['style-src', ["'self'", "'unsafe-inline'"]],
+    ['img-src', ["'self'", 'blob:', 'data:']],
+    ['font-src', ["'self'"]],
+    ['connect-src', ["'self'", ...(account ? FIREBASE_AUTH_ORIGINS : []), ...emulator]],
+    ...(page.worker ? [['worker-src', ["'self'", 'blob:']] as [string, string[]]] : []),
+    ...(google
+      ? [
+          ['frame-src', ["'self'", `https://${options.authDomain}`, ...emulator]] as [
+            string,
+            string[],
+          ],
+        ]
+      : []),
+    ['object-src', ["'none'"]],
+    ['base-uri', ["'none'"]],
+    ['form-action', ["'self'"]],
+    ['frame-ancestors', ["'none'"]],
+  ];
+  return directives.map(([name, sources]) => `${name} ${sources.join(' ')}`).join('; ');
+}
+
+function pages({ html }: HeaderOptions): Page[] {
+  const spa = (path: string, zone: Zone, hidden: boolean): Page => ({
+    path,
+    zone,
+    private: hidden,
+    html: html.fallback,
+  });
+  return [
+    { path: '/', html: html.home, zone: 'site', private: false },
+    { path: '/privacidade', html: html.privacy, zone: 'site', private: false },
+    { path: '/termos', html: html.terms, zone: 'site', private: false },
+    spa('/denunciar', 'site', false),
+    spa('/entrar', 'account', false),
+    { ...spa('/app', 'account', true), worker: true },
+    { ...spa('/app/*', 'account', true), worker: true },
+    spa('/screen', 'live', true),
+    spa('/screen/*', 'live', true),
+    spa('/remote/*', 'live', true),
+    spa('/j/*', 'live', true),
+    // The fallback asked for by its own address gets the strictest policy.
+    spa('/200', 'live', true),
+  ];
+}
+
+export function buildHeaders(options: HeaderOptions): string {
+  const rules: [string, string[]][] = [
+    [
+      '/*',
+      [
+        'Strict-Transport-Security: max-age=63072000; includeSubDomains',
+        'X-Content-Type-Options: nosniff',
+        'X-Frame-Options: DENY',
+        'Permissions-Policy: camera=(), microphone=(), geolocation=()',
+      ],
+    ],
+    ['/_app/immutable/*', ['Cache-Control: public, max-age=31536000, immutable']],
+    ...pages(options).map((page): [string, string[]] => [
+      page.path,
+      [
+        `Content-Security-Policy: ${policy(page, options)}`,
+        ...(page.private
+          ? ['X-Robots-Tag: noindex', 'Referrer-Policy: no-referrer']
+          : ['Referrer-Policy: strict-origin-when-cross-origin']),
+      ],
+    ]),
+  ];
+
+  const text = rules
+    .map(([path, headers]) => [path, ...headers.map((header) => `  ${header}`)].join('\n'))
+    .join('\n\n');
+  const long = text.split('\n').find((line) => line.length > MAX_LINE);
+  if (long) throw new Error(`Header line over ${MAX_LINE} characters: ${long.slice(0, 80)}…`);
+  return `${text}\n`;
+}
+
+/** Routes rendered in the browser are answered with the SPA fallback. */
+export function buildRedirects(): string {
+  const spa = [
+    '/denunciar',
+    '/entrar',
+    '/app',
+    '/app/*',
+    '/screen',
+    '/screen/*',
+    '/remote/*',
+    '/j/*',
+  ];
+  return spa.map((path) => `${path} /200 200\n`).join('');
+}
