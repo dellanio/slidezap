@@ -16,11 +16,29 @@
   }
 
   let { deckId, slide, lugar = 'centro', grande = true, attempt = 0 }: Props = $props();
+
+  // The image element stays from one slide to the next, so the wall keeps the old slide until the
+  // new one is drawn. One that failed is replaced on the way out, to be asked for again.
+  let failed: number | null = null;
+  let renewals = $state(0);
+
+  $effect.pre(() => {
+    if (failed === null || failed === slide.n) return;
+    failed = null;
+    renewals += 1;
+  });
+
+  // Capture: `error` does not bubble.
+  function watchFailures(box: HTMLElement) {
+    const note = () => (failed = slide.n);
+    box.addEventListener('error', note, true);
+    return () => box.removeEventListener('error', note, true);
+  }
 </script>
 
-<div class={['encaixe', lugar]}>
+<div class={['encaixe', lugar]} {@attach watchFailures}>
   <div class="medida" style:width="min(100cqw, calc(100cqh * {slide.w / slide.h}))">
-    {#key `${slide.n}:${attempt}`}
+    {#key `${attempt}:${renewals}`}
       <Slide
         numero={slide.n}
         titulo={slide.title}

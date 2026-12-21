@@ -3,6 +3,7 @@
 // import; fonts are measured as served.
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
+import { clientGraph, readRoutes } from '../apps/web/scripts/manifest.ts';
 
 const KB = 1024;
 const JS_LIMITS = { '/remote/[code]': 70 * KB, '/screen/[code]': 70 * KB };
@@ -31,49 +32,10 @@ const manifest = JSON.parse(read(new URL('output/client/.vite/manifest.json', ki
 const modules = JSON.parse(read(new URL('chunk-modules.json', kit)));
 const app = read(new URL('generated/build/client-optimized/app.js', kit));
 
-const keys = Object.keys(manifest);
-const nodeKey = (index) => {
-  const key = keys.find((k) => k.endsWith(`/client-optimized/nodes/${index}.js`));
-  if (!key) throw new Error(`Node ${index} is not in the manifest`);
-  return key;
-};
-const isNode = (key) => /\/client-optimized\/nodes\/\d+\.js$/.test(key);
-
-// The SvelteKit start-up code: the entries and the client runtime the start entry imports at once.
-// The manifest marks every node as an entry too; a route only loads its own.
-const entries = keys.filter((k) => manifest[k].isEntry && !isNode(k));
-const startUp = [
-  ...entries,
-  ...entries.flatMap((k) => manifest[k].dynamicImports ?? []).filter((k) => !isNode(k)),
-];
-
-/** The route table of the client: `"/j/[code]": [page, [layouts]]`. */
-const table = app.slice(app.indexOf('export const dictionary'), app.indexOf('export const hooks'));
-const routes = [...table.matchAll(/"([^"]+)":\s*\[\s*~?(\d+)(?:\s*,\s*\[([\d,\s]*)\])?/g)].map(
-  ([, id, page, layouts = '']) => ({
-    // Layout groups such as `(site)` are not part of the address.
-    path: id.replace(/\/\([^)]*\)/g, '') || '/',
-    nodes: [0, ...layouts.split(',').filter(Boolean).map(Number), Number(page)],
-  }),
-);
+const { nodeKey, startUp, reach } = clientGraph(manifest);
+const routes = readRoutes(app);
 for (const path of Object.keys(JS_LIMITS)) {
   if (!routes.some((route) => route.path === path)) throw new Error(`Route ${path} not found`);
-}
-
-function reach(roots, lazy) {
-  const seen = new Set();
-  const queue = [...roots];
-  while (queue.length > 0) {
-    const key = queue.pop();
-    if (seen.has(key)) continue;
-    const chunk = manifest[key];
-    if (!chunk) throw new Error(`Chunk ${key} is not in the manifest`);
-    seen.add(key);
-    queue.push(...(chunk.imports ?? []));
-    // The app entry imports every node lazily: only the nodes of the route count.
-    if (lazy) queue.push(...(chunk.dynamicImports ?? []).filter((k) => !isNode(k)));
-  }
-  return [...seen].map((key) => manifest[key]);
 }
 
 const output = (file) => new URL(`output/client/${file}`, kit);

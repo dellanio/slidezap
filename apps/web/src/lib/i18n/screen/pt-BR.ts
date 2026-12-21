@@ -33,6 +33,12 @@ const ptBR = {
   extra: (count: number) => `+${count}`,
   reactionCount: (count: number) => (count === 1 ? '1 reação' : `${count} reações`),
 
+  saving: (stored: number, total: number) => `Guardando slides: ${stored} de ${total}`,
+  savingLabel: 'Slides guardados neste computador',
+  offlineReady: 'Pronto para ficar sem internet',
+  noSpace: 'Sem espaço para guardar os slides. O telão segue com internet.',
+  storageBlocked: 'Este navegador não guarda os slides. O telão precisa de internet.',
+
   endedTitle: 'Obrigado por acompanhar',
   linksUntil: (date: string) => `Os links continuam no ar até ${date}.`,
   replacedTitle: 'Outro telão assumiu',
