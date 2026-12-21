@@ -1,5 +1,6 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
@@ -21,10 +22,38 @@ function chunkModules(): Plugin {
   };
 }
 
+/**
+ * In development `/j/*` is answered with the audience document, as `_redirects` does for the
+ * built site (see `vite.audience.config.ts`).
+ */
+function audienceDocument(): Plugin {
+  const file = fileURLToPath(new URL('src/audience/audience.html', import.meta.url));
+  return {
+    name: 'slidezap-audience-dev',
+    apply: 'serve',
+    configureServer(server) {
+      // Registered directly, so it runs before SvelteKit would answer the address.
+      server.middlewares.use((request, response, next) => {
+        const url = request.url ?? '';
+        if (!url.startsWith('/j/')) return next();
+        const html = readFileSync(file, 'utf8').replace(
+          'src="/main.ts"',
+          'src="/src/audience/main.ts"',
+        );
+        server.transformIndexHtml(url, html).then((page) => {
+          response.setHeader('content-type', 'text/html; charset=utf-8');
+          response.end(page);
+        }, next);
+      });
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const api = loadEnv(mode, '../..', 'DEV_').DEV_API || 'http://localhost:8787';
   return {
     plugins: [
+      audienceDocument(),
       sveltekit({
         adapter: adapter({ fallback: '200.html' }),
         env: { dir: '../..' },

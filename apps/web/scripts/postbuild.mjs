@@ -24,6 +24,7 @@ const headers = buildHeaders({
     privacy: page('privacidade.html'),
     terms: page('termos.html'),
     fallback: page('200.html'),
+    audience: page('audience.html'),
   },
   emulatorOrigin: authEmulatorOrigin(
     value('PUBLIC_FIREBASE_PROJECT_ID'),

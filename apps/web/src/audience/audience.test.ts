@@ -1,0 +1,227 @@
+import type { PublicState } from '@slidezap/protocol';
+import { render } from 'svelte/server';
+import { describe, expect, it } from 'vitest';
+import type { Phase, RoomClient } from '#lib/rt/types.ts';
+import Audience from './Audience.svelte';
+import { codeFromPath, dayAndMonth, linksAsText, screenFor, step, viewedSlide } from './view.ts';
+
+const slide = (n: number, title: string, hash: string | null = `h${n}`) => ({
+  n,
+  title,
+  w: 1280,
+  h: 720,
+  h1280: hash,
+  h1920: hash,
+});
+
+const link = (id: string, slideNumber: number, label: string) => ({
+  id,
+  slide: slideNumber,
+  label,
+  url: `https://exemplo.org.br/${id}`,
+});
+
+function room(patch: Partial<PublicState> = {}): PublicState {
+  return {
+    status: 'live',
+    code: 'K7QM',
+    deckId: 'deck1',
+    title: 'Cidades que esfriam',
+    author: 'Marina Couto',
+    theme: 'ultravioleta',
+    reactions: ['clap', 'heart', 'idea'],
+    slide: 3,
+    maxSlideReached: 3,
+    shareOn: true,
+    slides: [slide(1, 'Capa'), slide(2, 'Calor'), slide(3, 'Sombra')],
+    links: [link('mapa', 2, 'Mapa de calor'), link('manual', 3, 'Manual de arborização')],
+    poll: null,
+    linksUntil: null,
+    ...patch,
+  };
+}
+
+function fake(
+  phase: Phase,
+  state: PublicState | null,
+  myVote: RoomClient<'audience'>['myVote'] = null,
+): RoomClient<'audience'> {
+  return {
+    phase,
+    state,
+    myVote,
+    metrics: null,
+    now: () => 0,
+    send: () => true,
+    on: () => () => {},
+    start: () => {},
+    stop: () => {},
+  };
+}
+
+/** The markup without the hydration comments of the server renderer. */
+const page = (client: RoomClient<'audience'> | null) =>
+  render(Audience, { props: { client } }).body.replace(/<!--.*?-->/g, '');
+
+describe('audience decisions', () => {
+  it('reads the code of the address, in either case', () => {
+    expect(codeFromPath('/j/K7QM')).toBe('K7QM');
+    expect(codeFromPath('/j/k7qm/')).toBe('K7QM');
+    for (const bad of ['/j/', '/j/K7Q', '/j/K0QM', '/j/K7QMM']) {
+      expect(codeFromPath(bad), bad).toBeNull();
+    }
+  });
+
+  it('picks the screen from the phase and the room', () => {
+    expect(screenFor('connecting', null)).toBe('loading');
+    expect(screenFor('reconnecting', null)).toBe('loading');
+    expect(screenFor('reconnecting', room())).toBe('live');
+    expect(screenFor('crowded', null)).toBe('crowded');
+    expect(screenFor('crowded', room())).toBe('live');
+    expect(screenFor('live', room({ poll: { id: 1, slide: 3, open: true, up: 0, down: 0 } }))).toBe(
+      'poll',
+    );
+    expect(screenFor('ended', room())).toBe('links');
+    expect(screenFor('live', room({ status: 'ended' }))).toBe('links');
+    expect(screenFor('ended', null)).toBe('loading');
+    expect(screenFor('full', room())).toBe('full');
+    expect(screenFor('gone', room())).toBe('gone');
+    expect(screenFor('notFound', null)).toBe('notFound');
+    expect(screenFor('replaced', null)).toBe('refused');
+  });
+
+  it('steps back and forth inside what was shown, and follows again at the live slide', () => {
+    const state = room({ slide: 2 });
+    expect(step(state, null, -1)).toBe(1);
+    expect(step(state, 1, -1)).toBe(1);
+    expect(step(state, 1, 1)).toBeNull();
+    expect(step(state, null, 1)).toBe(3);
+    expect(step(state, 3, 1)).toBe(3);
+    expect(viewedSlide(state, null)?.title).toBe('Calor');
+    expect(viewedSlide(state, 1)?.title).toBe('Capa');
+    expect(viewedSlide(state, 40)?.title).toBe('Sombra');
+  });
+
+  it('writes the date short and the links as plain text', () => {
+    expect(dayAndMonth(Date.UTC(2026, 11, 28, 12), 'pt-BR')).toEqual({ day: '28', month: 'dez' });
+    expect(dayAndMonth(Date.UTC(2026, 11, 28, 12), 'en')).toEqual({ day: '28', month: 'Dec' });
+    expect(linksAsText(room().links)).toBe(
+      'Mapa de calor\nhttps://exemplo.org.br/mapa\n\nManual de arborização\nhttps://exemplo.org.br/manual',
+    );
+  });
+});
+
+describe('audience screens', () => {
+  it('loading', () => {
+    expect(page(fake('connecting', null))).toContain('Entrando na sala');
+    expect(page(fake('reconnecting', null))).toContain('Tentando de novo');
+  });
+
+  it('live: slide, title, links of the slide, all links and reactions, in that order', () => {
+    const body = page(fake('live', room()));
+    const order = [
+      'src="/img/deck1/h3"',
+      'Slide 3</span> Sombra',
+      'Slide anterior',
+      'Links deste slide',
+      'Todos os links',
+      'Reagir',
+    ].map((text) => body.indexOf(text));
+    expect(order.every((at) => at >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(body).toContain('Ao vivo');
+    expect(body).not.toContain('Voltar ao vivo');
+    expect(body).not.toContain('Próximo slide');
+    expect(body).toContain('aria-live="polite"');
+  });
+
+  it('opens links in a new tab without handing over the page, with their domain', () => {
+    const body = page(fake('live', room()));
+    expect(body).toContain('href="https://exemplo.org.br/manual"');
+    expect(body).toContain('rel="noopener noreferrer"');
+    expect(body).toContain('target="_blank"');
+    expect(body).toContain('>exemplo.org.br<');
+  });
+
+  it('never makes a link of an address that is not from the web', () => {
+    const bad = { id: 'x', slide: 1, label: 'Ruim', url: 'javascript:alert(1)' };
+    expect(page(fake('live', room({ links: [bad] })))).not.toContain('javascript:');
+  });
+
+  it('shows number and title, without an image, for a paused slide', () => {
+    const paused = room({ shareOn: false, slides: [slide(3, 'Sombra', null)] });
+    const body = page(fake('live', paused));
+    expect(body).not.toContain('<img');
+    expect(body).toContain('O apresentador pausou a imagem.');
+    expect(body).toContain('Sombra');
+  });
+
+  it('keeps the content and says so while reconnecting or on the slow path', () => {
+    const lost = page(fake('reconnecting', room()));
+    expect(lost).toContain('Sem conexão');
+    expect(lost).toContain('Manual de arborização');
+    expect(lost).toContain('disabled');
+    expect(lost).not.toContain('Ao vivo');
+    expect(page(fake('http', room()))).toContain('a cada 20 segundos');
+    expect(page(fake('crowded', room()))).toContain('rede do celular');
+    expect(page(fake('crowded', null))).toContain('rede do celular');
+  });
+
+  it('open poll: both sides with numbers, the chosen one framed and confirmed', () => {
+    const poll = { id: 4, slide: 3, open: true, up: 86, down: 31 };
+    const before = page(fake('live', room({ poll })));
+    for (const text of ['Votação aberta', 'Concordo', '86', 'Discordo', '31', 'Toque em uma']) {
+      expect(before, text).toContain(text);
+    }
+    expect(before).not.toContain('Reagir');
+    const after = page(fake('live', room({ poll }), { pollId: 4, choice: 'up' }));
+    expect(after).toContain('Seu voto foi enviado. Dá para trocar até a votação fechar.');
+    expect(after).toMatch(/class="up[^"]*"[^>]*aria-pressed="true"/);
+    // A vote in an earlier poll says nothing about this one.
+    const stale = page(fake('live', room({ poll }), { pollId: 3, choice: 'up' }));
+    // The footer also has a pressed button, so only the two sides are looked at.
+    expect(stale).not.toMatch(/class="(up|down) [^>]*aria-pressed="true"/);
+  });
+
+  it('ended: the links page, with its date and the ways to take them', () => {
+    const body = page(
+      fake('ended', room({ status: 'ended', linksUntil: Date.UTC(2026, 11, 28, 12) })),
+    );
+    for (const text of [
+      'Links da palestra',
+      'Cidades que esfriam, com Marina Couto',
+      'No ar até 28 dez',
+      'Mapa de calor',
+      'Copiar todos',
+      'Feito com SlideZap',
+      'src="/img/deck1/h1"',
+    ]) {
+      expect(body, text).toContain(text);
+    }
+    expect(body).not.toContain('Reagir');
+  });
+
+  it('ended without links says so and offers nothing to copy', () => {
+    const body = page(fake('ended', room({ status: 'ended', links: [] })));
+    expect(body).toContain('Esta palestra não teve links.');
+    expect(body).not.toContain('Copiar todos');
+  });
+
+  it('full: the links released so far, without reactions or vote', () => {
+    const poll = { id: 1, slide: 3, open: true, up: 1, down: 0 };
+    const body = page(fake('full', room({ poll })));
+    expect(body).toContain('Sala cheia');
+    expect(body).toContain('Mapa de calor');
+    expect(body).not.toContain('Reagir');
+    expect(body).not.toContain('Concordo');
+  });
+
+  it('missing, expired and unusable rooms say what to do', () => {
+    const missing = 'Não achamos essa sala. Confira o código no telão.';
+    expect(page(fake('notFound', null))).toContain(missing);
+    // An address without a valid code never opens a connection.
+    expect(page(null)).toContain(missing);
+    expect(page(fake('gone', null))).toContain('Esta palestra já saiu do ar.');
+    expect(page(fake('unauthorized', null))).toContain('Recarregue a página');
+  });
+});

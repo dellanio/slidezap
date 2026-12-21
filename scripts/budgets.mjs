@@ -5,9 +5,10 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 
 const KB = 1024;
-const JS_LIMITS = { '/j/[code]': 50 * KB, '/remote/[code]': 70 * KB, '/screen/[code]': 70 * KB };
+const JS_LIMITS = { '/remote/[code]': 70 * KB, '/screen/[code]': 70 * KB };
 const CSS_LIMIT = 15 * KB;
-const AUDIENCE = '/j/[code]';
+/** The audience page is built apart from the SvelteKit routes (`vite.audience.config.ts`). */
+const AUDIENCE_JS_LIMIT = 50 * KB;
 const AUDIENCE_FONT_LIMIT = 60 * KB;
 /** Only these routes may reach the heavy libraries, lazily or not. */
 const MAY_LOAD_HEAVY = /^\/(entrar|app)(\/|$)/;
@@ -95,22 +96,6 @@ for (const route of routes) {
   if (JS_LIMITS[route.path]) check(`JS ${route.path}`, gzip(js), JS_LIMITS[route.path]);
   check(`CSS ${route.path}`, gzip(css), CSS_LIMIT);
 
-  if (route.path === AUDIENCE) {
-    const fonts = unique(
-      css.flatMap((file) =>
-        [...readFileSync(output(file), 'utf8').matchAll(/url\(["']?([^"')]+\.woff2?)/g)].map(
-          ([, url]) => url.slice(url.lastIndexOf('/') + 1),
-        ),
-      ),
-    );
-    if (fonts.length === 0) throw new Error('No font found in the audience CSS');
-    const size = fonts.reduce(
-      (sum, name) => sum + statSync(new URL(`fonts/${name}`, build)).size,
-      0,
-    );
-    check(`Fonts ${route.path} (${fonts.length} files)`, size, AUDIENCE_FONT_LIMIT);
-  }
-
   if (MAY_LOAD_HEAVY.test(route.path)) continue;
   // Node 1 is the error page, which any route can end up loading.
   for (const chunk of reach([...roots, nodeKey(1)], true)) {
@@ -119,6 +104,52 @@ for (const route of routes) {
       (chunk.assets ?? []).find((asset) => HEAVY_ASSET.test(asset));
     if (heavy)
       leaks.push(`${route.path}: ${chunk.file} carries ${heavy.replace(/^.*node_modules\//, '')}`);
+  }
+}
+
+// ---------------------------------------------------------------- audience page
+{
+  const chunks = JSON.parse(read(new URL('audience-chunks.json', kit)));
+  const byFile = new Map(chunks.map((chunk) => [chunk.file, chunk]));
+  const entry = chunks.find((chunk) => chunk.isEntry);
+  if (!entry) throw new Error('The audience build has no entry');
+
+  // What the page loads before any lazy import.
+  const eager = new Set();
+  const queue = [entry];
+  while (queue.length > 0) {
+    const chunk = queue.pop();
+    if (eager.has(chunk)) continue;
+    eager.add(chunk);
+    queue.push(...chunk.imports.map((file) => byFile.get(file)));
+  }
+
+  const served = (file) => readFileSync(new URL(file, build));
+  const weight = (files) =>
+    files.reduce((sum, file) => sum + gzipSync(served(file), { level: 9 }).length, 0);
+  const css = unique([...eager].flatMap((chunk) => chunk.css));
+  check('JS /j', weight([...eager].map((chunk) => chunk.file)), AUDIENCE_JS_LIMIT);
+  check('CSS /j', weight(css), CSS_LIMIT);
+
+  const fonts = unique(
+    css.flatMap((file) =>
+      [
+        ...served(file)
+          .toString()
+          .matchAll(/url\(["']?([^"')]+\.woff2?)/g),
+      ].map(([, url]) => url.slice(url.lastIndexOf('/') + 1)),
+    ),
+  );
+  if (fonts.length === 0) throw new Error('No font found in the audience CSS');
+  const size = fonts.reduce((sum, name) => sum + statSync(new URL(`fonts/${name}`, build)).size, 0);
+  check(`Fonts /j (${fonts.length} files)`, size, AUDIENCE_FONT_LIMIT);
+
+  // Every chunk of this build belongs to the audience, lazy ones included.
+  for (const chunk of chunks) {
+    const heavy =
+      chunk.modules.find((id) => HEAVY.test(id)) ??
+      (HEAVY_ASSET.test(chunk.file) ? chunk.file : undefined);
+    if (heavy) leaks.push(`/j: ${chunk.file} carries ${heavy.replace(/^.*node_modules\//, '')}`);
   }
 }
 

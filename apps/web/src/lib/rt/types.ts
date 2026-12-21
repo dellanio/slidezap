@@ -1,0 +1,48 @@
+import type {
+  MessageByRole,
+  Metrics,
+  PointerMessage,
+  ReactionCounts,
+  Role,
+  ViewByRole,
+  VoteChoice,
+} from '@slidezap/protocol';
+
+/**
+ * `connecting` → `live` ⇄ `reconnecting` → `http` (audience only), or one of the final phases.
+ * `crowded` = the HTTP fallback is full: the device should try the mobile network instead.
+ */
+export type Phase =
+  | 'connecting'
+  | 'live'
+  | 'reconnecting'
+  | 'http'
+  | 'crowded'
+  | 'ended'
+  | 'full'
+  | 'notFound'
+  | 'gone'
+  | 'unauthorized'
+  | 'replaced';
+
+export interface RoomEvents {
+  burst: ReactionCounts;
+  pointer: PointerMessage;
+  /** The server refused a vote or a reaction; the screen already went back to the old value. */
+  refused: 'vote' | 'react';
+}
+
+/** Live connection to a room. `phase`, `state`, `metrics` and `myVote` are reactive. */
+export interface RoomClient<R extends Role> {
+  readonly phase: Phase;
+  readonly state: ViewByRole[R] | null;
+  readonly metrics: Metrics | null;
+  readonly myVote: { pollId: number; choice: VoteChoice | null } | null;
+  /** Server clock in epoch milliseconds. */
+  now(): number;
+  /** False when there is no open connection; nothing is queued. */
+  send(message: MessageByRole[R]): boolean;
+  on<K extends keyof RoomEvents>(event: K, listener: (value: RoomEvents[K]) => void): () => void;
+  start(): void;
+  stop(): void;
+}
