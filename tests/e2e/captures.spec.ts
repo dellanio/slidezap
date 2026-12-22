@@ -354,6 +354,12 @@ test('[S8] a capture of every screen that has a reference', async ({
     )
     .toBeGreaterThanOrEqual(4);
   await telao.page.screenshot({ path: `${FOLDER}07-screen-vote-1280x720.png` });
+  // The bar follows the votes.
+  const [agree, disagree] = await Promise.all(
+    (['Concordo', 'Discordo'] as const).map((side) => telao.score(side).boundingBox()),
+  );
+  const share = (agree?.width ?? 0) / ((agree?.width ?? 0) + (disagree?.width ?? 1));
+  expect(share).toBeCloseTo(86 / 117, 1);
 
   // What the summary will count: eleven leave, eleven others arrive, links are opened.
   crowd.say(first.slice(0, 130), { type: 'react', kind: 'clap', count: 4 });

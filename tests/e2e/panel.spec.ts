@@ -441,6 +441,7 @@ test('[S1] full talk: new account, 40-page PDF, links, room, three devices and t
   // shows in under 5 seconds.
   expect(roomAt - started).toBeLessThan(5 * 60_000);
   expect(summaryMs).toBeLessThan(5000);
+  expect(onItsOwnMs).toBeLessThan(5000);
 
   expect([painel, telao, remoto, ...phones].flatMap((each) => each.errors)).toEqual([]);
   await Promise.all([painel, telao, remoto, ...phones].map((each) => each.close()));

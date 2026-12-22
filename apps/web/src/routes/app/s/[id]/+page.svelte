@@ -24,7 +24,8 @@
   import Icone from '#lib/ui/Icone.svelte';
   import Qr from '#lib/ui/Qr.svelte';
 
-  const POLL_MS = 5000;
+  /** With the request itself, the summary shows up within 5 s of the end of the talk. */
+  const POLL_MS = 4000;
 
   const id = page.params['id'] ?? '';
   const t = $derived(panel().room);
