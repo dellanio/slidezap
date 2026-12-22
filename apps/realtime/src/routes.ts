@@ -1,5 +1,6 @@
 import { takeDown } from './http/admin.js';
 import { getState, postClick, postReact, postVote } from './http/audience.js';
+import { getAudiencePage } from './http/audiencePage.js';
 import { proxyAuth } from './http/authProxy.js';
 import { getConfig } from './http/config.js';
 import { finishDeck, listImages, putImage } from './http/deckImages.js';
@@ -61,6 +62,8 @@ export const routes: readonly Route[] = [
   { method: 'POST', pattern: '/api/admin/takedown', handler: takeDown },
   { method: 'GET', pattern: '/ws/:code/:role', handler: connectSocket },
   { method: 'GET', pattern: '/img/:deckId/:hash', handler: getImage },
+  { method: 'GET', pattern: '/j/*', handler: getAudiencePage },
+  { method: 'HEAD', pattern: '/j/*', handler: getAudiencePage },
   { method: 'GET', pattern: '/__/auth/*', handler: proxyAuth },
   { method: 'HEAD', pattern: '/__/auth/*', handler: proxyAuth },
   { method: 'POST', pattern: '/__/auth/*', handler: proxyAuth },

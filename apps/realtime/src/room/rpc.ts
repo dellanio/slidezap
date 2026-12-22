@@ -69,6 +69,8 @@ export interface RoomRpc {
   destroy(roomId: string): Promise<Result<null>>;
 
   // Public calls. `not_found` = never existed, `gone` = erased or expired.
+  /** For the card of the link. Null for anything but a talk on air, without saying which. */
+  cardTitle(): Promise<string | null>;
   /** An abuse report. A null value means it is accepted and not recorded. */
   flag(
     reason: FlagReason,
