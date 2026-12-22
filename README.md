@@ -5,6 +5,8 @@
 A free, open source tool for talks: run the slides from your phone while the audience follows, reacts and
 votes on theirs.
 
+**Use it at [slidezap.com.br](https://slidezap.com.br)**, or run your own.
+
 [![CI](https://github.com/dellanio/slidezap/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dellanio/slidezap/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -95,8 +97,8 @@ To put it online, use Cloudflare ([docs/DEPLOY.md](docs/DEPLOY.md)) or a contain
 
 ## Limitations
 
-- Everything so far ran on one computer, with emulators. There was no test on real phones, a projector, a
-  clicker, event Wi-Fi or Cloudflare's network, and real quotas were not measured.
+- It is new. The site runs in a container on one server, and has not been through a real event: no test yet on
+  a projector, a clicker, event Wi-Fi or a room full of phones. Cloudflare's network was not tried either.
 - It takes PDF only, so animations and videos are lost.
 - A room takes 300 phones at once. The ones above that are told it is full.
 - [The load test](docs/LOAD-TEST.md) covers one room for a minute, not a whole talk or many rooms.

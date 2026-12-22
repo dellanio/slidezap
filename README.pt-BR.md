@@ -5,6 +5,8 @@
 Uma ferramenta grátis e de código aberto para palestras: comande os slides pelo celular enquanto a plateia
 acompanha, reage e vota no dela.
 
+**Use em [slidezap.com.br](https://slidezap.com.br)** ou rode o seu.
+
 [![CI](https://github.com/dellanio/slidezap/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dellanio/slidezap/actions/workflows/ci.yml)
 [![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue.svg)](LICENSE)
 
@@ -96,8 +98,9 @@ Para colocar no ar, use a Cloudflare ([docs/DEPLOY.md](docs/DEPLOY.md)) ou um co
 
 ## Limitações
 
-- Até aqui tudo rodou em um computador, com emuladores. Não houve teste em celulares reais, projetor, passador,
-  Wi-Fi de evento nem na rede da Cloudflare, e as cotas reais não foram medidas.
+- É novo. O site roda em um contêiner, em um servidor só, e ainda não passou por um evento de verdade: falta
+  testar projetor, passador, Wi-Fi de evento e uma sala cheia de celulares. A rede da Cloudflare também não foi
+  testada.
 - Só aceita PDF, então animações e vídeos se perdem.
 - Uma sala comporta 300 celulares ao mesmo tempo. Os que passam disso recebem o aviso de sala cheia.
 - [O teste de carga](docs/LOAD-TEST.md) cobre uma sala por um minuto, não uma palestra inteira nem várias salas.
