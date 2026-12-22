@@ -24,6 +24,13 @@ async function expectReady(page: Page): Promise<void> {
   }).toPass();
 }
 
+/** Names only: opening a cache the page has just erased would bring it back, empty. */
+const stageCacheNames = (page: Page) =>
+  page.evaluate(async () =>
+    (await caches.keys()).filter((name) => name.startsWith('slidezap-stage-')),
+  );
+
+/** How many slides each cache holds. */
 const stageCaches = (page: Page) =>
   page.evaluate(async () => {
     const names = (await caches.keys()).filter((name) => name.startsWith('slidezap-stage-'));
@@ -106,7 +113,7 @@ test('[S3] screen without network: keyboard moves on, a reload still works, and 
   // Once the room is over, this computer keeps nothing of it.
   await remoto.end();
   await expect(telao.page.getByRole('heading', { name: 'Obrigado por acompanhar' })).toBeVisible();
-  await expect.poll(() => stageCaches(telao.page)).toEqual([]);
+  await expect.poll(() => stageCacheNames(telao.page)).toEqual([]);
   await expect
     .poll(() =>
       telao.page.evaluate(async () => (await (await caches.open('slidezap-screen')).keys()).length),
