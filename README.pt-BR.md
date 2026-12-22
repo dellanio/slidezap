@@ -15,6 +15,10 @@ abre os links, reage e vota.
 - Página da plateia: slide atual, links, reações e votação. Ela reconecta sozinha e usa HTTP comum onde o
   WebSocket é bloqueado.
 - Telão comandado por teclado ou passador, que continua quando a rede cai.
+- Para a plateia: ampliar o slide, rever os anteriores, copiar e compartilhar os links.
+- Para quem apresenta, no celular: laser e holofote no telão, notas, cronômetro que compara o ritmo com o
+  previsto, tela preta, QR grande e pausa dos slides na plateia.
+- Tema claro e tema escuro.
 - O telão guarda todos os slides e pode até ser recarregado sem rede.
 - Contas com e-mail e senha, por convite ou com cadastro aberto.
 - O painel: enviar um PDF, lido no próprio navegador, revisar os links dele, escrever notas, abrir a sala,

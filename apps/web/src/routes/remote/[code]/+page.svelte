@@ -6,7 +6,7 @@
   import { remote } from '#lib/i18n/remote/index.ts';
   import Controle from '#lib/remote/Controle.svelte';
   import { takeSecret } from '#lib/remote/secret.ts';
-  import { createWakeLock } from '#lib/remote/wakeLock.ts';
+  import { createWakeLock, type WakeProblem } from '#lib/remote/wakeLock.ts';
   import { createRoomClient } from '#lib/rt/client.svelte.ts';
   import type { RoomClient } from '#lib/rt/types.ts';
   import { loadFonts } from '#lib/stage/fonts.ts';
@@ -20,7 +20,7 @@
 
   let client = $state.raw<RoomClient<'remote'> | null>(null);
   let pairError = $state<ErrorCode | 'network' | null>(null);
-  let wakeWarning = $state(false);
+  let wakeWarning = $state<WakeProblem | null>(null);
   let wake: ReturnType<typeof createWakeLock> | undefined;
   /** Kept in memory only, to try again after a network failure. */
   let secret: string | null = null;
@@ -78,7 +78,10 @@
     });
     wake = createWakeLock(
       { wakeLock: 'wakeLock' in navigator ? navigator.wakeLock : undefined, document },
-      () => (wakeWarning = true),
+      (problem) => (wakeWarning = problem),
+      () => {
+        if (wakeWarning === 'denied') wakeWarning = null;
+      },
     );
     if (code) void join();
     else pairError = 'not_found';
@@ -125,7 +128,7 @@
       {clockOffset}
       send={(message) => client?.send(message) ?? false}
       {wakeWarning}
-      ondismisswake={() => (wakeWarning = false)}
+      ondismisswake={() => (wakeWarning = null)}
     />
   </main>
 {:else}

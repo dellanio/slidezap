@@ -4,7 +4,13 @@
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
-  import type { PresenterState, RemoteMessage, Metrics, SlideImage } from '@slidezap/protocol';
+  import type {
+    PresenterState,
+    RemoteMessage,
+    Metrics,
+    PointerMode,
+    SlideImage,
+  } from '@slidezap/protocol';
   import { common } from '#lib/i18n/common/index.ts';
   import { remote } from '#lib/i18n/remote/index.ts';
   import Encaixe from '#lib/stage/Encaixe.svelte';
@@ -12,11 +18,14 @@
   import { clampSlide, holdAt, settleHold, type Hold } from '#lib/stage/hold.ts';
   import Botao from '#lib/ui/Botao.svelte';
   import Cronometro from '#lib/ui/Cronometro.svelte';
-  import Dialogo from '#lib/ui/Dialogo.svelte';
   import Icone from '#lib/ui/Icone.svelte';
   import Selo from '#lib/ui/Selo.svelte';
   import type { IconName } from '#lib/ui/icons.ts';
+  import { loadNoteSize, saveNoteSize, type NoteSize } from './noteSize.ts';
+  import OptionsDialog from './OptionsDialog.svelte';
+  import PointerPad from './PointerPad.svelte';
   import { tapFilter } from './tap.ts';
+  import type { WakeProblem } from './wakeLock.ts';
 
   interface Props {
     state: PresenterState;
@@ -25,7 +34,8 @@
     /** Server clock minus device clock. */
     clockOffset: number;
     send: (message: RemoteMessage) => boolean;
-    wakeWarning: boolean;
+    /** Why the screen may go dark, while the presenter has not dismissed it. */
+    wakeWarning: WakeProblem | null;
     ondismisswake: () => void;
   }
 
@@ -47,7 +57,9 @@
 
   let hold = $state.raw<Hold | null>(null);
   let menu = $state(false);
-  let confirming = $state(false);
+  /** Null while the preview does not point. */
+  let pointer = $state<PointerMode | null>(null);
+  let noteSize = $state(loadNoteSize());
 
   const total = $derived(room.totalSlides);
   const shown = $derived(hold?.target ?? room.slide);
@@ -71,9 +83,10 @@
     return () => clearTimeout(timer);
   });
 
-  $effect(() => {
-    if (!menu) confirming = false;
-  });
+  function resizeNotes(size: NoteSize) {
+    noteSize = size;
+    saveNoteSize(size);
+  }
 
   function tapped(control: string, message: RemoteMessage): boolean {
     return accept(control, performance.now()) && send(message);
@@ -156,18 +169,55 @@
     <section class="agora">
       {#if slide}
         <Encaixe deckId={room.deckId} {slide} grande={false} />
+        {#if pointer && live}
+          <PointerPad
+            ratio={slide.w / slide.h}
+            mode={pointer}
+            label={t.pointerArea}
+            send={(message) => send(message)}
+          />
+        {/if}
       {/if}
       <p><b class="titulo">{shown}</b> {t.of(total)}</p>
     </section>
 
-    <section class="prox">
-      {#if after}
-        <div class="miniatura">
-          <Encaixe deckId={room.deckId} slide={after} grande={false} />
+    <section class={['prox', { apontando: pointer }]}>
+      {#if pointer}
+        <div class="modos" role="group" aria-label={t.pointer}>
+          <button
+            type="button"
+            aria-pressed={pointer === 'laser'}
+            onclick={() => (pointer = 'laser')}
+          >
+            <Icone nome="laser" />
+            <span>{t.laser}</span>
+          </button>
+          <button
+            type="button"
+            aria-pressed={pointer === 'spotlight'}
+            onclick={() => (pointer = 'spotlight')}
+          >
+            <Icone nome="holofote" />
+            <span>{t.spotlight}</span>
+          </button>
+          <button type="button" onclick={() => (pointer = null)}>
+            <Icone nome="x" />
+            <span>{t.pointerOff}</span>
+          </button>
         </div>
-        <p>{t.next}<b>{after.title}</b></p>
       {:else}
-        <p class="ultimo">{t.lastSlide}</p>
+        {#if after}
+          <div class="miniatura">
+            <Encaixe deckId={room.deckId} slide={after} grande={false} />
+          </div>
+          <p>{t.next}<b>{after.title}</b></p>
+        {:else}
+          <p class="ultimo">{t.lastSlide}</p>
+        {/if}
+        <button type="button" class="apontar" disabled={!live} onclick={() => (pointer = 'laser')}>
+          <Icone nome="laser" />
+          <span>{t.pointer}</span>
+        </button>
       {/if}
     </section>
   </div>
@@ -181,12 +231,18 @@
     <section class="notas" aria-label={t.notes} tabindex="0">
       {#if wakeWarning}
         <div class="tela-acesa" role="status">
-          <p>{t.wakeUnsupported}</p>
+          <p>{wakeWarning === 'denied' ? t.wakeDenied : t.wakeUnsupported}</p>
           <Botao variante="claro" onclick={ondismisswake}>{t.understood}</Botao>
         </div>
       {/if}
-      <p class={['texto', { vazio: !note }]}>{note || t.noNotes}</p>
-      {#if metrics}<p class="reacoes">{t.reactions(metrics.reactions10s)}</p>{/if}
+      <p class={['texto', { vazio: !note }]} style:font-size="{noteSize}px">
+        {note || t.noNotes}
+      </p>
+      {#if metrics}
+        <p class="reacoes">
+          {metrics.connected === 0 ? t.emptyRoom : t.reactions(metrics.reactions10s)}
+        </p>
+      {/if}
     </section>
 
     <div class="extras" role="group" aria-label={t.controls}>
@@ -228,32 +284,15 @@
   </p>
 </div>
 
-<Dialogo titulo={confirming ? t.endTitle : t.optionsTitle} bind:aberto={menu}>
-  <div class="menu">
-    {#if confirming}
-      <Botao
-        onclick={() => {
-          if (tapped('end', { type: 'end' })) menu = false;
-        }}
-        disabled={!live}
-      >
-        {t.endConfirm}
-      </Botao>
-      <p>{t.endWarning}</p>
-    {:else}
-      <Botao
-        variante="secundario"
-        disabled={!live}
-        onclick={() => {
-          if (tapped('timer', { type: 'timerReset' })) menu = false;
-        }}
-      >
-        {t.resetTimer}
-      </Botao>
-      <Botao onclick={() => (confirming = true)}>{t.end}</Botao>
-    {/if}
-  </div>
-</Dialogo>
+<OptionsDialog
+  bind:open={menu}
+  {live}
+  pollOpen={openPoll !== null}
+  {noteSize}
+  sample={note || t.noteSample}
+  onnotesize={resizeNotes}
+  {tapped}
+/>
 
 <style>
   .remoto {
@@ -352,6 +391,8 @@
 
   .agora > p {
     position: absolute;
+    pointer-events: none;
+    z-index: 2;
     right: 0;
     bottom: 0;
     padding: 4px 12px 2px;
@@ -380,6 +421,7 @@
   }
 
   .prox p {
+    flex: 1;
     overflow: hidden;
     font-size: 15px;
     line-height: 1.15;
@@ -395,6 +437,57 @@
 
   .ultimo {
     padding: 0 16px;
+  }
+
+  /* A tall phone has room for a second line of the next title. */
+  @media (min-height: 760px) {
+    .prox b {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      font-size: 17px;
+      white-space: normal;
+    }
+  }
+
+  .prox button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    align-self: stretch;
+    min-width: 0;
+    min-height: 48px;
+    overflow: hidden;
+    padding: 2px 4px;
+    border: 0;
+    background: var(--tinta-3);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+
+  .apontar {
+    flex: none;
+    width: 84px;
+  }
+
+  .modos {
+    display: grid;
+    flex: 1;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-self: stretch;
+    gap: 2px;
+  }
+
+  .prox button[aria-pressed='true'] {
+    background: var(--violeta);
+  }
+
+  .prox button:disabled {
+    color: var(--lilas-texto);
   }
 
   .sem-telao {
@@ -426,9 +519,9 @@
 
   .texto {
     padding: 10px 16px 4px;
-    font-size: 19px;
     line-height: 1.35;
     white-space: pre-line;
+    overflow-wrap: break-word;
   }
 
   .vazio,
@@ -441,14 +534,20 @@
     font-size: 15px;
   }
 
+  /* The button beside the words: on a short phone it is in sight without scrolling. */
   .tela-acesa {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
     gap: 8px 12px;
     padding: 8px 16px;
     background: var(--indigo);
-    font-size: 16px;
+    font-size: 15px;
+    line-height: 1.3;
+  }
+
+  .tela-acesa :global(.botao) {
+    padding: 6px 12px;
   }
 
   .extras {
@@ -483,6 +582,7 @@
     background: var(--violeta);
   }
 
+  .prox button:active:not(:disabled),
   .extras button:active:not(:disabled),
   .pares button:active:not(:disabled) {
     filter: brightness(0.8);
@@ -493,6 +593,7 @@
   }
 
   /* The inner ring shows where the blocks touch. */
+  .prox button:focus-visible,
   .extras button:focus-visible,
   .pares button:focus-visible {
     outline-offset: -7px;
@@ -601,8 +702,28 @@
 
   /* A very short screen gives up the next slide before any control. */
   @media (max-height: 480px) and (orientation: portrait) {
-    .prox {
+    .miniatura,
+    .prox p {
       display: none;
+    }
+
+    .prox {
+      justify-content: flex-end;
+    }
+  }
+
+  /* Narrow columns: the picture of the next slide gives room to its title. */
+  @media (max-width: 360px), (orientation: landscape) and (max-width: 700px) {
+    .miniatura {
+      width: 76px;
+    }
+
+    .prox {
+      gap: 8px;
+    }
+
+    .apontar {
+      width: 76px;
     }
   }
 
@@ -640,20 +761,5 @@
     .avanca .palavra > span {
       font-size: min(68px, 8.5vw);
     }
-  }
-
-  .menu {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-
-  /* The button that ends the room and the one that confirms it are far from each other. */
-  .menu :global(.botao:last-child) {
-    margin-top: min(96px, 16dvh);
-  }
-
-  .menu p {
-    margin-bottom: min(80px, 12dvh);
   }
 </style>

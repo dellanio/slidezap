@@ -68,3 +68,41 @@ export function dayAndMonth(time: number, locale: string): { day: string; month:
   const part = (type: 'day' | 'month') => parts.find((p) => p.type === type)?.value ?? '';
   return { day: part('day'), month: part('month').replace('.', '') };
 }
+
+export interface LinkGroup {
+  slide: number;
+  title: string;
+  links: PublicLink[];
+}
+
+/** The links of the slide on the phone, and those of the other slides, slide by slide. */
+export function groupLinks(
+  room: PublicState,
+  current: number | null,
+): { here: PublicLink[]; others: LinkGroup[] } {
+  const groups = new Map<number, LinkGroup>();
+  const here: PublicLink[] = [];
+  for (const link of safeLinks(room.links)) {
+    if (link.slide === current) {
+      here.push(link);
+      continue;
+    }
+    let group = groups.get(link.slide);
+    if (!group) {
+      const title = room.slides.find((slide) => slide.n === link.slide)?.title ?? '';
+      group = { slide: link.slide, title, links: [] };
+      groups.set(link.slide, group);
+    }
+    group.links.push(link);
+  }
+  return { here, others: [...groups.values()].sort((a, b) => a.slide - b.slide) };
+}
+
+/** What happened in the room since the picture was enlarged and deserves a word over it. */
+export function zoomNews(
+  room: PublicState,
+  zoom: { slide: number; live: number; poll: number | null },
+): 'poll' | 'slide' | null {
+  if (room.poll?.open && room.poll.id !== zoom.poll) return 'poll';
+  return room.slide !== zoom.live && room.slide !== zoom.slide ? 'slide' : null;
+}

@@ -3,7 +3,7 @@
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
-  import { parseCode, type StageState } from '@slidezap/protocol';
+  import { parseCode, type StageState, type Theme } from '@slidezap/protocol';
   import { locale } from '#lib/i18n/locale.svelte.ts';
   import { screen } from '#lib/i18n/screen/index.ts';
   import { createDeckKeeper, type OfflineStatus } from '#lib/offline/deck.ts';
@@ -22,6 +22,8 @@
   import Mensagem from '#lib/stage/Mensagem.svelte';
   import { refuse } from '#lib/stage/notice.ts';
   import Palco from '#lib/stage/Palco.svelte';
+  import { createStagePointer } from '#lib/stage/pointerLayer.ts';
+  import { chooseTheme, chosenTheme, otherTheme, rememberTheme } from '#lib/stage/theme.ts';
   import { around, warmer } from '#lib/stage/warm.ts';
   import Botao from '#lib/ui/Botao.svelte';
   import Icone from '#lib/ui/Icone.svelte';
@@ -38,6 +40,7 @@
 
   const memory = roomMemory(code);
   const warm = warmer();
+  const pointer = createStagePointer();
 
   let client = $state.raw<RoomClient<'screen'> | null>(null);
   let local = $state.raw(initialLocal);
@@ -51,6 +54,8 @@
   let reconnections = $state(0);
   let idle = $state(true);
   let fullscreen = $state(false);
+  /** The theme picked with `T` on this computer, over the one of the presentation. */
+  let chosen = $state(chosenTheme(code));
 
   const phase = $derived(client?.phase ?? 'connecting');
   const room = $derived(client?.state ?? kept);
@@ -62,6 +67,23 @@
   // In these this screen is done with the room, and keeps nothing of it.
   const over = $derived(away || phase === 'unauthorized');
   const deckId = $derived(room?.deckId);
+  const theme: Theme | undefined = $derived(chosen ?? room?.theme);
+  // In these something else has the wall, and a finger on the phone points at nothing.
+  const covered = $derived(away || Boolean(shown?.blackout) || Boolean(room?.qrExpanded));
+
+  $effect(() => {
+    // Kept for the page where the PIN is typed, which knows no room yet.
+    if (theme) rememberTheme(theme);
+  });
+
+  // Whatever changes the picture or its place takes the pointer with it.
+  const scene = $derived(
+    [shown?.slide, covered, room?.poll?.id, room?.poll?.open, phase === 'live'].join(),
+  );
+  $effect.pre(() => {
+    void scene;
+    untrack(() => pointer.clear());
+  });
 
   function toPairing() {
     void goto(resolve(`/screen?c=${encodeURIComponent(code)}`), { replace: true });
@@ -79,6 +101,10 @@
     const followMotion = () => (reducedMotion = motion.matches);
     followMotion();
     motion.addEventListener('change', followMotion);
+
+    const unpoint = next.on('pointer', (message) => {
+      if (!covered) pointer.receive(message);
+    });
 
     let counterTimer: ReturnType<typeof setTimeout> | undefined;
     const off = next.on('burst', (counts) => {
@@ -109,6 +135,8 @@
     return () => {
       gone = true;
       off();
+      unpoint();
+      pointer.clear();
       clearTimeout(counterTimer);
       motion.removeEventListener('change', followMotion);
       next.stop();
@@ -207,6 +235,11 @@
     const action = keyAction(event);
     if (!action) return;
     if (action === 'fullscreen') return toggleFullscreen();
+    if (action === 'theme') {
+      chosen = otherTheme(theme);
+      chooseTheme(code, chosen);
+      return;
+    }
     // Off stage the keys stay with the browser, so Space still presses the button shown.
     if (!client || !room || away) return;
     event.preventDefault();
@@ -249,13 +282,13 @@
   <Botao onclick={toPairing}>{t.pairAgain}</Botao>
 {/snippet}
 
-<div class={['telao', { parado: idle }]}>
+<div class={['telao', { parado: idle }]} data-theme={theme}>
   {#if ended}
     <Mensagem
       titulo={t.endedTitle}
       texto={room?.linksUntil
         ? t.linksUntil(dayAndMonth(room.linksUntil, locale.current))
-        : undefined}
+        : t.endedText}
     />
   {:else if phase === 'replaced'}
     <Mensagem titulo={t.replacedTitle} texto={t.replacedText} children={pairAgain} />
@@ -275,6 +308,7 @@
         onlyCounter={reducedMotion}
         onlanded={(id) => (floating = land(floating, id))}
         attempt={reconnections}
+        {pointer}
       >
         {#snippet stored(onPaper)}
           {#if offline}<Guardado status={offline} {idle} claro={onPaper} />{/if}
@@ -284,8 +318,10 @@
         <div class="preta"></div>
       {/if}
     </main>
+  {:else if phase === 'reconnecting'}
+    <Mensagem titulo={t.reconnecting} texto={t.noConnection} />
   {:else}
-    <Mensagem titulo={phase === 'reconnecting' ? t.reconnecting : t.connecting} />
+    <Mensagem titulo={t.connecting} />
   {/if}
 
   <p class="visualmente-oculto" aria-live="polite">{announcement}</p>
@@ -312,6 +348,7 @@
     inset: 0;
     overflow: hidden;
     background: var(--tinta);
+    color: var(--papel);
     container-type: size;
   }
 
@@ -336,8 +373,13 @@
     min-height: var(--toque);
     padding: 6px 14px;
     border: 0;
-    background: var(--papel);
-    color: var(--tinta);
+    background: var(--leitura-fundo);
+    color: var(--leitura-texto);
     font-weight: 700;
+  }
+
+  /* Ink on the ink column would not show where the button begins. */
+  .telao[data-theme='escura'] .cheia {
+    background: var(--tinta-3);
   }
 </style>

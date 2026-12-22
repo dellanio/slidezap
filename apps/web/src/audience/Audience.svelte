@@ -1,18 +1,20 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import type { PublicLink, ReactionKind, VoteChoice } from '@slidezap/protocol';
+  import type { PublicLink, PublicSlide, ReactionKind, VoteChoice } from '@slidezap/protocol';
   import { audience } from '#lib/i18n/audience/index.ts';
   import { common } from '#lib/i18n/common/index.ts';
   import type { RoomClient } from '#lib/rt/types.ts';
   import Aviso from '#lib/ui/Aviso.svelte';
   import Rodape from '#lib/ui/Rodape.svelte';
   import Selo from '#lib/ui/Selo.svelte';
-  import LinkList from './LinkList.svelte';
   import LinksPage from './LinksPage.svelte';
   import LiveView from './LiveView.svelte';
   import MessageScreen from './MessageScreen.svelte';
   import PollView from './PollView.svelte';
-  import { safeLinks, screenFor, step, viewedSlide } from './view.ts';
+  import SlideLinks from './SlideLinks.svelte';
+  import TakeLinks from './TakeLinks.svelte';
+  import { safeLinks, screenFor, slideImage, step, viewedSlide, zoomNews } from './view.ts';
+  import type ZoomView from './Zoom.svelte';
 
   const REFUSAL_MS = 5000;
 
@@ -31,6 +33,8 @@
   /** The slide the person went back to; null follows the presenter. */
   let chosen = $state<number | null>(null);
   const slide = $derived(room ? viewedSlide(room, chosen) : undefined);
+  /** A vote is about what the presenter is showing, wherever the person had gone back to. */
+  const liveSlide = $derived(room ? viewedSlide(room, null) : undefined);
   $effect(() => {
     // Caught up with the presenter: follow again.
     if (room && chosen === room.slide) chosen = null;
@@ -52,6 +56,63 @@
   });
   $effect(() => {
     if (slideAnnouncement) announcement = slideAnnouncement;
+  });
+
+  // The colours of the talk: the dark room theme swaps the reading surfaces.
+  $effect(() => {
+    if (room) document.documentElement.dataset.theme = room.theme;
+  });
+
+  /** The enlarged slide, frozen as it was when opened: it does not change under the finger. */
+  let zoomed = $state.raw<{
+    slide: PublicSlide;
+    small: string;
+    large: string;
+    live: number;
+    poll: number | null;
+  } | null>(null);
+  let Zoom = $state.raw<typeof ZoomView | null>(null);
+  const news = $derived(
+    room && zoomed
+      ? zoomNews(room, { slide: zoomed.slide.n, live: zoomed.live, poll: zoomed.poll })
+      : null,
+  );
+
+  async function zoom(of: PublicSlide | undefined): Promise<void> {
+    // No picture to enlarge: the slide is being withheld.
+    if (!room || !of?.h1280 || !of.h1920) {
+      zoomed = null;
+      return;
+    }
+    // Null only while the socket is still bringing it; HTTP has it all the same.
+    const small = slideImage(room, of, pushed) ?? `/img/${room.deckId}/${of.h1280}`;
+    zoomed = {
+      slide: of,
+      small,
+      large: `/img/${room.deckId}/${of.h1920}`,
+      live: room.slide,
+      poll: room.poll?.open ? room.poll.id : null,
+    };
+    try {
+      Zoom ??= (await import('./Zoom.svelte')).default;
+    } catch {
+      // The network dropped before the code arrived: the next tap tries again.
+      zoomed = null;
+    }
+  }
+
+  function goFromZoom(): void {
+    chosen = null;
+    if (news === 'slide') void zoom(liveSlide);
+    else zoomed = null;
+  }
+
+  // The picture goes away with the talk, and when the presenter stops sharing it.
+  $effect(() => {
+    if (!zoomed) return;
+    const n = zoomed.slide.n;
+    const withheld = room?.slides.find((each) => each.n === n)?.h1280 === null;
+    if (withheld || (screen !== 'live' && screen !== 'poll')) zoomed = null;
   });
 
   // Someone reading the links below must still see that a vote opened or the talk ended.
@@ -129,16 +190,27 @@
         onlive={() => (chosen = null)}
         onreact={react}
         onopen={opened}
+        onzoom={() => void zoom(slide)}
       />
-    {:else if screen === 'poll' && room && slide}
-      <PollView {room} {slide} {pushed} choice={myChoice} disabled={!connected} onvote={vote} />
+    {:else if screen === 'poll' && room && liveSlide}
+      <PollView
+        {room}
+        slide={liveSlide}
+        {pushed}
+        choice={myChoice}
+        disabled={!connected}
+        onvote={vote}
+      />
     {:else if screen === 'links' && room}
       <LinksPage {room} {pushed} onopen={opened} />
     {:else if screen === 'full'}
       <MessageScreen title={t.fullTitle} text={t.full}>
-        {#if room}
+        {#if room && safeLinks(room.links).length > 0}
           <h2>{t.allLinks}</h2>
-          <LinkList links={safeLinks(room.links)} onopen={opened} />
+          <div class="soltos">
+            <SlideLinks {room} onopen={opened} />
+            <TakeLinks links={safeLinks(room.links)} title={room.title} />
+          </div>
         {/if}
       </MessageScreen>
     {:else if screen === 'notFound'}
@@ -165,6 +237,21 @@
 
   <Rodape />
 </div>
+
+{#if zoomed && Zoom && room}
+  <Zoom
+    number={zoomed.slide.n}
+    title={zoomed.slide.title}
+    width={zoomed.slide.w}
+    height={zoomed.slide.h}
+    small={zoomed.small}
+    large={zoomed.large}
+    {news}
+    live={room.slide}
+    onclose={() => (zoomed = null)}
+    ongo={goFromZoom}
+  />
+{/if}
 
 <style>
   .pagina {
@@ -211,6 +298,11 @@
   main.links {
     min-height: 100vh;
     min-height: 100dvh;
+  }
+
+  /* The lists bring their own inner margin, which this screen already has. */
+  .soltos {
+    margin: 0 -16px;
   }
 
   .recusa {
