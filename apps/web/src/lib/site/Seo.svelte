@@ -37,8 +37,6 @@
   <meta property="og:image:alt" content={site().headline} />
   <meta name="twitter:card" content="summary_large_image" />
   {#if data}
-    <!-- Our own text, with every `<` escaped. -->
-    <!-- eslint-disable-next-line svelte/no-at-html-tags -->
-    {@html `<script type="application/ld+json">${embedded(data)}</` + 'script>'}
+    <svelte:element this={'script'} type="application/ld+json">{embedded(data)}</svelte:element>
   {/if}
 </svelte:head>

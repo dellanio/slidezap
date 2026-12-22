@@ -56,4 +56,5 @@ export function structuredData(origin: string, t: Messages): object {
 }
 
 /** Safe inside a `<script>`: nothing in the data can close it. */
-export const embedded = (data: object): string => JSON.stringify(data).replaceAll('<', '\\u003c');
+export const embedded = (data: object): string =>
+  JSON.stringify(data).replaceAll('<', '\\u003c').replaceAll('&', '\\u0026');

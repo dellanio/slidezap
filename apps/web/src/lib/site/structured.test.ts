@@ -30,8 +30,8 @@ describe('structured data', () => {
   });
 
   it('cannot be closed from inside', () => {
-    const data = { text: '</script><b>' };
-    expect(embedded(data)).not.toContain('<');
+    const data = { text: '</script><b> & more' };
+    expect(embedded(data)).not.toMatch(/[<&]/);
     expect(JSON.parse(embedded(data))).toEqual(data);
   });
 });
