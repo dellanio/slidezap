@@ -1,11 +1,13 @@
-import type {
-  PairKind,
-  ReactionKind,
-  Role,
-  RoomDeck,
-  RoomState,
-  RoomSummary,
-  VoteChoice,
+import {
+  ROOM_CEILINGS,
+  type FlagReason,
+  type PairKind,
+  type ReactionKind,
+  type Role,
+  type RoomDeck,
+  type RoomState,
+  type RoomSummary,
+  type VoteChoice,
 } from '@slidezap/protocol';
 import type { Usage } from '../quota/QuotaDO.js';
 import { schemaVersion } from '../lib/migrate.js';
@@ -19,6 +21,8 @@ export interface RoomRecord {
   sent: Partial<Record<Role, RoomState>>;
   /** One counter per role: a change a role cannot see must not leave a gap in its sequence. */
   seq: Record<Role, number>;
+  /** Changes of mind written in the current poll. */
+  voteChanges?: number;
 }
 
 export interface SummaryRecord {
@@ -59,6 +63,12 @@ const GONE = 'gone';
 const SUMMARY = 'summary';
 const USAGE = 'usage';
 const FLAGS = 'flags';
+const FLAG_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+interface FlagLog {
+  total: number;
+  windows: Partial<Record<FlagReason, { since: number; count: number }>>;
+}
 
 /** All the SQL of a room. Every method is synchronous, so a sequence of them is atomic. */
 export class RoomStore {
@@ -197,9 +207,8 @@ export class RoomStore {
 
   // ------------------------------------------------------------ audience
 
-  /** True the first time a device is seen. */
-  seeParticipant(pid: string, now: number): boolean {
-    const known = this.#sql.exec('SELECT 1 FROM participants WHERE pid = ?', pid).toArray().length;
+  /** Writes a new device, and then its last visit at most once a minute. */
+  seeParticipant(pid: string, now: number): void {
     this.#write(
       `INSERT INTO participants (pid, first_at, last_at) VALUES (?, ?, ?)
        ON CONFLICT (pid) DO UPDATE SET last_at = excluded.last_at
@@ -208,7 +217,14 @@ export class RoomStore {
       now,
       now,
     );
-    return known === 0;
+  }
+
+  participants(): { pid: string; firstAt: number }[] {
+    return this.#sql
+      .exec<{ pid: string; firstAt: number }>(
+        'SELECT pid, first_at AS firstAt FROM participants ORDER BY first_at',
+      )
+      .toArray();
   }
 
   participantCount(): number {
@@ -372,11 +388,24 @@ export class RoomStore {
     this.#storage.kv.put(USAGE, usage);
   }
 
-  /** False when this room has been reported as often as is worth recording. */
-  takeFlag(max: number): boolean {
-    const count = this.#storage.kv.get<number>(FLAGS) ?? 0;
-    if (count >= max) return false;
-    this.#storage.kv.put(FLAGS, count + 1);
+  /**
+   * False when this room has been reported as often as is worth recording: per reason in 24
+   * hours, so that one kind of report cannot crowd out the others, and in all.
+   */
+  takeFlag(reason: FlagReason, now: number): boolean {
+    const log = this.#storage.kv.get<FlagLog>(FLAGS) ?? { total: 0, windows: {} };
+    const last = log.windows[reason];
+    const window = last && now - last.since < FLAG_WINDOW_MS ? last : { since: now, count: 0 };
+    if (
+      log.total >= ROOM_CEILINGS.flagsPerRoom ||
+      window.count >= ROOM_CEILINGS.flagsPerReasonPerDay
+    ) {
+      return false;
+    }
+    this.#storage.kv.put<FlagLog>(FLAGS, {
+      total: log.total + 1,
+      windows: { ...log.windows, [reason]: { ...window, count: window.count + 1 } },
+    });
     this.countRow();
     return true;
   }

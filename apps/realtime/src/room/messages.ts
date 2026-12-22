@@ -1,10 +1,35 @@
-import { CLOSE, LIMITS, type MessageByRole, type Role } from '@slidezap/protocol';
+import {
+  CLOSE,
+  LIMITS,
+  ROOM_CEILINGS,
+  takeTokens,
+  type MessageByRole,
+  type Role,
+} from '@slidezap/protocol';
 import { messageSchemaFor } from '@slidezap/protocol/schemas';
 import * as v from 'valibot';
 import type { LiveRoom } from './live.js';
 import { attachmentOf, close, send, type Attachment } from './sockets.js';
 
 const encoder = new TextEncoder();
+const FRAME_RATE = {
+  burst: ROOM_CEILINGS.audienceMessageBurst,
+  refillMs: ROOM_CEILINGS.audienceMessageRefillMs,
+};
+/** The free plan counts twenty messages received as one request. */
+const REQUESTS_PER_MESSAGE = 1 / 20;
+
+/** False when an audience socket is over its allowance. Updates the attachment. */
+function withinRate(attachment: Attachment, now: number): boolean {
+  const refilled = takeTokens(attachment.frames, 0, now, FRAME_RATE).bucket;
+  // Quiet long enough to have the whole allowance back: past excess is forgotten.
+  if (refilled.tokens === FRAME_RATE.burst) attachment.dropped = 0;
+  const { granted, bucket } = takeTokens(refilled, 1, now, FRAME_RATE);
+  attachment.frames = bucket;
+  if (granted > 0) return true;
+  attachment.dropped += 1;
+  return false;
+}
 
 function tooLarge(raw: string | ArrayBuffer): boolean {
   if (typeof raw !== 'string') return raw.byteLength > LIMITS.wsMessageBytes;
@@ -36,6 +61,14 @@ export async function handleMessage(
 
   const now = Date.now();
   const attachment = attachmentOf(ws);
+  if (attachment.role === 'audience' && !withinRate(attachment, now)) {
+    // Dropped without an answer and without work, but it still counts against the plan.
+    attachment.seenAt = now;
+    ws.serializeAttachment(attachment);
+    room.usage.request(REQUESTS_PER_MESSAGE);
+    if (attachment.dropped >= ROOM_CEILINGS.droppedMessagesBeforeClose) close(ws, CLOSE.excess);
+    return;
+  }
   const message = parse(attachment.role, raw);
   attachment.seenAt = now;
   attachment.invalid = message ? 0 : attachment.invalid + 1;
@@ -47,8 +80,7 @@ export async function handleMessage(
 
   const found = room.lookup(now);
   if (!found.ok || found.record.state.status === 'ended') return;
-  // The free plan counts twenty messages received as one request.
-  room.usage.request(1 / 20);
+  room.usage.request(REQUESTS_PER_MESSAGE);
 
   if (message.type === 'end') {
     await endRoom();
@@ -92,17 +124,18 @@ function dispatch(
       return;
     }
     case 'react':
-      if (!pid) return;
+      if (!pid || !room.counts(pid, now)) return;
       attachment.bucket = room.react(message.kind, message.count ?? 1, attachment.bucket, now);
       ws.serializeAttachment(attachment);
       return;
     case 'vote': {
-      const mine = pid ? room.vote(pid, message.choice, now) : null;
+      // A vote that is not taken is answered with the one that stands.
+      const mine = pid ? room.vote(pid, message.choice, now)?.mine : null;
       if (mine) send(ws, { type: 'myVote', ...mine });
       return;
     }
     case 'clickLink':
-      if (pid) room.click(pid, message.linkId);
+      if (pid && room.counts(pid, now)) room.click(pid, message.linkId);
       return;
     case 'ready':
       if (message.offlineSlide !== undefined) {

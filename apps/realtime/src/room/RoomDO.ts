@@ -1,10 +1,13 @@
 import {
   CLOSE,
   LIMITS,
+  ROOM_CEILINGS,
   PING,
   PONG,
   viewFor,
   type CloseCode,
+  type ErrorCode,
+  type FlagReason,
   type PairKind,
   type ReactionKind,
   type Role,
@@ -29,6 +32,7 @@ import type {
 } from './rpc.js';
 import { attachmentOf, close, newAttachment, openSockets, rejectSocket } from './sockets.js';
 import { createSummarySink } from './sink.js';
+import type { RoomLimits } from './roster.js';
 import type { RoomRecord } from './store.js';
 import { retryDelay, type SummarySink } from './summary.js';
 
@@ -65,6 +69,10 @@ export class RoomDO extends SqliteObject implements RoomRpc {
   sink: SummarySink;
   audienceLimit: number = LIMITS.audiencePerRoom;
   readonly #room: LiveRoom;
+  /** Replaceable, so tests can lower the ceilings. */
+  get limits(): RoomLimits {
+    return this.#room.limits;
+  }
   /** Replaceable, so tests can watch what is reported to the quota object. */
   get usage() {
     return this.#room.usage;
@@ -191,12 +199,15 @@ export class RoomDO extends SqliteObject implements RoomRpc {
    * An abuse report: who to record it against, or null when this room has been reported as
    * often as is worth keeping.
    */
-  async flag(): Promise<Result<{ roomId: string; ownerUid: string; code: string } | null>> {
-    const found = this.#room.lookup(Date.now());
+  async flag(
+    reason: FlagReason,
+  ): Promise<Result<{ roomId: string; ownerUid: string; code: string } | null>> {
+    const now = Date.now();
+    const found = this.#room.lookup(now);
     if (!found.ok) return found;
     const { roomId, ownerUid, state } = found.record;
     this.#spend();
-    if (!this.#room.store.takeFlag(LIMITS.flagsPerRoom)) return ok(null);
+    if (!this.#room.store.takeFlag(reason, now)) return ok(null);
     return ok({ roomId, ownerUid, code: state.code });
   }
 
@@ -220,15 +231,24 @@ export class RoomDO extends SqliteObject implements RoomRpc {
   }
 
   async audienceVote(pid: string, choice: VoteChoice): Promise<Result<null>> {
-    return this.#overHttp(pid, (now) => this.#room.vote(pid, choice, now));
+    // A 204 would tell the phone its choice stands, so a refused one must say otherwise.
+    return this.#overHttp(pid, (now) =>
+      this.#room.vote(pid, choice, now)?.refused ? 'rate_limited' : null,
+    );
   }
 
   async audienceReact(pid: string, kind: ReactionKind, count: number): Promise<Result<null>> {
-    return this.#overHttp(pid, (now) => this.#room.reactOverHttp(pid, kind, count, now));
+    return this.#overHttp(pid, (now) => {
+      if (this.#room.counts(pid, now)) this.#room.reactOverHttp(pid, kind, count, now);
+      return null;
+    });
   }
 
   async audienceClick(pid: string, linkId: string): Promise<Result<null>> {
-    return this.#overHttp(pid, () => this.#room.click(pid, linkId));
+    return this.#overHttp(pid, (now) => {
+      if (this.#room.counts(pid, now)) this.#room.click(pid, linkId);
+      return null;
+    });
   }
 
   // ------------------------------------------------------------ WebSocket
@@ -250,9 +270,7 @@ export class RoomDO extends SqliteObject implements RoomRpc {
     if (role !== 'audience' && !(tokenHash && holdsToken(this.#room.store, role, tokenHash))) {
       return rejectSocket(CLOSE.unauthorized);
     }
-    if (role === 'audience' && openSockets(this.ctx, role).length >= this.audienceLimit) {
-      return rejectSocket(CLOSE.full);
-    }
+    if (role === 'audience' && this.#audienceFull(now)) return rejectSocket(CLOSE.full);
 
     this.#spend();
     const { 0: client, 1: server } = new WebSocketPair();
@@ -309,6 +327,22 @@ export class RoomDO extends SqliteObject implements RoomRpc {
   #spend(images = 0): void {
     this.#room.usage.worker(1 + images);
     this.#room.usage.request();
+  }
+
+  /**
+   * True when there is no place left for one more phone. Only then are the sockets that never
+   * said who they are sent away, so that they do not hold places of people who would.
+   */
+  #audienceFull(now: number): boolean {
+    const sockets = openSockets(this.ctx, 'audience');
+    if (sockets.length < this.audienceLimit) return false;
+    let taken = 0;
+    for (const ws of sockets) {
+      const { pid, connectedAt } = attachmentOf(ws);
+      if (!pid && now - connectedAt >= ROOM_CEILINGS.helloTimeoutMs) close(ws, CLOSE.excess);
+      else taken += 1;
+    }
+    return taken >= this.audienceLimit;
   }
 
   #owned(roomId: string): Result<RoomRecord> {
@@ -398,15 +432,16 @@ export class RoomDO extends SqliteObject implements RoomRpc {
   }
 
   /** An action of the HTTP fallback. After the talk ends it is accepted and ignored. */
-  async #overHttp(pid: string, act: (now: number) => void): Promise<Result<null>> {
+  async #overHttp(pid: string, act: (now: number) => ErrorCode | null): Promise<Result<null>> {
     const now = Date.now();
     const found = this.#room.lookup(now);
     if (!found.ok) return found;
     this.#spend();
     if (found.record.state.status === 'ended') return ok(null);
     const joined = await this.#joinOverHttp(pid, now);
-    if (joined.ok) act(now);
-    return joined;
+    if (!joined.ok) return joined;
+    const refused = act(now);
+    return refused ? { ok: false, code: refused } : joined;
   }
 
   #left(ws: WebSocket): void {

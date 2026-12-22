@@ -164,6 +164,15 @@ node scripts/admin.mjs reports --project <project-id>
 node scripts/admin.mjs takedown <room-id> --project <project-id>
 ```
 
+`takedown` ends the talk, removes its links page and erases the slide images of its presentation.
+`block` does the same for every talk on air and erases the images of **all** the account's
+presentations. Titles, links and notes stay, so if it was a mistake the owner (once unblocked) can
+send the PDF again. The command prints what was erased.
+
+Images already copied to caches are not reached: they are served as permanent files and may stay
+in the browsers that saw them, and in Cloudflare's cache, for up to a year. To clear Cloudflare's
+copies sooner, purge the cache of your domain in the dashboard.
+
 ## 8. Backups
 
 The free plan of Firestore has no backups or point-in-time recovery.
@@ -202,6 +211,14 @@ room, and at 80% of the storage it takes no upload; talks already on air go on. 
 it does not see other Workers of the same account, static files, the panel's own API calls or
 Durable Object duration. Watch the Cloudflare dashboard, especially at first. The rough planning
 figure is about 14 one-hour talks with 150 people a day; it has not been measured in production.
+
+### Ceilings of one room
+
+So that one room cannot spend the day's allowance, it also has ceilings of its own
+(`packages/protocol/src/limits.ts`): how often one phone may send messages and change its vote,
+3,000 devices per room and 600 new ones a minute, 3,000 changed votes per poll, and 10 abuse
+reports per reason a day (200 in all). People past a ceiling still follow the slides; they are
+not counted and nothing is written for them.
 
 ## 10. Rolling back
 

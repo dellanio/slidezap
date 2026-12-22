@@ -16,7 +16,7 @@ export const postFlag: Handler = async ({ request, env, params, log }) => {
 
   const room = await findRoom(params['code'] ?? '', request, env);
   const { reason, details } = await readJson(request, flagSchema);
-  const target = await unwrap(await room.flag(), request, env);
+  const target = await unwrap(await room.flag(reason), request, env);
   if (target) {
     log.roomId = roomIdForLog(target.roomId);
     const report = { ...target, reason, details: details?.trim() ?? '' };

@@ -40,6 +40,7 @@ Notes and slides not yet shown are never sent to the audience.
 | ----------------------------- | ------------------------------------------------------------------------------------------------- |
 | Account and presentations     | Until you delete them                                                                             |
 | Slide images                  | Erased after 90 days without use; links and notes stay, and the PDF can be sent again             |
+| Speaker notes in a live room  | Removed from the room as soon as the talk ends; your presentation keeps them                      |
 | Live room                     | Ends by itself after 7 days idle                                                                  |
 | Links page and live room data | 7 days after the talk ends, then erased. If the summary could not be saved yet, up to 7 days more |
 | Talk summaries                | 12 months                                                                                         |
@@ -63,6 +64,8 @@ backlog can take a few days more.
   operator removes them in the Firebase console.
 - **A blocked account** that is deleted keeps one record with the account id and the word
   "blocked", so that deleting is not a way around the block.
+
+When the operator takes a talk off the air, or blocks an account, the slide images are erased too.
 
 Deleting cannot reach copies already on other people's devices. Slide images are served as
 permanent files and may stay in the caches of browsers that saw them, and of Cloudflare's network,

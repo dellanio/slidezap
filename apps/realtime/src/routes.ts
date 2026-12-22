@@ -1,4 +1,4 @@
-import { takeDownRoom } from './http/admin.js';
+import { takeDown } from './http/admin.js';
 import { getState, postClick, postReact, postVote } from './http/audience.js';
 import { proxyAuth } from './http/authProxy.js';
 import { getConfig } from './http/config.js';
@@ -48,7 +48,7 @@ export const routes: readonly Route[] = [
   { method: 'POST', pattern: '/api/j/:code/click', handler: postClick },
   { method: 'POST', pattern: '/api/j/:code/flag', handler: postFlag },
   { method: 'POST', pattern: '/api/pair', handler: pairDevice },
-  { method: 'POST', pattern: '/api/admin/takedown', handler: takeDownRoom },
+  { method: 'POST', pattern: '/api/admin/takedown', handler: takeDown },
   { method: 'GET', pattern: '/ws/:code/:role', handler: connectSocket },
   { method: 'GET', pattern: '/img/:deckId/:hash', handler: getImage },
   { method: 'GET', pattern: '/__/auth/*', handler: proxyAuth },

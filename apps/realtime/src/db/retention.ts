@@ -3,7 +3,7 @@
  * stores, this one acts on behalf of the service and not of a signed-in account.
  */
 import type { ImagesState } from '@slidezap/protocol';
-import type { Firestore, Query } from './client.js';
+import type { Firestore, Query, StoredDoc, Transaction } from './client.js';
 import { deckPath } from './decks.js';
 import { roomPath } from './rooms.js';
 
@@ -14,6 +14,17 @@ export interface RoomRef {
   id: string;
   ownerUid: string;
   code: string;
+}
+
+/** Marks a deck as `purged` and records its images as owed for deletion. */
+function purge(tx: Transaction, doc: StoredDoc, deckId: string, now: number): void {
+  tx.update(deckPath(deckId), {
+    imagesState: 'purged',
+    slides: [],
+    bytes: 0,
+    rev: Number(doc.data['rev']) + 1,
+  });
+  tx.set(purgePath(deckId), { ownerUid: doc.data['ownerUid'], createdAt: new Date(now) });
 }
 
 export function retentionStore(db: Firestore) {
@@ -106,13 +117,17 @@ export function retentionStore(db: Firestore) {
         const [doc] = await tx.get(deckPath(deckId));
         const usedAt = doc?.data['lastUsedAt'];
         if (!doc || !(usedAt instanceof Date) || usedAt.getTime() >= before) return false;
-        tx.update(deckPath(deckId), {
-          imagesState: 'purged',
-          slides: [],
-          bytes: 0,
-          rev: Number(doc.data['rev']) + 1,
-        });
-        tx.set(purgePath(deckId), { ownerUid: doc.data['ownerUid'], createdAt: new Date(now) });
+        purge(tx, doc, deckId, now);
+        return true;
+      });
+    },
+
+    /** The same, on the word of the operator and however recently used. False when gone. */
+    takeImagesDown(deckId: string, now: number): Promise<boolean> {
+      return db.transaction(async (tx) => {
+        const [doc] = await tx.get(deckPath(deckId));
+        if (!doc) return false;
+        purge(tx, doc, deckId, now);
         return true;
       });
     },

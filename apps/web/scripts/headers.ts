@@ -158,5 +158,26 @@ export function buildHeaders(options: HeaderOptions): string {
  */
 export function buildRedirects(): string {
   const spa = ['/denunciar', '/entrar', '/app', '/app/*', '/screen', '/screen/*', '/remote/*'];
-  return [...spa.map((path) => `${path} /200 200\n`), '/j/* /audience 200\n'].join('');
+  // Without a splat, the address with a trailing slash matches no rule, and would be answered
+  // without a policy. It is sent to the address that has one.
+  const slashed = ['/denunciar', '/entrar'];
+  return [
+    ...slashed.map((path) => `${path}/ ${path} 301\n`),
+    ...spa.map((path) => `${path} /200 200\n`),
+    '/j/* /audience 200\n',
+  ].join('');
+}
+
+/**
+ * The page of unknown addresses. It can be served under any of them, where no header rule
+ * reaches, so it carries the strictest policy itself.
+ */
+export function notFoundPage(html: string, options: HeaderOptions): string {
+  const page: Page = { path: '/404', html, zone: 'live', private: true };
+  // Browsers ignore this one in a page and warn about it; `X-Frame-Options` covers framing.
+  const content = policy(page, options).replace("; frame-ancestors 'none'", '');
+  const meta = `<meta http-equiv="Content-Security-Policy" content="${content}">`;
+  const withPolicy = html.replace(/<head[^>]*>/, (head) => `${head}${meta}`);
+  if (withPolicy === html) throw new Error('No <head> to put the policy in');
+  return withPolicy;
 }

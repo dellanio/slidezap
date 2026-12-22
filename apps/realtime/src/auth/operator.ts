@@ -19,8 +19,11 @@ async function publicKey(privatePem: string) {
   return importJWK({ kty, n, e }, 'RS256');
 }
 
-/** The token names the room it was made for, so it cannot be used on another. */
-export async function requireOperator(request: Request, env: Env, roomId: string): Promise<void> {
+/**
+ * The token names what it was made for, a room id or `deck:<id>`, so it cannot be used on
+ * anything else.
+ */
+export async function requireOperator(request: Request, env: Env, target: string): Promise<void> {
   const refused = new HttpError('unauthenticated', 'invalid operator token');
   const token = BEARER.exec(request.headers.get('authorization') ?? '')?.[1];
   if (!token) throw refused;
@@ -38,7 +41,7 @@ export async function requireOperator(request: Request, env: Env, roomId: string
       audience: operatorAudience(env),
       maxTokenAge: MAX_AGE,
     });
-    if (payload['room'] !== roomId) throw refused;
+    if (payload['room'] !== target) throw refused;
   } catch {
     throw refused;
   }

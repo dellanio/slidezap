@@ -56,10 +56,16 @@ export function roomStore(db: Firestore) {
     find,
 
     /** For the operator: the room whoever owns it. */
-    async ownerAndCode(roomId: string): Promise<{ ownerUid: string; code: string } | null> {
+    async forOperator(
+      roomId: string,
+    ): Promise<{ ownerUid: string; code: string; deckId: string } | null> {
       const [doc] = await db.get([roomPath(roomId)]);
       return doc
-        ? { ownerUid: String(doc.data['ownerUid']), code: String(doc.data['code']) }
+        ? {
+            ownerUid: String(doc.data['ownerUid']),
+            code: String(doc.data['code']),
+            deckId: String(doc.data['deckId']),
+          }
         : null;
     },
 

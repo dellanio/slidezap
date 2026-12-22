@@ -7,6 +7,9 @@ export interface Attachment {
   pid: string | null;
   /** Reaction allowance of this connection. */
   bucket: TokenBucket | null;
+  /** Audience only: message allowance of this connection, and how often it was exceeded. */
+  frames: TokenBucket | null;
+  dropped: number;
   /** Invalid messages in a row. */
   invalid: number;
   connectedAt: number;
@@ -15,7 +18,16 @@ export interface Attachment {
 }
 
 export function newAttachment(role: Role, now: number): Attachment {
-  return { role, pid: null, bucket: null, invalid: 0, connectedAt: now, seenAt: now };
+  return {
+    role,
+    pid: null,
+    bucket: null,
+    frames: null,
+    dropped: 0,
+    invalid: 0,
+    connectedAt: now,
+    seenAt: now,
+  };
 }
 
 export function attachmentOf(ws: WebSocket): Attachment {

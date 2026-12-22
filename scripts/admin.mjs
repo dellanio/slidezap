@@ -19,9 +19,10 @@ Invites and switches
 Moderation
   reports [--all]         Abuse reports waiting (or all), oldest first
   dismiss <report-id>     Mark a report as looked at and leave the talk up
-  takedown <room-id>      Take one talk off the air
-  block <uid>             Block an account and take its talks off the air
-  unblock <uid>           Lift the block
+  takedown <room-id>      Take one talk off the air and erase its slide images
+  block <uid>             Block an account, take its talks off the air and erase the slide
+                          images of all its presentations
+  unblock <uid>           Lift the block (erased images come back only by sending the PDF again)
 
 Options
   --project <id>          Firebase project (required outside the emulator)
@@ -32,7 +33,8 @@ Environment
   GOOGLE_APPLICATION_CREDENTIALS  Path of the service account key file (real projects). For
                                   takedown and block it must be the key the Worker holds.
   APP_ORIGIN                      Address of the site, such as https://example.com; needed by
-                                  takedown, and by block when the account has talks on air
+                                  takedown, and by block when the account has talks or slide
+                                  images to remove
   FIRESTORE_EMULATOR_HOST         Talk to the emulator instead (demo- projects only)
 
 The Worker reads the switches at most once a minute.`;
@@ -123,30 +125,45 @@ async function dismiss({ db }, [reportId]) {
   console.log('Report dismissed.');
 }
 
-/** Only the Worker reaches the live rooms, so this goes through it, signed by the operator. */
-async function workerCall({ account, emulator }, roomId) {
+/** What the site did with the slide images, for the operator. */
+const IMAGES = {
+  erased: 'Slide images erased',
+  pending: 'Slide images marked, to be erased by the daily job',
+  none: 'No presentation left to erase',
+};
+const CACHED = 'Copies of images already in caches may remain for up to a year.';
+
+/**
+ * Only the Worker reaches the live rooms and the images, so this goes through it, signed by the
+ * operator. `target` is `{ roomId }` or `{ deckId }`; answers what happened to the images.
+ */
+async function workerCall({ account, emulator }, target) {
   const origin = process.env.APP_ORIGIN?.replace(/\/+$/, '');
   if (!origin) throw new UsageError('Set APP_ORIGIN to the address of the site.');
   let token = 'owner';
   if (!emulator) {
     if (!origin.startsWith('https://')) throw new UsageError('APP_ORIGIN must be https.');
-    token = await operatorToken(await loadJose(), account, origin, roomId);
+    const name = target.roomId ?? `deck:${target.deckId}`;
+    token = await operatorToken(await loadJose(), account, origin, name);
   }
   const response = await fetch(`${origin}/api/admin/takedown`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ roomId }),
+    body: JSON.stringify(target),
   }).catch(() => null);
   if (!response) throw new Error('The site cannot be reached.');
   if (!response.ok) {
     const code = (await response.json().catch(() => null))?.error?.code;
     throw new Error(`The site refused the takedown (${code ?? response.status}).`);
   }
+  const { images } = await response.json();
+  return IMAGES[images] ?? IMAGES.none;
 }
 
 async function takedown(target, [roomId]) {
-  await workerCall(target, id(roomId, 'room id'));
+  const images = await workerCall(target, { roomId: id(roomId, 'room id') });
   console.log('The talk is off the air.');
+  console.log(`${images}. ${CACHED}`);
 }
 
 async function userDoc(db, uid) {
@@ -171,17 +188,40 @@ async function block(target, [uid]) {
   const onAir = (await db.query('rooms', owned)).filter(
     ({ data: room }) => room.status === 'live' || room.linksUntil > new Date(),
   );
-  let failed = 0;
+  let erased = 0;
+  let talks = 0;
   for (const room of onAir) {
     try {
-      await workerCall(target, room.id);
-      console.log(`Taken off the air: room ${room.id}`);
+      const images = await workerCall(target, { roomId: room.id });
+      console.log(`Taken off the air: room ${room.id}. ${images}.`);
+      erased += 1;
     } catch (error) {
-      failed += 1;
+      talks += 1;
       console.error(`Still on air: room ${room.id}. ${error.message}`);
     }
   }
-  if (failed) throw new Error(`${failed} talk(s) still on air. Fix the cause and run block again.`);
+
+  // Asked for after the talks, which have already erased the images of their presentations.
+  let presentations = 0;
+  for (const deck of await db.query('decks', owned)) {
+    if (deck.data.imagesState === 'purged') continue;
+    try {
+      const images = await workerCall(target, { deckId: deck.id });
+      console.log(`${images}: presentation ${deck.id}`);
+      erased += 1;
+    } catch (error) {
+      presentations += 1;
+      console.error(`Images still served: presentation ${deck.id}. ${error.message}`);
+    }
+  }
+  if (erased) console.log(CACHED);
+
+  if (talks || presentations) {
+    throw new Error(
+      `${talks} talk(s) still on air and ${presentations} presentation(s) still served. ` +
+        'Fix the cause and run block again.',
+    );
+  }
 }
 
 async function unblock({ db }, [uid]) {

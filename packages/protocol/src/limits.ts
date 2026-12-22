@@ -29,9 +29,32 @@ export const LIMITS = {
   idleRoomMs: 7 * DAY,
   linksPageMs: 7 * DAY,
   pointersPerSecond: 20,
-  /** Abuse reports recorded per room; past this they are accepted and dropped. */
-  flagsPerRoom: 20,
   flagDetails: 500,
+} as const;
+
+/**
+ * What keeps one room within the free plan. Past a ceiling people still follow the slides; what
+ * is over it is not counted and writes nothing. Kept apart from `LIMITS` so that only the server
+ * carries it.
+ */
+export const ROOM_CEILINGS = {
+  /** Messages an audience socket may send: a burst, then one more every refill. */
+  audienceMessageBurst: 30,
+  audienceMessageRefillMs: 333,
+  /** Messages over that allowance after which the socket is closed. */
+  droppedMessagesBeforeClose: 60,
+  /** An audience socket that has not said `hello` by then gives up its place in a full room. */
+  helloTimeoutMs: 10_000,
+  /** Votes one device may write: a burst to change its mind, then one more every refill. */
+  voteBurst: 3,
+  voteRefillMs: 1000,
+  /** Changes of mind recorded in one poll, all devices together. A first vote is not one. */
+  voteChangesPerPoll: 3000,
+  participantsPerRoom: 3000,
+  newParticipantsPerMinute: 600,
+  /** Abuse reports recorded per room; past these they are accepted and dropped. */
+  flagsPerReasonPerDay: 10,
+  flagsPerRoom: 200,
 } as const;
 
 /**

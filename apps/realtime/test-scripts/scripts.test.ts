@@ -166,10 +166,12 @@ async function onStage() {
   expect((await api(user, 'POST', `/api/decks/${deckId}/finish`, { slides })).status).toBe(200);
   const room = await api<{ id: string; code: string }>(user, 'POST', '/api/rooms', { deckId });
   expect(room.status).toBe(201);
-  return { user, room: room.body };
+  return { user, room: room.body, deckId };
 }
 
 const onAir = async (code: string) => (await api(null, 'GET', `/api/j/${code}/state`)).status;
+
+const imageState = async (deckId: string) => (await read(`decks/${deckId}`))?.['imagesState'];
 
 describe('admin.mjs', () => {
   it('invites by hash, admits the address and withdraws', async () => {
@@ -212,7 +214,13 @@ describe('admin.mjs', () => {
   });
 
   it('lists reports safely, blocks the account, takes its talk down and unblocks', async () => {
-    const { user, room } = await onStage();
+    const { user, room, deckId } = await onStage();
+    // One that is in no talk: blocking reaches it all the same.
+    const spare = await api<{ deck: { id: string } }>(user, 'POST', '/api/decks', {
+      title: 'Spare',
+      slideCount: 1,
+    });
+    const spareId = spare.body.deck.id;
     const details = 'fake page\u001b[2J‮\nsecond line';
     const flagged = await api(null, 'POST', `/api/j/${room.code}/flag`, {
       reason: 'phishing',
@@ -229,7 +237,12 @@ describe('admin.mjs', () => {
 
     const blocked = await admin('block', user.uid);
     expect(blocked).toContain('Account blocked.');
-    expect(blocked).toContain(`Taken off the air: room ${room.id}`);
+    expect(blocked).toContain(`Taken off the air: room ${room.id}. Slide images erased.`);
+    expect(blocked).toContain(`Slide images erased: presentation ${spareId}`);
+    expect(blocked).not.toContain(`presentation ${deckId}`);
+    expect(blocked).toContain('may remain');
+    expect(await imageState(deckId)).toBe('purged');
+    expect(await imageState(spareId)).toBe('purged');
     expect(await onAir(room.code)).toBe(410);
     expect((await api(user, 'GET', '/api/me')).body).toMatchObject({ status: 'blocked' });
     expect(await read(`rooms/${room.id}`)).toMatchObject({ status: 'ended' });
@@ -248,7 +261,10 @@ describe('admin.mjs', () => {
 
     expect(await admin('dismiss', reportId)).toBe('Report dismissed.\n');
     expect(await admin('reports')).toBe('0 report(s).\n');
-    expect(await admin('takedown', room.id)).toBe('The talk is off the air.\n');
+    expect(await admin('takedown', room.id)).toBe(
+      'The talk is off the air.\n' +
+        'Slide images erased. Copies of images already in caches may remain for up to a year.\n',
+    );
     expect(await onAir(room.code)).toBe(410);
     expect((await api(user, 'GET', '/api/me')).body).toMatchObject({
       status: 'active',
@@ -257,10 +273,12 @@ describe('admin.mjs', () => {
   });
 
   it('says so when the talks of a blocked account could not be taken down', async () => {
-    const { user, room } = await onStage();
+    const { user, room, deckId } = await onStage();
     const { code, err } = await script('admin.mjs', ['block', user.uid], { APP_ORIGIN: '' });
     expect(code).toBe(1);
     expect(err).toContain(`Still on air: room ${room.id}`);
+    expect(err).toContain(`Images still served: presentation ${deckId}`);
+    expect(await imageState(deckId)).toBe('ready');
     expect((await api(user, 'GET', '/api/me')).body).toMatchObject({ status: 'blocked' });
     expect(await admin('block', user.uid)).toContain(`Taken off the air: room ${room.id}`);
   });
