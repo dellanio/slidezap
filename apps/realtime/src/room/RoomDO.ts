@@ -229,6 +229,13 @@ export class RoomDO extends SqliteObject implements RoomRpc {
     return ok({ roomId, ownerUid, code: state.code });
   }
 
+  async cardTitle(): Promise<string | null> {
+    const found = this.#room.lookup(Date.now());
+    if (!found.ok || found.record.state.status !== 'live') return null;
+    this.#spend();
+    return this.#room.deck().title;
+  }
+
   async audienceState(
     pid: string | null,
     since: number | null,

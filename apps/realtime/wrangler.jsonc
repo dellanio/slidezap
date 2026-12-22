@@ -5,13 +5,14 @@
   "compatibility_date": "2026-12-15",
   "send_metrics": false,
 
-  // Static files never run the Worker. SPA routes are 200 rewrites in the site's `_redirects`;
-  // anything else that is missing gets `404.html` from the asset layer.
+  // Static files never run the Worker, except the audience page (`/j/*`), which gets the title of
+  // the talk for the card that apps show for its link. SPA routes are 200 rewrites in the site's
+  // `_redirects`; anything else that is missing gets `404.html` from the asset layer.
   "assets": {
     "directory": "../web/build",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/api/*", "/ws/*", "/img/*", "/__/auth/*"],
+    "run_worker_first": ["/api/*", "/ws/*", "/img/*", "/__/auth/*", "/j/*"],
   },
 
   "durable_objects": {

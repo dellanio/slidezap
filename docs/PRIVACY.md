@@ -47,6 +47,11 @@ worldwide, even with the database located in São Paulo.
 Notes and slides not yet shown are never sent to the audience. Neither is the right answer of a
 quiz question before it is revealed.
 
+When someone pastes the link of an open room into an app like WhatsApp, the app reads the page and
+gets the **title of the talk** for the card it shows, with the general image of the site. It gets no
+slide and no name. That copy stays in the conversation, out of reach of any deletion here. A room
+that ended, was deleted or never existed gives the same general card.
+
 ## Talk report
 
 When a talk ends, its numbers are kept as a report that only the presenter's account can read:

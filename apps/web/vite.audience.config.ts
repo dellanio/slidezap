@@ -6,7 +6,9 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
+import { withCard } from './scripts/card.ts';
+import { setting } from './src/lib/config.ts';
 
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
@@ -32,6 +34,15 @@ function chunkReport(): Plugin {
   };
 }
 
+/** Writes what apps show for the link of a room into the page. */
+function card(): Plugin {
+  const env = loadEnv('production', here('../..'), '');
+  return {
+    name: 'slidezap-audience-card',
+    transformIndexHtml: (html) => withCard(html, setting('APP_ORIGIN', env['APP_ORIGIN'])),
+  };
+}
+
 export default defineConfig({
   root: here('src/audience'),
   // Only so that the font addresses resolve; the main build already copies these files.
@@ -45,6 +56,7 @@ export default defineConfig({
       },
     }),
     chunkReport(),
+    card(),
   ],
   build: {
     outDir: here('build'),
