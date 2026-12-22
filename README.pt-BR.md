@@ -82,6 +82,15 @@ pnpm dev
 Depois abra <http://localhost:5173>. O `pnpm dev` sobe os emuladores do Firebase, o Worker na porta 8787 e o site
 na porta 5173. Ele usa o projeto de demonstração `demo-slidezap`, que nunca alcança um projeto real do Firebase.
 
+As contas são por convite até você mudar isso. Com o `pnpm dev` rodando, abra o cadastro local em outro terminal;
+leva até um minuto para valer:
+
+```sh
+FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 node scripts/admin.mjs signup open
+```
+
+Nenhum e-mail é enviado localmente: o link que confirma o endereço aparece no terminal do `pnpm dev`.
+
 Para colocar no ar, veja [docs/DEPLOY.md](docs/DEPLOY.md) (em inglês).
 
 ## Limitações

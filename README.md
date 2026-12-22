@@ -81,6 +81,15 @@ pnpm dev
 Then open <http://localhost:5173>. `pnpm dev` starts the Firebase emulators, the Worker on port 8787 and the site
 on port 5173. It uses the demo project `demo-slidezap`, which never reaches a real Firebase project.
 
+Accounts are by invitation until you say otherwise. With `pnpm dev` running, open the local sign-up from another
+terminal; it takes up to a minute to have effect:
+
+```sh
+FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 node scripts/admin.mjs signup open
+```
+
+No e-mail is sent locally: the link that confirms the address is printed in the terminal of `pnpm dev`.
+
 To put it online, see [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Limitations
