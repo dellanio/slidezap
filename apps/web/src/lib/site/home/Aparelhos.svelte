@@ -588,7 +588,7 @@
     }
 
     .notebook {
-      margin-left: -17%;
+      margin-left: -12%;
     }
 
     .cenas button {
