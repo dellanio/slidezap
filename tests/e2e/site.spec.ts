@@ -227,6 +227,7 @@ test('a report from the audience page is stored with nothing about who sent it',
     details: 'O link pede a senha do banco.',
   });
   await expect(heading(page, 'Denúncia enviada')).toBeFocused();
+  expect(await seriousViolations(page)).toEqual([]);
 
   const reports = await reportsAbout(request, room.owner.uid);
   expect(reports).toHaveLength(1);
@@ -303,6 +304,7 @@ test('deleting the account through the panel leaves nothing behind', async ({
   await painel.field('Digite EXCLUIR para confirmar').fill('EXCLUIR');
   await action.click();
   await expect(painel.heading('Conta excluída')).toBeVisible({ timeout: 60_000 });
+  expect(await seriousViolations(page)).toEqual([]);
 
   await expectErased(request, owner, room);
   expect(await page.evaluate(() => Object.keys(localStorage))).not.toContain('slidezap.deleting');
@@ -413,6 +415,7 @@ test('a blocked account is told so and can still be deleted', async ({ browser, 
   await painel.fillCredentials(owner.email, owner.password);
   await painel.button('Entrar').click();
   await expect(painel.heading('Conta bloqueada')).toBeVisible();
+  expect(await seriousViolations(page)).toEqual([]);
   await page.getByRole('link', { name: 'Excluir conta' }).click();
   await expect(painel.heading('Sua conta')).toBeVisible();
   await expect(page.getByText('ficam guardados o identificador dela e o bloqueio')).toBeVisible();

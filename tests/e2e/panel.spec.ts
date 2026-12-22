@@ -5,7 +5,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 import { makeLockedPdf, makeTestPdf } from '../../scripts/make-test-pdf.mjs';
+import { shortDate } from '../../apps/web/src/lib/panel/format.ts';
 import { qrPath } from '../../apps/web/src/lib/ui/qr.ts';
+import type { ReportResponse } from '../../packages/protocol/src/api.ts';
 import {
   api,
   apiJson,
@@ -91,11 +93,18 @@ async function roomOnScreen(
 const figure = (page: Page, label: string): Locator =>
   page.locator('dl > div').filter({ hasText: label }).getByRole('definition');
 
+/** What the presenter writes for two of the slides, and nobody else may ever receive. */
+const TALK_NOTES: Record<number, string> = {
+  1: 'Lembrar de agradecer à Associação Fictícia.',
+  6: 'Contar o caso da rua sem sombra.',
+};
+const LINK_DAYS = 7 * 24 * 60 * 60 * 1000;
+
 test('[S1] full talk: new account, 40-page PDF, links, room, three devices and the summary', async ({
   browser,
   request,
 }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
   const started = Date.now();
   const email = newEmail();
   // The one step outside the site: the owner of the service lets this address in.
@@ -104,162 +113,328 @@ test('[S1] full talk: new account, 40-page PDF, links, room, three devices and t
   const painel = await Painel.open(browser);
   const { page } = painel;
   const remoteAddresses = painel.remoteAddresses();
-  await page.goto('/');
-  await page.getByRole('link', { name: 'Criar apresentação' }).first().click();
-  await expect(painel.heading('Entre para criar suas apresentações')).toBeVisible();
-  await painel.button('Criar conta').click();
-  await expect(painel.heading('Crie sua conta')).toBeVisible();
-  await painel.field('Nome').fill('Marina Exemplo');
-  await painel.fillCredentials(email, PASSWORD);
-  await painel.button('Criar conta').click();
-  await expect(painel.heading('Confirme seu e-mail')).toBeVisible();
-  await confirmEmail(request, email);
-  await painel.button('Já confirmei').click();
-  await expect(painel.heading('Minhas apresentações')).toBeVisible();
-  await expect(page.getByText('0 de 3 espaços usados')).toBeVisible();
 
-  const pdf = pdfFile(`${PDF_TITLE}.pdf`, await makeTestPdf({ pages: 40 }));
-  // Every value the progress bar takes, to see that it moves and never goes back.
-  await page.evaluate(() => {
-    const seen: number[] = [];
-    Object.assign(window, { progressSeen: seen });
-    new MutationObserver(() => {
-      const bar = document.querySelector('progress');
-      if (bar && seen.at(-1) !== bar.value) seen.push(bar.value);
-    }).observe(document, { subtree: true, childList: true, attributes: true });
+  await test.step('a new presenter creates the account and confirms the e-mail', async () => {
+    await page.goto('/');
+    await page.getByRole('link', { name: 'Criar apresentação' }).first().click();
+    await expect(painel.heading('Entre para criar suas apresentações')).toBeVisible();
+    await painel.button('Criar conta').click();
+    await expect(painel.heading('Crie sua conta')).toBeVisible();
+    await painel.field('Nome').fill('Marina Exemplo');
+    await painel.fillCredentials(email, PASSWORD);
+    await painel.button('Criar conta').click();
+    await expect(painel.heading('Confirme seu e-mail')).toBeVisible();
+    await confirmEmail(request, email);
+    await painel.button('Já confirmei').click();
+    await expect(painel.heading('Minhas apresentações')).toBeVisible();
+    await expect(page.getByText('0 de 3 espaços usados')).toBeVisible();
   });
-  const chosenAt = Date.now();
-  await painel.choose(painel.button('Escolher arquivo'), pdf);
-  await expect(page.getByRole('progressbar')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Enviando sua apresentação' })).toBeVisible();
-  const bar = await page.evaluateHandle(
-    () => (window as unknown as { progressSeen: number[] }).progressSeen,
-  );
 
-  await expect(painel.heading('Confira os links que achamos no PDF')).toBeVisible({
-    timeout: 90_000,
+  let chosenAt = 0;
+  let editorAt = 0;
+  await test.step('a PDF of 40 pages is read and sent, with a bar that only goes forward', async () => {
+    const pdf = pdfFile(`${PDF_TITLE}.pdf`, await makeTestPdf({ pages: 40 }));
+    // Every value the progress bar takes, to see that it moves and never goes back.
+    await page.evaluate(() => {
+      const seen: number[] = [];
+      Object.assign(window, { progressSeen: seen });
+      new MutationObserver(() => {
+        const bar = document.querySelector('progress');
+        if (bar && seen.at(-1) !== bar.value) seen.push(bar.value);
+      }).observe(document, { subtree: true, childList: true, attributes: true });
+    });
+    chosenAt = Date.now();
+    await painel.choose(painel.button('Escolher arquivo'), pdf);
+    await expect(page.getByRole('progressbar')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Enviando sua apresentação' })).toBeVisible();
+    const bar = await page.evaluateHandle(
+      () => (window as unknown as { progressSeen: number[] }).progressSeen,
+    );
+
+    await expect(painel.heading('Confira os links que achamos no PDF')).toBeVisible({
+      timeout: 90_000,
+    });
+    editorAt = Date.now();
+    const values = await bar.jsonValue();
+    expect(values.length).toBeGreaterThan(5);
+    expect(values, 'the bar never goes back').toEqual([...values].sort((a, b) => a - b));
+    await expect(page.getByText('40 slides prontos')).toBeVisible();
   });
-  const editorAt = Date.now();
-  const values = await bar.jsonValue();
-  expect(values.length).toBeGreaterThan(5);
-  expect(values, 'the bar never goes back').toEqual([...values].sort((a, b) => a - b));
-  await expect(page.getByText('40 slides prontos')).toBeVisible();
 
-  // Review: 36 written links, 12 on shapes, 10 addresses in the text and one "www".
-  await expect(page.getByText('59 de 59 links ligados')).toBeVisible();
-  await expect(page.getByText('Atalho recusado')).toHaveCount(0);
-  await expect(page.getByText('Área restrita')).toHaveCount(0);
-  // The switch is drawn by its label: clicking it is what a person does.
-  await page
-    .getByRole('switch', { name: 'Mostrar o link Guia de plantio' })
-    .first()
-    .locator('..')
-    .click();
-  await expect(page.getByText('58 de 59 links ligados')).toBeVisible();
-  await painel.button('Editar o link Guia de plantio').nth(1).click();
-  const form = page.getByRole('dialog');
-  await form.getByLabel('Rótulo', { exact: true }).fill('Guia das árvores');
-  await form.getByRole('button', { name: 'Guardar link' }).click();
-  await painel.button('Adicionar link').click();
-  await form.getByLabel('Endereço', { exact: true }).fill('example.net/cartilha');
-  await form.getByLabel('Rótulo', { exact: true }).fill('Cartilha da rua');
-  await form.getByLabel('Slide', { exact: true }).selectOption('3');
-  await form.getByRole('button', { name: 'Guardar link' }).click();
-  await expect(page.getByText('59 de 60 links ligados')).toBeVisible();
-  await expect(page.getByText('Alterações não salvas')).toBeVisible();
+  await test.step('the links are reviewed and two notes written', async () => {
+    // 36 written links, 12 on shapes, 10 addresses in the text and one "www".
+    await expect(page.getByText('59 de 59 links ligados')).toBeVisible();
+    await expect(page.getByText('Atalho recusado')).toHaveCount(0);
+    await expect(page.getByText('Área restrita')).toHaveCount(0);
+    // The switch is drawn by its label: clicking it is what a person does.
+    await page
+      .getByRole('switch', { name: 'Mostrar o link Guia de plantio' })
+      .first()
+      .locator('..')
+      .click();
+    await expect(page.getByText('58 de 59 links ligados')).toBeVisible();
+    await painel.button('Editar o link Guia de plantio').nth(1).click();
+    const form = page.getByRole('dialog');
+    await form.getByLabel('Rótulo', { exact: true }).fill('Guia das árvores');
+    await form.getByRole('button', { name: 'Guardar link' }).click();
+    await painel.button('Adicionar link').click();
+    await form.getByLabel('Endereço', { exact: true }).fill('example.net/cartilha');
+    await form.getByLabel('Rótulo', { exact: true }).fill('Cartilha da rua');
+    await form.getByLabel('Slide', { exact: true }).selectOption('3');
+    await form.getByRole('button', { name: 'Guardar link' }).click();
+    await expect(page.getByText('59 de 60 links ligados')).toBeVisible();
+    await expect(page.getByText('Alterações não salvas')).toBeVisible();
 
-  await painel.button('Salvar e continuar').click();
-  await expect(painel.heading('Sala pronta. Falta conectar o telão.')).toBeVisible();
-  const roomAt = Date.now();
-  const room = await roomOnScreen(
-    painel,
-    remoteAddresses,
-    { title: PDF_TITLE, total: 40, titleOf: pdfTitleOf },
-    { uid: '', email, password: PASSWORD, token: '' },
-  );
+    await page.getByRole('tab', { name: 'Notas' }).click();
+    for (const [n, note] of Object.entries(TALK_NOTES)) {
+      await painel.field(`Nota do slide ${n}`).fill(note);
+    }
+  });
+
+  let roomAt = 0;
+  const room =
+    await test.step('the room is ready, with a code, a PIN and a private QR', async () => {
+      await painel.button('Salvar e continuar').click();
+      await expect(painel.heading('Sala pronta. Falta conectar o telão.')).toBeVisible();
+      roomAt = Date.now();
+      return roomOnScreen(
+        painel,
+        remoteAddresses,
+        { title: PDF_TITLE, total: 40, titleOf: pdfTitleOf },
+        { uid: '', email, password: PASSWORD, token: '' },
+      );
+    });
 
   const telao = await Telao.open(browser);
-  await telao.pair(room);
-  await expect(painel.region('Telão').getByText('O telão está conectado.')).toBeVisible();
   const remoto = await Remoto.open(browser);
-  await remoto.scan(room);
-  await expect(painel.heading('Tudo conectado.')).toBeVisible();
-  await expect(painel.region('Seu celular').getByText('conectado', { exact: true })).toBeVisible();
-
   const plateia = await Plateia.open(browser);
   const segunda = await Plateia.open(browser);
-  for (const phone of [plateia, segunda]) {
-    await phone.context.route('https://example.com/**', (route) =>
-      route.fulfill({ contentType: 'text/html', body: '<title>exemplo</title>' }),
+  const terceira = await Plateia.open(browser);
+  const phones = [plateia, segunda, terceira];
+  const everyScreen = (n: number) =>
+    Promise.all([telao, remoto, ...phones].map((each) => each.expectSlide(n, room)));
+
+  // Everything that reaches the wall and the audience, to look for the notes in it.
+  const heard: string[] = [];
+  for (const screen of [telao, ...phones]) {
+    screen.page.on('websocket', (socket) =>
+      socket.on('framereceived', ({ payload }) => heard.push(payload.toString())),
     );
-    await phone.enter(room);
+    screen.page.on('response', (response) => {
+      if (!response.url().includes('/api/j/')) return;
+      void response.text().then(
+        (body) => heard.push(body),
+        () => {},
+      );
+    });
   }
-  await expect(remoto.page.getByText('2 na sala')).toBeVisible();
 
-  for (let n = 2; n <= 5; n += 1) {
+  await test.step('the big screen, the phone of the presenter and three phones join', async () => {
+    await telao.pair(room);
+    await expect(painel.region('Telão').getByText('O telão está conectado.')).toBeVisible();
+    await remoto.scan(room);
+    await expect(painel.heading('Tudo conectado.')).toBeVisible();
+    await expect(
+      painel.region('Seu celular').getByText('conectado', { exact: true }),
+    ).toBeVisible();
+    for (const phone of phones) {
+      await phone.context.route(/^https:\/\/example\.(com|net)\//, (route) =>
+        route.fulfill({ contentType: 'text/html', body: '<title>exemplo</title>' }),
+      );
+      await phone.enter(room);
+    }
+    await expect(remoto.page.getByText('3 na sala')).toBeVisible();
+    await expect(remoto.page.getByText(TALK_NOTES[1] ?? '')).toBeVisible();
+  });
+
+  const released = (phone: Plateia, pagina: number) =>
+    phone.page.locator(`a[href="https://example.com/guia?pagina=${pagina}"]`);
+
+  await test.step('the slides follow the remote, and a link comes only with its slide', async () => {
+    for (let n = 2; n <= 5; n += 1) {
+      await remoto.next();
+      await everyScreen(n);
+    }
+    await plateia.expectSlideImage(5, room.titleOf(5));
+    await telao.expectSlideImage(5, room.titleOf(5));
+    // The reviewed list is the one that arrives: renamed, added and switched off.
+    await expect(plateia.page.getByRole('link', { name: /Cartilha da rua/ }).first()).toBeVisible();
+    for (const phone of phones) {
+      await expect(released(phone, 5)).toBeVisible();
+      await expect(released(phone, 1)).toHaveCount(0);
+      await expect(released(phone, 6)).toHaveCount(0);
+    }
     await remoto.next();
-    await Promise.all([
-      telao.expectSlide(n, room),
-      remoto.expectSlide(n, room),
-      plateia.expectSlide(n, room),
-      segunda.expectSlide(n, room),
-    ]);
-  }
-  await plateia.expectSlideImage(5, room.titleOf(5));
-  await telao.expectSlideImage(5, room.titleOf(5));
+    await everyScreen(6);
+    for (const phone of phones) await expect(released(phone, 6)).toBeVisible();
+  });
 
-  // One of the two phones opens a link; the reviewed list is the one that arrives.
-  await expect(plateia.page.getByRole('link', { name: /Cartilha da rua/ }).first()).toBeVisible();
-  await expect(plateia.page.locator('a[href="https://example.com/guia?pagina=1"]')).toHaveCount(0);
-  const opened = plateia.page.waitForEvent('popup');
-  await plateia.page
-    .getByRole('link', { name: /Guia das árvores/ })
-    .first()
-    .click();
-  await (await opened).close();
+  await test.step('links are opened on two of the three phones', async () => {
+    const open = async (phone: Plateia, label: RegExp) => {
+      const opened = phone.page.waitForEvent('popup');
+      await phone.page.getByRole('link', { name: label }).first().click();
+      await (await opened).close();
+    };
+    await open(plateia, /Guia das árvores/);
+    // Twice from the same phone counts once.
+    await open(plateia, /Guia das árvores/);
+    await open(plateia, /Cartilha da rua/);
+    await open(segunda, /Guia das árvores/);
+  });
 
-  const palmas = plateia.page.getByRole('button', { name: 'Palmas', exact: true });
-  for (let i = 0; i < 3; i += 1) await palmas.click();
-  await expect(remoto.page.getByText('3 reações nos últimos 10 s')).toBeVisible();
+  await test.step('five reactions climb the wall and are counted on the remote', async () => {
+    const climbed = await telao.watchReactions();
+    for (let i = 0; i < 3; i += 1) await plateia.react('Palmas');
+    await segunda.react('Amei');
+    await segunda.react('Boa ideia');
+    await expect.poll(climbed).toEqual({ clap: 3, heart: 1, idea: 1 });
+    await expect(remoto.page.getByText('5 reações nos últimos 10 s')).toBeVisible();
+  });
 
-  await remoto.tap(remoto.poll);
-  await plateia.option('Concordo').click();
-  await segunda.option('Discordo').click();
-  await telao.expectScore(1, 1);
-  await remoto.tap(remoto.poll);
-  await plateia.expectSlide(5, room);
+  await test.step('a vote opened on the remote, changed, shows the same score everywhere', async () => {
+    const score = (up: number, down: number) =>
+      Promise.all([
+        telao.expectScore(up, down),
+        expect(remoto.poll).toContainText(`${up} a ${down}`),
+        ...phones.map((phone) => phone.expectScore(up, down)),
+      ]);
+    await remoto.tap(remoto.poll);
+    await score(0, 0);
+    await plateia.option('Concordo').click();
+    await segunda.option('Discordo').click();
+    await terceira.option('Concordo').click();
+    await score(2, 1);
+    await terceira.option('Discordo').click();
+    await score(1, 2);
+    await expect(terceira.option('Discordo')).toHaveAttribute('aria-pressed', 'true');
+    await expect(terceira.option('Concordo')).toHaveAttribute('aria-pressed', 'false');
+    await remoto.tap(remoto.poll);
+    await everyScreen(6);
+    await expect(telao.score('Concordo')).toHaveCount(0);
+  });
 
-  const room5 = painel.button('Encerrar sala');
-  await room5.click();
-  const dialog = page.getByRole('dialog', { name: 'Encerrar a sala?' });
-  const endedAt = Date.now();
-  await dialog.getByRole('button', { name: 'Encerrar agora' }).click();
-  await expect(painel.heading('2 celulares acompanharam sua palestra')).toBeVisible();
-  const summaryMs = Date.now() - endedAt;
-  await expect(figure(page, 'Pico ao mesmo tempo')).toHaveText('2');
-  await expect(figure(page, 'Abriram ao menos um link')).toHaveText('50%');
-  await expect(figure(page, 'Reações')).toHaveText('3');
-  await expect(figure(page, 'Votação')).toContainText('1 a 1');
-  const top = page.getByRole('region', { name: 'Links mais abertos' }).getByRole('listitem');
-  await expect(top).toHaveText([/^\s*Guia das árvores\s*1\s*$/]);
-  await expect(page.getByText(/^Links no ar até/)).toBeVisible();
+  await test.step('the laser of the remote shows at its place on the wall', async () => {
+    await remoto.page.getByRole('button', { name: 'Ponteiro' }).click();
+    const preview = remoto.page.getByRole('img', { name: `Slide 6: ${room.titleOf(6)}` });
+    await telao.expectSlideImage(6, room.titleOf(6));
+    const picture = await preview.boundingBox();
+    if (!picture) throw new Error('no preview to point on');
+    await remoto.page.mouse.move(
+      picture.x + picture.width * 0.25,
+      picture.y + picture.height * 0.75,
+    );
+    await remoto.page.mouse.down();
+    // Opaque, and the blue of the laser.
+    await expect.poll(() => telao.canvasPixel(0.25, 0.75)).toEqual([69, 196, 255, 255]);
+    await remoto.page.mouse.up();
+    await expect.poll(async () => (await telao.canvasPixel(0.25, 0.75))[3]).toBe(0);
+    await remoto.page.getByRole('button', { name: 'Desligar' }).click();
+  });
 
-  await expect(telao.page.getByRole('heading', { name: 'Obrigado por acompanhar' })).toBeVisible();
-  await expect(remoto.page.getByRole('heading', { name: 'Sala encerrada' })).toBeVisible();
-  await expect(plateia.linksTitle).toBeVisible();
-  await expect(plateia.page.getByRole('link', { name: /Guia das árvores/ })).toBeVisible();
-  await expect(plateia.page.locator('a[href="https://example.com/guia?pagina=1"]')).toHaveCount(0);
-  await expect(plateia.page.locator('a[href="https://example.com/guia?pagina=6"]')).toHaveCount(0);
+  await test.step('the notes are on the remote and nowhere else', async () => {
+    await expect(remoto.page.getByText(TALK_NOTES[6] ?? '')).toBeVisible();
+    // Asked without a device id, so that the question itself does not count as a phone.
+    const fallback = await request.get(`/api/j/${room.code}/state`);
+    expect(fallback.status()).toBe(200);
+    const everything = [...heard, await fallback.text()].join('\n');
+    // The recording is not empty: it holds the snapshots and the votes of this talk.
+    expect(everything).toContain('"type":"snapshot"');
+    expect(everything).toContain('"poll"');
+    for (const note of Object.values(TALK_NOTES)) {
+      expect(everything).not.toContain(note);
+      for (const screen of [telao, ...phones]) {
+        await expect(screen.page.getByText(note)).toHaveCount(0);
+      }
+    }
+  });
 
-  await page.getByRole('link', { name: 'Minhas apresentações' }).click();
-  await expect(
-    page.getByText(new RegExp(`${PDF_TITLE}, .*, 2 celulares`), { exact: false }),
-  ).toBeVisible();
+  const resumo = await painel.context.newPage();
+  let summaryMs = 0;
+  let onItsOwnMs = 0;
+  await test.step('the remote ends the room and the panel shows the summary', async () => {
+    const endedAt = Date.now();
+    await remoto.end();
+    await resumo.goto(`/app/r/${room.id}`);
+    const headline = '3 celulares acompanharam sua palestra';
+    await expect(resumo.getByRole('heading', { level: 1, name: headline })).toBeVisible();
+    summaryMs = Date.now() - endedAt;
+    // The room screen that was left open goes there by itself.
+    await expect(painel.heading(headline)).toBeVisible();
+    onItsOwnMs = Date.now() - endedAt;
+    await expect(page).toHaveURL(new RegExp(`/app/r/${room.id}$`));
+    await resumo.close();
+  });
+
+  await test.step('every number of the summary is the number of the talk', async () => {
+    const token = await signInToken(request, email);
+    const report = await apiJson<ReportResponse>(
+      request,
+      token,
+      'GET',
+      `/api/rooms/${room.id}/report`,
+    );
+    const endedAt = report.room.endedAt ?? 0;
+    const minutes = report.summary?.durationMin ?? -1;
+    expect(report.summary).toEqual({
+      uniqueDevices: 3,
+      peak: 3,
+      openedLinkPct: 67,
+      reactionsTotal: 5,
+      reactionsByKind: { clap: 3, heart: 1, idea: 1 },
+      polls: [{ slide: 6, up: 1, down: 2 }],
+      topLinks: [
+        { label: 'Guia das árvores', clicks: 2 },
+        { label: 'Cartilha da rua', clicks: 1 },
+      ],
+      durationMin: minutes,
+    });
+    expect(minutes).toBe(Math.round((endedAt - report.room.createdAt) / 60_000));
+    expect((report.room.linksUntil ?? 0) - endedAt).toBe(LINK_DAYS);
+
+    await expect(figure(page, 'Pico ao mesmo tempo')).toHaveText('3');
+    await expect(figure(page, 'Abriram ao menos um link')).toHaveText('67%');
+    await expect(figure(page, 'Reações')).toHaveText('5');
+    await expect(figure(page, 'Votação')).toContainText('1 a 2');
+    const top = page.getByRole('region', { name: 'Links mais abertos' }).getByRole('listitem');
+    await expect(top).toHaveText([/^\s*Guia das árvores\s*2\s*$/, /^\s*Cartilha da rua\s*1\s*$/]);
+    const duration = minutes < 1 ? 'menos de 1\u00a0min' : `${minutes}\u00a0min`;
+    await expect(
+      page.getByText(`${PDF_TITLE} · ${shortDate(endedAt, 'pt-BR')} · ${duration}`),
+    ).toBeVisible();
+    await expect(
+      page.getByText(`Links no ar até ${shortDate(report.room.linksUntil ?? 0, 'pt-BR')}`),
+    ).toBeVisible();
+  });
+
+  await test.step('the links page stays after the end, only with what was shown', async () => {
+    await expect(
+      telao.page.getByRole('heading', { name: 'Obrigado por acompanhar' }),
+    ).toBeVisible();
+    await expect(remoto.page.getByRole('heading', { name: 'Sala encerrada' })).toBeVisible();
+    const late = await Plateia.open(browser);
+    await late.page.goto(`/j/${room.code}`);
+    await plateia.page.reload();
+    for (const phone of [...phones, late]) {
+      await expect(phone.linksTitle).toBeVisible();
+      await expect(phone.page.getByRole('link', { name: /Guia das árvores/ })).toBeVisible();
+      await expect(phone.page.getByRole('link', { name: /Cartilha da rua/ })).toBeVisible();
+      await expect(released(phone, 6)).toBeVisible();
+      await expect(released(phone, 1)).toHaveCount(0);
+      await expect(released(phone, 7)).toHaveCount(0);
+    }
+    expect(late.errors).toEqual([]);
+    await late.close();
+
+    await page.getByRole('link', { name: 'Minhas apresentações' }).click();
+    await expect(
+      page.getByText(new RegExp(`${PDF_TITLE}, .*, 3 celulares`), { exact: false }),
+    ).toBeVisible();
+  });
 
   const description =
     `login page to room ready ${roomAt - started} ms; PDF chosen to editor ` +
     `${editorAt - chosenAt} ms; PDF chosen to room ${roomAt - chosenAt} ms; ` +
-    `end to summary ${summaryMs} ms`;
+    `end to summary ${summaryMs} ms; end to the room screen showing it ${onItsOwnMs} ms`;
   test.info().annotations.push({ type: 'timing', description });
   console.log(description);
   // A new presenter goes from sign-in to a room on air in under 5 minutes, and the summary
@@ -267,8 +442,8 @@ test('[S1] full talk: new account, 40-page PDF, links, room, three devices and t
   expect(roomAt - started).toBeLessThan(5 * 60_000);
   expect(summaryMs).toBeLessThan(5000);
 
-  expect([painel, telao, remoto, plateia, segunda].flatMap((each) => each.errors)).toEqual([]);
-  await Promise.all([painel, telao, remoto, plateia, segunda].map((each) => each.close()));
+  expect([painel, telao, remoto, ...phones].flatMap((each) => each.errors)).toEqual([]);
+  await Promise.all([painel, telao, remoto, ...phones].map((each) => each.close()));
 });
 
 test('an interrupted upload goes on from where it stopped and sends only what is missing', async ({
@@ -935,6 +1110,9 @@ async function eachPanelScreen(
     apiJson<{ id: string; code: string }>(request, owner, 'POST', '/api/rooms', {
       data: { deckId: deck.id },
     });
+  // One nobody came to, for the summary with nothing in it.
+  const silent = await openRoom();
+  await apiJson(request, owner, 'POST', `/api/rooms/${silent.id}/end`);
   const talk = await openRoom();
   const pid = 'b'.repeat(32);
   for (const [path, data] of [
@@ -967,6 +1145,9 @@ async function eachPanelScreen(
   await page.goto(`/app/r/${talk.id}`);
   await expect(painel.heading('1 celular acompanhou sua palestra')).toBeVisible();
   await look({ name: 'resumo', painel });
+  await page.goto(`/app/r/${silent.id}`);
+  await expect(painel.heading('Nenhum celular entrou nesta sala')).toBeVisible();
+  await look({ name: 'resumo-vazio', painel });
 
   const live = await openRoom();
   await page.goto('/app');
@@ -1008,6 +1189,13 @@ async function eachPanelScreen(
   await expect(fresh.button('Escolher arquivo')).toBeVisible();
   await expect(fresh.page.getByText('Falta confirmar o e-mail.')).toBeVisible();
   await look({ name: 'painel-vazio-sem-confirmar', painel: fresh });
+  // A file that is refused before anything is sent.
+  await fresh.page.goto('/app');
+  await fresh.choose(fresh.button('Escolher arquivo'), pdfFile('trancado.pdf', makeLockedPdf()));
+  await expect(
+    fresh.page.getByRole('heading', { name: 'Não dá para usar este arquivo' }),
+  ).toBeVisible();
+  await look({ name: 'envio-recusado', painel: fresh });
   await fresh.page.goto('/entrar?modo=confirmar');
   await expect(fresh.heading('Confirme seu e-mail')).toBeVisible();
   await look({ name: 'confirmar-email', painel: fresh });

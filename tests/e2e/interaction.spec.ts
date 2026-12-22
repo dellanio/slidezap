@@ -526,7 +526,7 @@ function spills(page: Page): Promise<string[]> {
   });
 }
 
-test('the new controls of the remote fit from 320x568 to 844x390, without the font @webkit', async ({
+test('[S7] the new controls of the remote fit from 320x568 to 844x390, without the font @webkit', async ({
   browser,
   request,
 }) => {
