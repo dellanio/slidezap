@@ -23,6 +23,8 @@ export default defineConfig({
     url: `${baseURL}/api/config`,
     env: { E2E_PORT: String(port) },
     reuseExistingServer: false,
+    // Time for the script to stop the Worker and delete its storage; the default is to kill it.
+    gracefulShutdown: { signal: 'SIGTERM', timeout: 10_000 },
     timeout: 60_000,
     stdout: 'ignore',
     stderr: 'pipe',
