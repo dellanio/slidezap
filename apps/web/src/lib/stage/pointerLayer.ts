@@ -37,6 +37,9 @@ export interface Surface {
   colours: PointerColours;
 }
 
+/** A sharper canvas would cost frames on a modest computer and show nothing more. */
+const MAX_DENSITY = 2;
+
 const browser: PointerEnv = {
   now: () => performance.now(),
   frame: (run) => requestAnimationFrame(run),
@@ -126,7 +129,44 @@ export function createStagePointer(env: PointerEnv = browser) {
     handle = null;
   }
 
+  /** The canvas to draw on; call again after a change of its size. Returns the way out. */
+  function attach(next: Surface): () => void {
+    surface = next;
+    // A canvas that was resized is blank: draw at once what is still being pointed at.
+    if (track.active(env.now())) schedule();
+    return () => {
+      if (surface !== next) return;
+      stop();
+      surface = null;
+    };
+  }
+
   return {
+    attach,
+    /**
+     * A canvas of the page over a picture of proportion `ratio` (width / height): it is kept at
+     * the size it is shown at. Returns the way out.
+     */
+    mount(canvas: HTMLCanvasElement, ratio: number): () => void {
+      const context = canvas.getContext('2d');
+      if (!context) return () => {};
+      const tokens = getComputedStyle(canvas);
+      const token = (name: string) => tokens.getPropertyValue(name).trim();
+      const colours = { dot: token('--azul'), light: token('--papel'), dark: token('--tinta') };
+      let detach = () => {};
+      const resize = new ResizeObserver(() => {
+        const density = Math.min(window.devicePixelRatio || 1, MAX_DENSITY);
+        canvas.width = Math.round(canvas.clientWidth * density);
+        canvas.height = Math.round(canvas.clientHeight * density);
+        const { width, height } = canvas;
+        detach = attach({ context, width, height, ratio, colours });
+      });
+      resize.observe(canvas);
+      return () => {
+        resize.disconnect();
+        detach();
+      };
+    },
     receive(message: PointerMessage): void {
       if (!('off' in message)) heard = { x: message.x, y: message.y };
       track.receive(message, env.now());
@@ -139,17 +179,6 @@ export function createStagePointer(env: PointerEnv = browser) {
       heard = null;
       stop();
       surface?.context.clearRect(0, 0, surface.width, surface.height);
-    },
-    /** The canvas to draw on; call again after a change of its size. Returns the way out. */
-    attach(next: Surface): () => void {
-      surface = next;
-      // A canvas that was resized is blank: draw at once what is still being pointed at.
-      if (track.active(env.now())) schedule();
-      return () => {
-        if (surface !== next) return;
-        stop();
-        surface = null;
-      };
     },
   };
 }

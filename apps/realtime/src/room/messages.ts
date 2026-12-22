@@ -9,6 +9,7 @@ import {
 import { messageSchemaFor } from '@slidezap/protocol/schemas';
 import * as v from 'valibot';
 import type { LiveRoom } from './live.js';
+import { isQuizMessage, type QuizMessage } from './quiz.js';
 import { attachmentOf, close, send, type Attachment } from './sockets.js';
 
 const encoder = new TextEncoder();
@@ -86,11 +87,16 @@ export async function handleMessage(
     await endRoom();
     return;
   }
-  dispatch(room, ws, attachment, message, now);
+  if (isQuizMessage(message)) {
+    await room.quiz.command(ws, attachment, message, now);
+  } else if (!room.quiz.blocks(ws, message, now)) {
+    dispatch(room, ws, attachment, message, now);
+    room.quiz.follow(ws, message, now);
+  }
   await room.timers.touch(now);
 }
 
-type Message = Exclude<MessageByRole[Role], { type: 'end' }>;
+type Message = Exclude<MessageByRole[Role], { type: 'end' } | QuizMessage>;
 
 function dispatch(
   room: LiveRoom,

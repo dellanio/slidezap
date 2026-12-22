@@ -37,9 +37,10 @@ const ptBR: Messages = {
       {
         title: 'Quem assiste',
         text: [
-          'A plateia não cria conta e não precisa dar nome nem e-mail.',
+          'A plateia não cria conta e não precisa dar nome nem e-mail. A única coisa pedida é um apelido, e só a quem decide jogar um quiz.',
           'O navegador sorteia um identificador para cada sala. Ele serve para contar aparelhos, aceitar um voto por aparelho e um clique por link. Limpar o navegador gera outro.',
-          'A sala ao vivo guarda esse identificador com o primeiro e o último horário em que foi visto, o voto e os links abertos. Reações viram totais, não são guardadas por aparelho. Tudo isso é apagado com a sala; para quem apresenta ficam só números.',
+          'A sala ao vivo guarda esse identificador com o primeiro e o último horário em que foi visto, o voto e os links abertos. Reações viram totais, não são guardadas por aparelho. Tudo isso é apagado com a sala; para quem apresenta ficam só números e, depois de um quiz, os apelidos do pódio.',
+          'Quiz: quem apresenta pode abrir um. Quem quer jogar escolhe um apelido, guardado com a sala junto do identificador sorteado, das respostas, do tempo de cada uma e dos pontos. O apelido aparece para a sala toda no placar e no pódio: não use o seu nome completo se não quiser ser reconhecido.',
           'O endereço IP não é guardado pelo SlideZap. Ele é usado de passagem para limitar duas coisas: tentativas de códigos de sala que não existem e denúncias.',
           'Uma denúncia guarda a sala, o motivo e o texto escrito, e nada sobre quem enviou.',
         ],
@@ -48,13 +49,15 @@ const ptBR: Messages = {
         title: 'Quem apresenta: o que é guardado e onde',
         list: [
           'No Firebase Authentication, do Google: e-mail, nome, senha (guardada e protegida pelo Google; o servidor do SlideZap nunca a recebe) e, com login do Google, o perfil básico da conta Google.',
-          'No Cloud Firestore, do Google, em São Paulo: situação da conta, datas e contagens de uso; apresentações (títulos, títulos dos slides, ajustes, links, notas); palestras (código, título, datas, resumo e relatório, só com contagens e os rótulos dos links); denúncias sobre as suas palestras.',
+          'No Cloud Firestore, do Google, em São Paulo: situação da conta, datas e contagens de uso; apresentações (títulos, títulos dos slides, ajustes, links, notas, perguntas e respostas do quiz); palestras (código, título, datas, resumo e relatório, com contagens e os rótulos dos links e, depois de um quiz, as perguntas e os apelidos do pódio); denúncias sobre as suas palestras.',
           'Também no Firestore: convites, como um resumo criptográfico (SHA-256) do e-mail e a conta que o usou. O endereço em si não é guardado.',
           'Na Cloudflare: as imagens dos slides. O PDF nunca sai do seu computador.',
-          'Na Cloudflare, enquanto a sala existe: uma cópia da apresentação (slides, links, notas e seu nome de exibição), o identificador da conta, os dados da plateia descritos acima e resumos criptográficos dos códigos de pareamento.',
+          'Na Cloudflare, enquanto a sala existe: uma cópia da apresentação (slides, links, notas, quiz e seu nome de exibição), o identificador da conta, os dados da plateia descritos acima e resumos criptográficos dos códigos de pareamento.',
           'Na Cloudflare: contagem diária de requisições e o tamanho de cada apresentação.',
         ],
-        text: ['As notas e os slides ainda não mostrados nunca são enviados à plateia.'],
+        text: [
+          'As notas, os slides ainda não mostrados e a resposta certa de uma pergunta do quiz ainda não revelada nunca são enviados à plateia.',
+        ],
       },
       {
         title: 'Fornecedores e outros países',
@@ -70,7 +73,7 @@ const ptBR: Messages = {
           'Imagens dos slides: apagadas depois de 90 dias sem uso. Links e notas ficam, e dá para enviar o PDF de novo.',
           'Sala aberta e sem uso: encerra sozinha depois de 7 dias.',
           'Página de links e dados da sala: 7 dias depois de encerrar. Se o resumo ainda não pôde ser salvo, até mais 7 dias.',
-          'Resumos e relatórios das palestras: 12 meses.',
+          'Resumos e relatórios das palestras, com os apelidos do pódio de um quiz: 12 meses.',
           'Denúncias: até a conta denunciada ser excluída. Não vencem sozinhas.',
           'Convites: até serem retirados ou até a conta que os usou ser excluída.',
           'Contagens diárias de uso: cerca de 30 dias.',
@@ -96,8 +99,8 @@ const ptBR: Messages = {
       {
         title: 'Como apagar',
         list: [
-          'Uma palestra: apagar a sala remove na hora a sala ao vivo, a página de links, o resumo e o relatório.',
-          'Uma apresentação: remove imagens, links e notas. Palestras já feitas mantêm a própria cópia dos links até a página vencer.',
+          'Uma palestra: apagar a sala remove na hora a sala ao vivo, a página de links, o resumo e o relatório, com os apelidos do pódio.',
+          'Uma apresentação: remove imagens, links, notas e quiz. Palestras já feitas mantêm a própria cópia dos links até a página vencer.',
           'A conta: em Sua conta, no painel, escolha excluir e confirme. São apagadas as apresentações, as imagens, as salas, os resumos, os relatórios, as denúncias sobre as suas palestras, o convite, o registro da conta e o login.',
           'Se a exclusão parar no meio, a rotina diária termina a parte do servidor. O login só é apagado pelo seu navegador; se ele não chegar a essa etapa, e-mail e nome ficam no Firebase até quem mantém o site apagar.',
           'Uma conta bloqueada que é excluída deixa um registro com o identificador da conta e a palavra “bloqueada”.',
@@ -151,7 +154,14 @@ const ptBR: Messages = {
       {
         title: 'Seu conteúdo',
         text: [
-          'Os slides, links e notas continuam seus. Você responde pelo que envia e mostra, e autoriza o serviço a guardar e exibir esse material para a sua palestra. Lembre que a plateia vê os slides já mostrados e os links deles.',
+          'Os slides, links, notas e perguntas do quiz continuam seus. Você responde pelo que envia e mostra, e autoriza o serviço a guardar e exibir esse material para a sua palestra. Lembre que a plateia vê os slides já mostrados e os links deles.',
+        ],
+      },
+      {
+        title: 'Quiz',
+        text: [
+          'O quiz é só diversão: o ranking não vale prêmio de valor, e quem apresenta não deve oferecer um.',
+          'Quem joga escolhe um apelido, que aparece para a sala toda e, se chegar ao pódio, fica no relatório de quem apresenta por 12 meses. Não use o seu nome completo, o nome de outra pessoa nem algo ofensivo. Um apelido pode ser recusado.',
         ],
       },
       {

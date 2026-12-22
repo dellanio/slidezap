@@ -851,3 +851,26 @@ describe('images pushed over the socket', () => {
     connection.stop();
   });
 });
+
+describe('the quiz', () => {
+  it('goes to whoever listens for it, apart from the state of the room', async () => {
+    const { connection, socket, live } = setup('screen');
+    const heard: string[] = [];
+    let opened = 0;
+    connection.on('quiz', (message) => heard.push(message.type));
+    connection.on('open', () => (opened += 1));
+    live();
+    const state = connection.state;
+    socket().receive({ type: 'quizStatus', phase: 'lobby', round: 0, rounds: 3 });
+    socket().receive({ type: 'quizPodium', places: [] });
+    expect(heard).toEqual(['quizStatus', 'quizPodium']);
+    expect(connection.state).toBe(state);
+
+    // Each new socket says so, before the room says where the quiz stands.
+    socket().drop();
+    await tick(10_000);
+    socket().open();
+    expect(opened).toBe(2);
+    connection.stop();
+  });
+});

@@ -6,6 +6,7 @@ import {
   LIMITS,
   type ReportLink,
   type ReportPoint,
+  type QuizReport,
   type ReportSlide,
   type RoomListItem,
   type RoomReport,
@@ -43,6 +44,7 @@ function toReport({ data }: StoredDoc): RoomReport {
     slides: data['slides'] as ReportSlide[],
     timeline: data['timeline'] as ReportPoint[],
     links: data['links'] as ReportLink[],
+    ...(data['quiz'] !== undefined && { quiz: data['quiz'] as QuizReport }),
   };
 }
 

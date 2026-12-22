@@ -189,10 +189,16 @@ export class Telao extends Screen {
   async watchReactions(): Promise<() => Promise<Record<string, number>>> {
     const seen = await this.page.evaluateHandle(() => {
       const counts: Record<string, number> = {};
+      const known = new Set<Element>();
       new MutationObserver((changes) => {
         for (const change of changes) {
-          for (const node of change.addedNodes) {
-            if (!(node instanceof Element) || !node.classList.contains('reacao')) continue;
+          // The first ones arrive inside the lane, which is only added along with them.
+          const added = [...change.addedNodes].flatMap((node) =>
+            node instanceof Element ? [node, ...node.querySelectorAll('.reacao')] : [],
+          );
+          for (const node of added) {
+            if (!node.classList.contains('reacao') || known.has(node)) continue;
+            known.add(node);
             const kind = [...node.classList].find((each) =>
               ['clap', 'heart', 'idea', 'laugh', 'wow', 'fire'].includes(each),
             );

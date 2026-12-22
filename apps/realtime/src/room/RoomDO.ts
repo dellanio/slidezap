@@ -22,6 +22,7 @@ import type { SlidePush } from './images.js';
 import { LiveRoom } from './live.js';
 import { handleMessage } from './messages.js';
 import { deviceStatus, holdsToken, newSecret, redeem } from './pairing.js';
+import { QUIZ_TABLES } from './quizStore.js';
 import type {
   AudienceSnapshot,
   Result,
@@ -56,6 +57,7 @@ const MIGRATIONS: Migrations = [
     'CREATE TABLE slide_time (n INTEGER PRIMARY KEY, first_at INTEGER, ms INTEGER, since INTEGER)',
     'ALTER TABLE presence ADD COLUMN last INTEGER',
   ],
+  QUIZ_TABLES,
 ];
 
 /** Set on a socket answer for a code that never existed, so the Worker can count the miss. */
@@ -299,6 +301,8 @@ export class RoomDO extends SqliteObject implements RoomRpc {
       this.#room.outbox.greetRemote(server, now);
       this.#room.watchReactionDecay();
     }
+    // A phone asks with `hello`; the screen and the remote are told as they connect.
+    if (role !== 'audience') this.#room.quiz.greet(server, role, null, now);
     await this.#room.timers.touch(now);
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -328,6 +332,8 @@ export class RoomDO extends SqliteObject implements RoomRpc {
         await this.#end(true);
         // A deadline left in the past would fire the alarm again and again.
         await this.#room.timers.clear('idle');
+      } else if (kind === 'quiz') {
+        await this.#room.quiz.alarm(Date.now());
       } else {
         await this.#deliverSummary();
       }
