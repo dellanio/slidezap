@@ -45,6 +45,37 @@ function painted(telao: Telao): Promise<number> {
   });
 }
 
+/**
+ * Resolves on a frame with something drawn around a point and nothing in the corner. Both are
+ * read from the same frame: while the finger is still down, the shade covers the corner too.
+ */
+async function ringWithoutShade(telao: Telao, x: number, y: number): Promise<void> {
+  const canvas = await canvasOf(telao).elementHandle();
+  await telao.page.waitForFunction(
+    ([node, column, row]) => {
+      const { width, height } = node as HTMLCanvasElement;
+      const context = (node as HTMLCanvasElement).getContext('2d');
+      if (!context) throw new Error('no 2d context');
+      const reach = Math.round(width * 0.07);
+      const { data } = context.getImageData(
+        Math.round(width * column) - reach,
+        Math.round(height * row) - reach,
+        2 * reach,
+        2 * reach,
+      );
+      const corner = context.getImageData(
+        Math.round(width * 0.05),
+        Math.round(height * 0.05),
+        1,
+        1,
+      ).data;
+      return corner[3] === 0 && data.some((value, i) => i % 4 === 3 && value > 0);
+    },
+    [canvas, x, y] as const,
+    { polling: 'raf', timeout: 10_000 },
+  );
+}
+
 const near = (colour: readonly number[]) => (seen: number[]) =>
   seen[3] === 255 && colour.every((channel, i) => Math.abs(channel - (seen[i] ?? 0)) <= 3);
 
@@ -195,10 +226,10 @@ test('the spotlight darkens all but a circle, and a tap leaves a ring', async ({
   await expect.poll(() => painted(telao)).toBe(0);
 
   // A quick touch: a ring that stays a moment after the finger left.
+  const ringAlone = ringWithoutShade(telao, 0.3, 0.4);
   await finger.press(0.3, 0.4);
   await finger.release();
-  await expect.poll(() => painted(telao)).toBeGreaterThan(0);
-  expect((await pixel(telao, 0.05, 0.05))[3]).toBe(0);
+  await ringAlone;
   await expect.poll(() => painted(telao)).toBe(0);
 
   expect([...telao.errors, ...remoto.errors]).toEqual([]);
