@@ -1,7 +1,6 @@
 import type { Messages } from './pt-BR.ts';
 
 const en: Messages = {
-  brand: 'SlideZap',
   language: 'Language',
   mainMenu: 'Main menu',
   footerMenu: 'About this site',

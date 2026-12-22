@@ -10,6 +10,6 @@ site, belong to others and keep their own licenses.
 | Icons from Lucide, © Lucide Icons and Contributors | `apps/web/src/lib/ui`                                      | [ISC](apps/web/static/licenses/lucide.txt)                                         |
 | PDF.js, © Mozilla and individual contributors      | copied to `pdfjs/` when the site is built                  | [Apache License 2.0](https://github.com/mozilla/pdf.js/blob/master/LICENSE)        |
 
-The letter in `favicon.svg` and in the icons made from it is drawn from Sofia Sans Extra Condensed.
+The letters in `favicon.svg` and in the icons made from it are drawn from Sofia Sans Extra Condensed.
 
 The libraries installed by pnpm are listed in `pnpm-lock.yaml`, each with its own license.

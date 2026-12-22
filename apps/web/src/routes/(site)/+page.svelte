@@ -5,8 +5,10 @@
   import { resolve } from '$app/paths';
   import { common } from '#lib/i18n/common/index.ts';
   import { site } from '#lib/i18n/site/index.ts';
-  import { questionsOf, REPOSITORY, speakerLines, stepsOf } from '#lib/site/content.ts';
+  import { questionsOf, speakerLines, stepsOf } from '#lib/site/content.ts';
   import Aparelhos from '#lib/site/home/Aparelhos.svelte';
+  import BotaoSeta from '#lib/site/home/BotaoSeta.svelte';
+  import CodigoSala from '#lib/site/home/CodigoSala.svelte';
   import ControleExemplo from '#lib/site/home/ControleExemplo.svelte';
   import Conversa from '#lib/site/home/Conversa.svelte';
   import { entrada } from '#lib/site/home/entrada.ts';
@@ -16,7 +18,7 @@
   import { structuredData } from '#lib/site/structured.ts';
   import Aviso from '#lib/ui/Aviso.svelte';
   import Botao from '#lib/ui/Botao.svelte';
-  import Campo from '#lib/ui/Campo.svelte';
+  import Logo from '#lib/ui/Logo.svelte';
   import Topo from '#lib/ui/Topo.svelte';
 
   const t = $derived(site());
@@ -82,21 +84,16 @@
     <div class="entrada">
       <p class="chamada">{t.lead}</p>
       <div class="acoes">
-        <Botao href={createHref}>{t.create}</Botao>
-        <form onsubmit={join} novalidate>
-          <Campo
+        <BotaoSeta href={createHref} brilha>{t.create}</BotaoSeta>
+        <!-- Typing again takes back the complaint about a code that was sent too short. -->
+        <form onsubmit={join} oninput={() => (submitted = false)} novalidate>
+          <CodigoSala
             rotulo={t.codeLabel}
             bind:valor={code}
-            class="codigo"
-            placeholder="K7QM"
-            autocomplete="off"
-            autocapitalize="characters"
-            spellcheck="false"
-            maxlength={4}
-            aria-invalid={problem ? 'true' : undefined}
-            aria-describedby={problem ? 'code-problem' : undefined}
+            estado={problem ? 'errado' : parsed.ok ? 'pronto' : null}
+            problema={problem ? 'code-problem' : undefined}
           />
-          <Botao type="submit" variante="secundario">{t.codeSubmit}</Botao>
+          <BotaoSeta variante="entrar" aceso={parsed.ok}>{t.codeSubmit}</BotaoSeta>
         </form>
         <div class="problema" id="code-problem">
           {#if problem}
@@ -127,8 +124,7 @@
       </li>
     {/each}
     <li class="gratis">
-      <p>{t.free}</p>
-      <a href={REPOSITORY} rel="external">{t.openSource}</a>
+      <p class="titulo">{t.free}</p>
     </li>
   </ol>
 
@@ -156,8 +152,8 @@
 
   <section class="fecho" aria-labelledby="fecho" {@attach entrada()}>
     <h2 id="fecho">{t.closing.title}</h2>
-    <Botao href={createHref}>{t.create}</Botao>
-    <p class="marca titulo" aria-hidden="true">{common().brand}</p>
+    <BotaoSeta href={createHref} brilha>{t.create}</BotaoSeta>
+    <p class="marca" aria-hidden="true"><Logo /></p>
   </section>
 </main>
 
@@ -208,8 +204,6 @@
     padding: 26px var(--margem) 30px;
     background: var(--indigo);
     color: var(--papel);
-    --botao-fundo: var(--azul);
-    --botao-texto: var(--tinta);
   }
 
   .chamada {
@@ -220,36 +214,19 @@
 
   .acoes {
     display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: 16px 24px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 24px;
   }
 
+  /* The boxes and the button share a line, or take one each where they do not fit. */
   form {
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-end;
-  }
-
-  form :global(.codigo) {
-    width: 92px;
-  }
-
-  form :global(.codigo input) {
-    box-shadow: none;
-    text-transform: uppercase;
-  }
-
-  form :global(.codigo input:focus-visible) {
-    box-shadow: 0 0 0 3px var(--papel);
-  }
-
-  /* The label is wider than the field: its box follows the words. */
-  form :global(.codigo label) {
-    width: max-content;
-  }
-
-  .problema {
-    flex-basis: 100%;
+    gap: 10px 8px;
+    width: 100%;
+    max-width: 500px;
   }
 
   .problema:empty {
@@ -306,19 +283,16 @@
 
   .passos .gratis {
     display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: flex-start;
+    align-items: center;
     padding-left: 28px;
     background: var(--papel);
     color: var(--tinta);
-    font-weight: 700;
   }
 
-  .gratis a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
+  .gratis p {
+    margin-top: 0;
+    font-size: 36px;
+    line-height: 0.95;
   }
 
   .apresentadores {
@@ -385,8 +359,6 @@
     overflow: hidden;
     background: var(--violeta);
     color: var(--papel);
-    --botao-fundo: var(--azul);
-    --botao-texto: var(--tinta);
   }
 
   .fecho h2 {
@@ -396,13 +368,12 @@
     text-wrap: balance;
   }
 
-  /* The name rises from the foot of the page and stays cut by it, like a poster too big. */
+  /* The name rises from the foot of the page, as wide as the window, and its block rests there. */
   .marca {
     align-self: stretch;
-    margin: 0 calc(-1 * var(--margem)) -0.16em;
-    color: var(--azul);
-    font-size: 31.4vw;
-    line-height: 0.74;
+    margin: 0.04em calc(-1 * var(--margem)) -0.028em;
+    font-size: 29.8vw;
+    line-height: 0.805;
     text-align: center;
     white-space: nowrap;
     transition: translate 420ms linear 200ms;
@@ -421,6 +392,14 @@
   }
 
   @media (max-width: 760px) {
+    .menu {
+      column-gap: 20px;
+    }
+
+    .acoes {
+      align-items: stretch;
+    }
+
     .abertura,
     .passos,
     .apresentadores,

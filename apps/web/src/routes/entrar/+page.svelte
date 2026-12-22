@@ -18,13 +18,13 @@
     startSession,
     type PendingLink,
   } from '#lib/auth/session.svelte.ts';
-  import { common } from '#lib/i18n/common/index.ts';
   import { locale } from '#lib/i18n/locale.svelte.ts';
   import { panel } from '#lib/i18n/panel/index.ts';
   import ConfirmEmail from '#lib/panel/ConfirmEmail.svelte';
   import Aviso from '#lib/ui/Aviso.svelte';
   import Botao from '#lib/ui/Botao.svelte';
   import Campo from '#lib/ui/Campo.svelte';
+  import Logo from '#lib/ui/Logo.svelte';
   import MarcaGoogle from '#lib/ui/MarcaGoogle.svelte';
   import Slide from '#lib/ui/Slide.svelte';
 
@@ -162,7 +162,7 @@
 <main class="entrar">
   <div class="chamada">
     <!-- A full load: the site has its own content policy. -->
-    <a class="marca titulo" href={resolve('/(site)')}>{common().brand}</a>
+    <a class="marca" href={resolve('/(site)')}><Logo /></a>
     <h1 bind:this={heading} tabindex="-1">{title}</h1>
     <div class="exemplo" aria-hidden="true">
       <Slide numero={1} titulo={t.exampleSlide} />
@@ -287,6 +287,9 @@
   }
 
   .marca {
+    --logo-letra: var(--tinta);
+    --logo-bloco: var(--tinta);
+    --logo-zap: var(--azul);
     align-self: flex-start;
     display: inline-flex;
     align-items: center;

@@ -109,6 +109,18 @@
           </div>
         </div>
       </Notebook>
+      <p class="dono apresentador titulo">
+        {t.demo.speaker}
+        <svg viewBox="0 0 64 48">
+          <path pathLength="1" d="M4 13C28 6 48 14 49 42" /><path d="M39 33 49 44 58 32" />
+        </svg>
+      </p>
+      <p class="dono plateia titulo">
+        <svg viewBox="0 0 64 48">
+          <path pathLength="1" d="M60 36C36 44 16 34 7 14" /><path d="M4 27 6 12 19 19" />
+        </svg>
+        {t.demo.audience}
+      </p>
     </div>
     <div class="telefone" aria-hidden="true">
       <Telefone>
@@ -187,6 +199,7 @@
   }
 
   .cena {
+    container-type: inline-size;
     display: grid;
     flex: 1;
     grid-template-columns: 27% 1fr;
@@ -196,8 +209,60 @@
 
   /* The phone stands in front of the left edge of the laptop. */
   .notebook {
+    position: relative;
     grid-area: 1 / 2;
     margin-left: -11%;
+  }
+
+  /* Whose each device is. The phone is taller than the laptop: the room is above it and below it. */
+  .dono {
+    position: absolute;
+    display: flex;
+    gap: 0.25em;
+    font-size: clamp(20px, 5.2cqw, 48px);
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .apresentador {
+    right: 14%;
+    bottom: calc(100% + 4px);
+  }
+
+  .plateia {
+    top: calc(100% + 2px);
+    left: 11.5%;
+    align-items: flex-end;
+  }
+
+  .dono svg {
+    width: 1.5em;
+    overflow: visible;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 5;
+  }
+
+  /* The line draws itself towards the device; the word is there from the start. */
+  .dono path:first-child {
+    stroke-dasharray: 1;
+    animation: tracar 420ms linear 600ms backwards;
+  }
+
+  .dono path:last-child {
+    animation: surgir 80ms linear 1s backwards;
+  }
+
+  @keyframes tracar {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+
+  @keyframes surgir {
+    from {
+      opacity: 0;
+    }
   }
 
   .telefone {

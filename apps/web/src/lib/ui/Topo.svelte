@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { common } from '#lib/i18n/common/index.ts';
+  import Logo from './Logo.svelte';
 
   interface Props {
     /** Where the name leads; `null` shows it as plain text. */
@@ -9,12 +9,11 @@
   }
 
   let { href = '/', children }: Props = $props();
-  const t = $derived(common());
 </script>
 
 <header class="topo">
-  <svelte:element this={href === null ? 'span' : 'a'} class="marca titulo" {href}>
-    {t.brand}
+  <svelte:element this={href === null ? 'span' : 'a'} class="marca" {href}>
+    <Logo />
   </svelte:element>
   {@render children?.()}
 </header>
@@ -37,7 +36,6 @@
     display: inline-flex;
     align-items: center;
     min-height: var(--toque);
-    color: var(--azul);
     font-size: 38px;
     line-height: 1;
     text-decoration: none;
