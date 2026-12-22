@@ -462,6 +462,8 @@ describe('hibernation and reconnection', () => {
     await remote(table, 'quizNext');
     clock.at(5_000);
     await answer(table, 0, 'r1', 1);
+    // The count of answers goes to the remote with the next batch: let it pass.
+    await nextBatch();
 
     const messagesAfter = async (socket: TestSocket, message: object) => {
       const from = socket.messages.length;

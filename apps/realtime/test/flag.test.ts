@@ -12,7 +12,14 @@ import {
   write,
 } from './account-helpers.js';
 import { errorCode } from './helpers.js';
-import { freshIp, makeDeck, openTestRoom, postJson, type TestRoom } from './room-helpers.js';
+import {
+  freshIp,
+  makeDeck,
+  openTestRoom,
+  postJson,
+  steadyMinute,
+  type TestRoom,
+} from './room-helpers.js';
 
 /*
  * An owner of its own for each test: other files leave saves of `uid-1` half done, which the
@@ -105,6 +112,7 @@ describe('POST /api/j/:code/flag', () => {
     const room = await openOwnedRoom();
     const ip = freshIp();
     const statuses = [];
+    await steadyMinute();
     for (let i = 0; i < 6; i += 1) {
       statuses.push((await flag(room.code, { reason: 'other' }, ip)).status);
     }

@@ -180,5 +180,10 @@ export async function connectDevice(room: TestRoom, kind: PairKind): Promise<Tes
 }
 
 export const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+/** The limiters count by the minute of the clock: waits for the next one if this is about to end. */
+export async function steadyMinute(): Promise<void> {
+  const left = 60_000 - (Date.now() % 60_000);
+  if (left < 10_000) await sleep(left + 50);
+}
 /** Longer than one turn of the 250 ms batch. */
 export const nextBatch = () => sleep(400);
