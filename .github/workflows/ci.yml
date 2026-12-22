@@ -59,6 +59,7 @@ jobs:
       fail-fast: false
       matrix:
         server: [wrangler, workerd]
+        shard: [1, 2]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -90,10 +91,11 @@ jobs:
       - run: pnpm test:e2e
         env:
           E2E_SERVER: ${{ matrix.server }}
+          E2E_SHARD: ${{ matrix.shard }}/2
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: playwright-report-${{ matrix.server }}
+          name: playwright-report-${{ matrix.server }}-${{ matrix.shard }}
           path: |
             playwright-report/
             test-results/
@@ -121,11 +123,11 @@ jobs:
           printf 'FIREBASE_PROJECT_ID=slides-example\nAPP_ORIGIN=https://slides.example\nFIREBASE_SERVICE_ACCOUNT={}\n' > slidezap.env
           docker run -d --name slidezap --read-only --cap-drop ALL \
             --security-opt no-new-privileges -p 127.0.0.1:8787:8787 \
-            -v "$PWD/slidezap.env:/run/slidezap.env:ro" slidezap:ci
-          timeout 60 sh -c 'until curl -fsS http://127.0.0.1:8787/robots.txt; do sleep 1; done'
+            -v slidezap-data:/data -v "$PWD/slidezap.env:/run/slidezap.env:ro" slidezap:ci
+          timeout 30 sh -c 'until curl -fsS http://127.0.0.1:8787/robots.txt; do sleep 1; done' ||
+            { docker logs slidezap; exit 1; }
           curl -fsS http://127.0.0.1:8787/ | grep -q 'https://slides.example/'
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8787/api/nothing)" = 404
-          docker logs slidezap
 
   checks:
     if: always()

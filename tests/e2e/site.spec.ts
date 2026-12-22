@@ -133,7 +133,7 @@ test('the home page takes a code to its room and says what is wrong with others'
 test('search engines and assistants find the public pages, and only them', async ({ request }) => {
   const home = await (await request.get('/')).text();
   expect(home.match(/<h1/g)).toHaveLength(1);
-  expect(home).toContain('<h3>O que é o SlideZap?</h3>');
+  expect(home).toMatch(/<h3[^>]*>O que é o SlideZap\?<\/h3>/);
   const data = /<script type="application\/ld\+json">(.*?)<\/script>/.exec(home)?.[1] ?? '';
   expect(JSON.parse(data)).toMatchObject({ '@context': 'https://schema.org' });
 
