@@ -19,5 +19,7 @@ export const variables = defineEnvVars({
   APP_ORIGIN: build('APP_ORIGIN'),
   SERVER_PLACE: build('SERVER_PLACE'),
   SERVER_PLACE_EN: build('SERVER_PLACE_EN'),
+  IMAGES_PLACE: build('IMAGES_PLACE'),
+  IMAGES_PLACE_EN: build('IMAGES_PLACE_EN'),
   CONTACT_EMAIL: build('CONTACT_EMAIL'),
 });

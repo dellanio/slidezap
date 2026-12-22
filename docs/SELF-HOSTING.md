@@ -7,13 +7,13 @@ in Firebase. For Cloudflare itself, see [DEPLOY.md](DEPLOY.md).
 The browser tests run against both, on every change. What is different here:
 
 - **One container, one machine.** Rooms and slide images live in SQLite files on a volume. There is
-  no second copy of them unless you make it.
+  no second copy of them unless you make it. The images can go to a bucket instead: see step 8.
 - **workerd calls some features experimental**: static files, the daily job and the rate limits. The
   image turns them on, and its version is pinned. Read its release notes before raising it.
 - **Rate limits are counted in memory** and start again when the container does.
 - **The usage caps stay.** At 80% of 100,000 requests a day, of 100,000 rows written or of 5 GB of
-  images, no new room or upload is taken. They were made for Cloudflare's free plan and here they
-  protect the disk and the free plan of Firestore.
+  images (10 GB in a bucket), no new room or upload is taken. They were made for Cloudflare's free
+  plan and here they protect the disk and the free plan of Firestore.
 
 ## 1. Firebase
 
@@ -112,3 +112,33 @@ docker compose up -d
 
 Losing the volume loses the rooms on air and the slide images, not the accounts, links, notes or
 reports: those are in Firestore. Sending the PDF again restores the images.
+
+## 8. Slide images in a bucket (optional)
+
+For a server with little disk. The images go to a private bucket behind the S3 API, such as
+Cloudflare R2; the volume keeps the live rooms and the list of images. The bucket needs no public
+address and no domain: only the server talks to it, and it delivers the images to the audience as
+before, from memory while a slide is on screen.
+
+1. Create the bucket, with public access off, and a key that can read and write the objects of that
+   bucket only.
+2. Add to `/etc/slidezap/slidezap.env`. With only some of the first three, the server refuses every
+   request, so that images never end up on the disk by mistake:
+
+   ```sh
+   IMAGE_BUCKET_URL=https://<account-id>.r2.cloudflarestorage.com/<bucket>
+   IMAGE_BUCKET_KEY_ID=<access key id>
+   IMAGE_BUCKET_SECRET=<secret access key>
+   # Anywhere but Cloudflare R2, the region of the bucket
+   IMAGE_BUCKET_REGION=
+   ```
+
+3. Build the image with `IMAGES_PLACE` and `IMAGES_PLACE_EN`, the provider and the country, so that
+   the privacy policy says where the images are.
+
+Uploads stop at 8 GB, which is 80% of the free space of R2. **R2 asks for a payment card and charges
+what goes past its free plan**, requests included, instead of stopping: set a billing alert.
+
+Images sent before the bucket was set stay on the volume and are still served. The other way round
+does not work: a server that loses the three values no longer finds the images in the bucket. Losing
+the volume loses the list of images, and sending the PDFs again restores it.

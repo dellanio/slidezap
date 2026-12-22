@@ -11,18 +11,26 @@ export interface Document {
   sections: Section[];
 }
 
+export interface Places {
+  /** The server of the site, or nothing when it runs at Cloudflare. */
+  server: string;
+  /** The bucket of the slide images, or nothing when they are with the live rooms. */
+  images: string;
+}
+
 export interface Messages {
   contactTitle: string;
   /** Comes before the address. */
   contact: string;
   contactMissing: string;
   report: string;
-  /** Takes where the server is, or nothing when the site runs at Cloudflare. */
-  privacy: (server: string) => Document;
+  privacy: (places: Places) => Document;
   terms: Document;
 }
 
 const host = (server: string) => (server ? `No servidor do site, em ${server}` : 'Na Cloudflare');
+const bucket = (images: string) =>
+  images ? ` As imagens dos slides ficam em ${images}, e o site as entrega a quem assiste.` : '';
 
 const ptBR: Messages = {
   contactTitle: 'Quem mantém este site',
@@ -31,7 +39,7 @@ const ptBR: Messages = {
   contactMissing:
     'Quem publicou esta instalação do SlideZap responde por ela. O e-mail de contato ainda não foi informado.',
   report: 'Denunciar uma sala',
-  privacy: (server) => ({
+  privacy: ({ server, images }) => ({
     title: 'Política de privacidade',
     description: 'O que o SlideZap guarda, onde, por quanto tempo e como apagar.',
     intro:
@@ -54,7 +62,7 @@ const ptBR: Messages = {
           'No Firebase Authentication, do Google: e-mail, nome, senha (guardada e protegida pelo Google; o servidor do SlideZap nunca a recebe) e, com login do Google, o perfil básico da conta Google.',
           'No Cloud Firestore, do Google, em São Paulo: situação da conta, datas e contagens de uso; apresentações (títulos, títulos dos slides, ajustes, links, notas, perguntas e respostas do quiz); palestras (código, título, datas, resumo e relatório, com contagens e os rótulos dos links e, depois de um quiz, as perguntas e os apelidos do pódio); denúncias sobre as suas palestras.',
           'Também no Firestore: convites, como um resumo criptográfico (SHA-256) do e-mail e a conta que o usou. O endereço em si não é guardado.',
-          `${host(server)}: as imagens dos slides. O PDF nunca sai do seu computador.`,
+          `${images ? `Em um armazenamento privado (${images})` : host(server)}: as imagens dos slides. O PDF nunca sai do seu computador.`,
           `${host(server)}, enquanto a sala existe: uma cópia da apresentação (slides, links, notas, quiz e seu nome de exibição), o identificador da conta, os dados da plateia descritos acima e resumos criptográficos dos códigos de pareamento.`,
           `${host(server)}: contagem diária de requisições e o tamanho de cada apresentação.`,
         ],
@@ -66,8 +74,8 @@ const ptBR: Messages = {
         title: 'Fornecedores e outros países',
         text: [
           server
-            ? `O serviço usa Google Firebase (login e banco de dados) e um servidor em ${server} (entrega do site, sala ao vivo e imagens). O banco de dados fica em São Paulo, mas o login do Firebase funciona no mundo todo, então dados são processados também fora do Brasil. Os fornecedores mantêm registros próprios, segundo as políticas deles.`
-            : 'O serviço usa Google Firebase (login e banco de dados) e Cloudflare (entrega do site, sala ao vivo e imagens). O banco de dados fica em São Paulo, mas o login do Firebase e a rede da Cloudflare funcionam no mundo todo, então dados podem ser processados fora do Brasil. Os dois também mantêm registros próprios, segundo as políticas deles.',
+            ? `O serviço usa Google Firebase (login e banco de dados) e um servidor em ${server} (${images ? 'entrega do site e sala ao vivo' : 'entrega do site, sala ao vivo e imagens'}).${bucket(images)} O banco de dados fica em São Paulo, mas o login do Firebase funciona no mundo todo, então dados são processados também fora do Brasil. Os fornecedores mantêm registros próprios, segundo as políticas deles.`
+            : `O serviço usa Google Firebase (login e banco de dados) e Cloudflare (${images ? 'entrega do site e sala ao vivo' : 'entrega do site, sala ao vivo e imagens'}).${bucket(images)} O banco de dados fica em São Paulo, mas o login do Firebase e a rede da Cloudflare funcionam no mundo todo, então dados podem ser processados fora do Brasil. Os fornecedores também mantêm registros próprios, segundo as políticas deles.`,
           'Os e-mails de confirmação e de recuperação de senha são enviados pelo Firebase.',
         ],
       },

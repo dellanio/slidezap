@@ -18,6 +18,9 @@ export const DEFAULTS = {
    */
   SERVER_PLACE: '',
   SERVER_PLACE_EN: '',
+  /** The same for the slide images, when the Worker keeps them in a bucket (`IMAGE_BUCKET_URL`). */
+  IMAGES_PLACE: '',
+  IMAGES_PLACE_EN: '',
   /** No default: while empty, the pages say that the contact is still to be defined. */
   CONTACT_EMAIL: '',
 } as const;

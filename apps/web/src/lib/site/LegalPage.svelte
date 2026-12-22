@@ -14,11 +14,17 @@
     origin: string;
     /** Where the server is, by language; empty when the site runs at Cloudflare. */
     server: Record<Locale, string>;
+    /** Where the bucket of the slide images is, by language; empty when there is none. */
+    images: Record<Locale, string>;
   }
 
-  let { document: which, contact, origin, server }: Props = $props();
+  let { document: which, contact, origin, server, images }: Props = $props();
   const t = $derived(legal());
-  const page = $derived(which === 'privacy' ? t.privacy(server[locale.current]) : t.terms);
+  const page = $derived(
+    which === 'privacy'
+      ? t.privacy({ server: server[locale.current], images: images[locale.current] })
+      : t.terms,
+  );
   const path = $derived(which === 'privacy' ? '/privacidade' : '/termos');
 </script>
 

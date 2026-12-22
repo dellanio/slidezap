@@ -11,21 +11,34 @@ const shape = (value: unknown): unknown =>
     : typeof value;
 
 /** What the site was built with. */
-const built = { origin: 'https://slides.example', server: { 'pt-BR': '', en: '' } };
+const nowhere = { 'pt-BR': '', en: '' };
+const built = { origin: 'https://slides.example', server: nowhere, images: nowhere };
 
 describe('legal texts', () => {
   it('says the same things, section by section, in both languages', () => {
     expect(shape(en)).toEqual(shape(ptBR));
     for (const server of ['', 'Example']) {
-      expect(shape(en.privacy(server))).toEqual(shape(ptBR.privacy(server)));
+      for (const images of ['', 'Example Bucket']) {
+        const places = { server, images };
+        expect(shape(en.privacy(places))).toEqual(shape(ptBR.privacy(places)));
+      }
     }
   });
 
   it.each([ptBR, en])('names either the server of the site or Cloudflare, never both', (t) => {
-    const own = JSON.stringify(t.privacy('Example Cloud'));
+    const own = JSON.stringify(t.privacy({ server: 'Example Cloud', images: '' }));
     expect(own.match(/Example Cloud/g)).toHaveLength(4);
     expect(own).not.toContain('Cloudflare');
-    expect(JSON.stringify(t.privacy(''))).toContain('Cloudflare');
+    expect(JSON.stringify(t.privacy({ server: '', images: '' }))).toContain('Cloudflare');
+  });
+
+  it.each([ptBR, en])('names the bucket for the images, and the server only for the rest', (t) => {
+    const text = (images: string) => JSON.stringify(t.privacy({ server: 'Example Cloud', images }));
+    const own = text('Example Bucket');
+    expect(own.match(/Example Bucket/g)).toHaveLength(2);
+    expect(own.match(/Example Cloud/g)).toHaveLength(3);
+    expect(own).not.toMatch(/sala ao vivo e imagens|live room and images/);
+    expect(text('')).toMatch(/sala ao vivo e imagens|live room and images/);
   });
 
   it.each([

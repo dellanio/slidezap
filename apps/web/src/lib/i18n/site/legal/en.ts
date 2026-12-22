@@ -2,6 +2,10 @@ import type { Messages } from './pt-BR.ts';
 
 const host = (server: string) =>
   server ? `On the server of the site, at ${server}` : 'At Cloudflare';
+const bucket = (images: string) =>
+  images
+    ? ` The slide images are kept at ${images}, and the site delivers them to the audience.`
+    : '';
 
 const en: Messages = {
   contactTitle: 'Who runs this site',
@@ -10,7 +14,7 @@ const en: Messages = {
   contactMissing:
     'Whoever published this installation of SlideZap is responsible for it. A contact e-mail has not been given yet.',
   report: 'Report a room',
-  privacy: (server) => ({
+  privacy: ({ server, images }) => ({
     title: 'Privacy policy',
     description: 'What SlideZap stores, where, for how long and how to delete it.',
     intro:
@@ -33,7 +37,7 @@ const en: Messages = {
           'In Firebase Authentication, by Google: e-mail, name, password (kept and protected by Google; the SlideZap server never receives it) and, with Google sign-in, the basic Google profile.',
           'In Cloud Firestore, by Google, in São Paulo: account status, dates and usage counts; presentations (titles, slide titles, settings, links, notes, quiz questions and answers); talks (code, title, dates, summary and report, with counts and link labels and, after a quiz, its questions and the nicknames on the podium); reports about your talks.',
           'Also in Firestore: invitations, as a cryptographic digest (SHA-256) of the e-mail and the account that used it. The address itself is not stored.',
-          `${host(server)}: the slide images. The PDF never leaves your computer.`,
+          `${images ? `In a private bucket (${images})` : host(server)}: the slide images. The PDF never leaves your computer.`,
           `${host(server)}, while the room exists: a copy of the presentation (slides, links, notes, quiz and your display name), your account identifier, the audience data above and digests of the pairing codes.`,
           `${host(server)}: daily request counts and the size of each presentation.`,
         ],
@@ -45,8 +49,8 @@ const en: Messages = {
         title: 'Providers and other countries',
         text: [
           server
-            ? `The service uses Google Firebase (sign-in and database) and a server at ${server} (site delivery, live room and images). The database is in São Paulo, but Firebase sign-in operates worldwide, so data is also processed outside Brazil. The providers keep their own records, under their own policies.`
-            : 'The service uses Google Firebase (sign-in and database) and Cloudflare (site delivery, live room and images). The database is in São Paulo, but Firebase sign-in and Cloudflare’s network operate worldwide, so data may be processed outside Brazil. Both also keep their own records, under their own policies.',
+            ? `The service uses Google Firebase (sign-in and database) and a server at ${server} (${images ? 'site delivery and live room' : 'site delivery, live room and images'}).${bucket(images)} The database is in São Paulo, but Firebase sign-in operates worldwide, so data is also processed outside Brazil. The providers keep their own records, under their own policies.`
+            : `The service uses Google Firebase (sign-in and database) and Cloudflare (${images ? 'site delivery and live room' : 'site delivery, live room and images'}).${bucket(images)} The database is in São Paulo, but Firebase sign-in and Cloudflare’s network operate worldwide, so data may be processed outside Brazil. The providers also keep their own records, under their own policies.`,
           'Confirmation and password reset e-mails are sent by Firebase.',
         ],
       },

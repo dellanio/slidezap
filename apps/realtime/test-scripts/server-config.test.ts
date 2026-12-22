@@ -28,6 +28,13 @@ describe('configuration for a server outside Cloudflare', () => {
     }
   });
 
+  it('names the optional values, or workerd would not take them from the environment', () => {
+    const { vars } = serverConfig(source);
+    for (const name of ['URL', 'KEY_ID', 'SECRET', 'REGION']) {
+      expect(vars).toHaveProperty(`IMAGE_BUCKET_${name}`, '');
+    }
+  });
+
   it('turns the image cache off and takes other values over the ones of the source', () => {
     const { vars } = serverConfig(source, { vars: { APP_ORIGIN: 'http://localhost:1' } });
     expect(vars).toMatchObject({ APP_ORIGIN: 'http://localhost:1', IMAGE_CACHE: 'off' });

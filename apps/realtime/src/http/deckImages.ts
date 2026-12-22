@@ -91,12 +91,8 @@ export const finishDeck: Handler = async (context) => {
     throw new HttpError('invalid_input', 'slides do not match the slide count');
   }
 
-  const stored = new Map(
-    (await deckImagesStub(context.env, deckId).list()).map((image) => [
-      `${image.n}:${image.size}`,
-      image,
-    ]),
-  );
+  const images = deckImagesStub(context.env, deckId);
+  const stored = new Map((await images.list()).map((image) => [`${image.n}:${image.size}`, image]));
   let bytes = 0;
   const complete: SlideImage[] = [...slides]
     .sort((a, b) => a.n - b.n)
@@ -113,5 +109,7 @@ export const finishDeck: Handler = async (context) => {
   await quotaStub(context.env)
     .setDeck(deckId, bytes)
     .catch(() => {});
+  // What stays behind if this fails goes with the next upload, or with the deck.
+  context.ctx.waitUntil(images.tidy().catch(() => {}));
   return json<DeckResponse>({ deck: finished });
 };

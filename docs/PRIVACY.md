@@ -6,7 +6,10 @@ site is built (`CONTACT_EMAIL`); this repository holds none.
 
 Where this text says Cloudflare, an installation on a [server of its own](SELF-HOSTING.md) keeps the
 same data on that server, for the same time. The policy on the site then names the server
-(`SERVER_PLACE`), and there is no copy of the images in Cloudflare's network.
+(`SERVER_PLACE`), and there is no copy of the images in Cloudflare's network. Such an installation
+may keep the slide images in a private bucket of a storage provider instead, which the policy then
+names (`IMAGES_PLACE`). They are erased from it at the same moments as below, and the server holds
+the ones on screen in memory only.
 
 ## Audience
 

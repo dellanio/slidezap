@@ -10,6 +10,14 @@ const COPIED = [
   'ratelimits',
 ];
 
+/** Optional. workerd only takes from the environment what the configuration names. */
+const FROM_ENVIRONMENT = {
+  IMAGE_BUCKET_URL: '',
+  IMAGE_BUCKET_KEY_ID: '',
+  IMAGE_BUCKET_SECRET: '',
+  IMAGE_BUCKET_REGION: '',
+};
+
 /** Comments and trailing commas out; both are skipped inside strings. */
 export function parseJsonc(text) {
   const strip = (pattern, from) => from.replace(pattern, (_, string) => string ?? '');
@@ -29,7 +37,7 @@ export function serverConfig(source, { vars = {}, secrets = [] } = {}) {
     main: 'index.js',
     no_bundle: true,
     assets: { ...config.assets, directory: 'site' },
-    vars: { ...config.vars, IMAGE_CACHE: 'off', ...vars },
+    vars: { ...config.vars, ...FROM_ENVIRONMENT, IMAGE_CACHE: 'off', ...vars },
     ...(secrets.length > 0 ? { secrets: { required: secrets } } : {}),
   };
 }
