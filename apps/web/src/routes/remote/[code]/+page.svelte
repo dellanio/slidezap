@@ -4,6 +4,7 @@
   import { parseCode, type ErrorCode } from '@slidezap/protocol';
   import { errors } from '#lib/i18n/errors/index.ts';
   import { remote } from '#lib/i18n/remote/index.ts';
+  import { lazyQuiz, type QuizFeed } from '#lib/quiz/feed.svelte.ts';
   import Controle from '#lib/remote/Controle.svelte';
   import { takeSecret } from '#lib/remote/secret.ts';
   import { createWakeLock, type WakeProblem } from '#lib/remote/wakeLock.ts';
@@ -19,6 +20,7 @@
   const code = parsed.ok ? parsed.code : '';
 
   let client = $state.raw<RoomClient<'remote'> | null>(null);
+  let quiz = $state.raw<QuizFeed<typeof import('#lib/quiz/remote.ts')> | null>(null);
   let pairError = $state<ErrorCode | 'network' | null>(null);
   let wakeWarning = $state<WakeProblem | null>(null);
   let wake: ReturnType<typeof createWakeLock> | undefined;
@@ -28,6 +30,14 @@
 
   const phase = $derived(client?.phase ?? 'connecting');
   const room = $derived(client?.state ?? null);
+  // Only a room with a quiz ever says how many questions it has.
+  const game = $derived(quiz?.ready?.store.view.rounds ? quiz.ready : null);
+  const playing = $derived(Boolean(game && game.store.view.phase !== 'off'));
+  /*
+   * The quiz takes the screen of the phone when it starts, here or on a reload in the middle of
+   * one, and leaves when it ends; in between the presenter can step back to the slides.
+   */
+  let onQuiz = $derived(playing);
   // Measured again with every state, which is when the client learns the server clock.
   const clockOffset = $derived(room && client ? client.now() - Date.now() : 0);
 
@@ -67,6 +77,7 @@
     if (gone) return;
     const next = createRoomClient('remote', code);
     client = next;
+    quiz = lazyQuiz(next, () => import('#lib/quiz/remote.ts'));
     next.start();
   }
 
@@ -89,6 +100,7 @@
     return () => {
       gone = true;
       wake?.release();
+      quiz?.stop();
       client?.stop();
     };
   });
@@ -103,6 +115,12 @@
 {#snippet retry()}
   {#if retriable}
     <Botao onclick={() => void join()}>{t.retry}</Botao>
+  {/if}
+{/snippet}
+
+{#snippet quizBar()}
+  {#if game}
+    <game.ui.Bar view={game.store.view} onopen={() => (onQuiz = true)} />
   {/if}
 {/snippet}
 
@@ -121,15 +139,27 @@
 {:else if client && room}
   <main>
     <h1 class="visualmente-oculto">{t.title}</h1>
-    <Controle
-      state={room}
-      metrics={client.metrics}
-      live={phase === 'live'}
-      {clockOffset}
-      send={(message) => client?.send(message) ?? false}
-      {wakeWarning}
-      ondismisswake={() => (wakeWarning = null)}
-    />
+    {#if onQuiz && game}
+      <game.ui.View
+        view={game.store.view}
+        pollOpen={room.poll?.open === true}
+        live={phase === 'live'}
+        screenOffline={client.metrics?.screenOnline === false}
+        send={(message) => client?.send(message) ?? false}
+        onclose={() => (onQuiz = false)}
+      />
+    {:else}
+      <Controle
+        state={room}
+        metrics={client.metrics}
+        live={phase === 'live'}
+        {clockOffset}
+        send={(message) => client?.send(message) ?? false}
+        {wakeWarning}
+        ondismisswake={() => (wakeWarning = null)}
+        quiz={game ? quizBar : undefined}
+      />
+    {/if}
   </main>
 {:else}
   <Mensagem escura titulo={phase === 'reconnecting' ? t.reconnecting : t.connecting} />

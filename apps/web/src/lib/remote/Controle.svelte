@@ -3,7 +3,7 @@
   that shrinks; the controls and the forward button never leave the screen.
 -->
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { untrack, type Snippet } from 'svelte';
   import type {
     PresenterState,
     RemoteMessage,
@@ -37,6 +37,8 @@
     /** Why the screen may go dark, while the presenter has not dismissed it. */
     wakeWarning: WakeProblem | null;
     ondismisswake: () => void;
+    /** The way into the quiz, in a room that has one. */
+    quiz?: Snippet | undefined;
   }
 
   let {
@@ -47,6 +49,7 @@
     send,
     wakeWarning,
     ondismisswake,
+    quiz,
   }: Props = $props();
 
   /** How long the server has to agree before the preview goes back. */
@@ -222,7 +225,7 @@
     </section>
   </div>
 
-  <div class="agir">
+  <div class={['agir', { 'com-quiz': quiz }]}>
     {#if metrics && !metrics.screenOnline}
       <p class="sem-telao" role="alert"><Icone nome="alerta" />{t.screenOffline}</p>
     {/if}
@@ -244,6 +247,8 @@
         </p>
       {/if}
     </section>
+
+    {@render quiz?.()}
 
     <div class="extras" role="group" aria-label={t.controls}>
       {#each controls as control (control.id)}
@@ -747,6 +752,11 @@
 
     .pares {
       height: clamp(112px, 36dvh, 190px);
+    }
+
+    /* The way into the quiz takes a line: on the shortest phones the notes give it up. */
+    .com-quiz .notas {
+      min-height: 32px;
     }
 
     /* The controls need more width than the preview on the smallest phones. */

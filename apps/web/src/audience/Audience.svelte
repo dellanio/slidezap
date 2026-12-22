@@ -1,8 +1,9 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import type { PublicLink, PublicSlide, ReactionKind, VoteChoice } from '@slidezap/protocol';
   import { audience } from '#lib/i18n/audience/index.ts';
   import { common } from '#lib/i18n/common/index.ts';
+  import type { QuizFeed } from '#lib/quiz/feed.svelte.ts';
   import type { RoomClient } from '#lib/rt/types.ts';
   import Aviso from '#lib/ui/Aviso.svelte';
   import Rodape from '#lib/ui/Rodape.svelte';
@@ -18,8 +19,14 @@
 
   const REFUSAL_MS = 5000;
 
-  /** Null when the address holds no valid room code. */
-  let { client }: { client: RoomClient<'audience'> | null } = $props();
+  interface Props {
+    /** Null when the address holds no valid room code. */
+    client: RoomClient<'audience'> | null;
+    /** The quiz, which only comes to life in a room that runs one. */
+    quiz?: QuizFeed<typeof import('#lib/quiz/phone.ts')> | null;
+  }
+
+  let { client, quiz = null }: Props = $props();
 
   const t = $derived(audience());
   const c = $derived(common());
@@ -43,6 +50,27 @@
   const myChoice = $derived(
     room?.poll && client?.myVote?.pollId === room.poll.id ? client.myVote.choice : null,
   );
+
+  // ---------------------------------------------------------------- quiz
+
+  const game = $derived(quiz?.ready ?? null);
+  // Over plain HTTP nobody plays, and the slides show as always.
+  const playing = $derived(
+    game !== null &&
+      game.store.view.phase !== 'off' &&
+      (screen === 'live' || screen === 'poll') &&
+      (phase === 'live' || phase === 'reconnecting'),
+  );
+  /** The person closed the quiz to follow the slides. */
+  let aside = $state(false);
+  const asked = $derived(game?.store.view.phase === 'question' ? game.store.view.round : null);
+  $effect(() => {
+    // A new question brings back whoever is playing; the others stay with the slides.
+    if (asked !== null && untrack(() => game?.store.view.me)) aside = false;
+  });
+  $effect(() => {
+    if (game?.store.view.phase === 'off') aside = false;
+  });
 
   const slideAnnouncement = $derived(slide ? t.slideTitle(slide.n, slide.title) : '');
   const pollOpen = $derived(room?.poll?.open === true);
@@ -106,6 +134,11 @@
     if (news === 'slide') void zoom(liveSlide);
     else zoomed = null;
   }
+
+  // Nor does it stay over a quiz.
+  $effect(() => {
+    if (playing && !aside) zoomed = null;
+  });
 
   // The picture goes away with the talk, and when the presenter stops sharing it.
   $effect(() => {
@@ -178,7 +211,17 @@
     {/if}
   {/if}
 
-  <main class={screen}>
+  {#if playing && game}
+    <game.ui.View
+      view={game.store.view}
+      live={phase === 'live'}
+      minimised={aside}
+      onminimise={(next) => (aside = next)}
+      send={(message) => client?.send(message) ?? false}
+    />
+  {/if}
+
+  <main class={[screen, { coberto: playing && !aside }]}>
     {#if screen === 'live' && room && slide}
       <LiveView
         {room}
@@ -305,6 +348,11 @@
   main.links {
     min-height: 100vh;
     min-height: 100dvh;
+  }
+
+  /* The quiz has its own `main`; the slides wait, out of sight and out of reach. */
+  main.coberto {
+    display: none;
   }
 
   /* The lists bring their own inner margin, which this screen already has. */

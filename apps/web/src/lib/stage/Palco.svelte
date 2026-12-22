@@ -7,14 +7,14 @@
   import type { Snippet } from 'svelte';
   import { common } from '#lib/i18n/common/index.ts';
   import { screen } from '#lib/i18n/screen/index.ts';
-  import Placar from '#lib/ui/Placar.svelte';
+  import type Placar from '#lib/ui/Placar.svelte';
   import Qr from '#lib/ui/Qr.svelte';
   import Encaixe from './Encaixe.svelte';
-  import Flutuantes from './Flutuantes.svelte';
+  import type Flutuantes from './Flutuantes.svelte';
   import { fit } from './fit.ts';
   import { displayUrl } from './format.ts';
   import type { Flying } from './flying.ts';
-  import type { StagePointer } from './pointerLayer.ts';
+  import type { WallPointer } from './pointerLazy.ts';
   import Ponteiro from './Ponteiro.svelte';
 
   interface Props {
@@ -22,6 +22,10 @@
     slide: SlideImage;
     reconnecting: boolean;
     reactions: readonly Flying[];
+    /** Draws the reactions that fly; null until the first one came in. */
+    lane: typeof Flutuantes | null;
+    /** The score of the poll; null until a first poll opened. */
+    score: typeof Placar | null;
     extra: number;
     /** With reduced motion nothing flies and this counts what came in. */
     onlyCounter: boolean;
@@ -29,9 +33,11 @@
     /** Goes up on each reconnection, to ask again for a slide that failed to load without one. */
     attempt: number;
     /** The laser and the spotlight, over the slide only. */
-    pointer: StagePointer;
+    pointer: WallPointer;
     /** What the side column says about the slides stored on this computer. */
     stored?: Snippet<[onPaper: boolean]>;
+    /** While a quiz runs it takes the place of the slide. */
+    quiz?: Snippet | undefined;
   }
 
   let {
@@ -39,19 +45,22 @@
     slide,
     reconnecting,
     reactions,
+    lane: Lane,
+    score: Score,
     extra,
     onlyCounter,
     onlanded,
     attempt,
     pointer,
     stored,
+    quiz,
   }: Props = $props();
 
   const t = $derived(screen());
   const openPoll = $derived(room.poll?.open ? room.poll : null);
   const isLast = $derived(slide.n === room.totalSlides && slide.n > 1);
   // The large QR gives way to the poll, which needs the band and the column.
-  const invite = $derived((slide.n === 1 || isLast) && !openPoll);
+  const invite = $derived((slide.n === 1 || isLast) && !openPoll && !quiz);
   const address = $derived(displayUrl(room.publicUrl));
   const counter = $derived(
     extra === 0 ? '' : onlyCounter ? t.reactionCount(extra) : t.extra(extra),
@@ -73,7 +82,7 @@
           <Encaixe deckId={room.deckId} {slide} {attempt} lugar="canto" sobre={ponteiro} />
         </div>
         <div class="raia">
-          <Flutuantes itens={reactions} onchegou={onlanded} />
+          {#if Lane}<Lane itens={reactions} onchegou={onlanded} />{/if}
           {#if counter}<p class="contador">{counter}</p>{/if}
         </div>
       </div>
@@ -88,12 +97,16 @@
   {:else}
     <div class="comum">
       <div class="area">
-        <Encaixe deckId={room.deckId} {slide} {attempt} sobre={ponteiro} />
+        {#if quiz}
+          {@render quiz()}
+        {:else}
+          <Encaixe deckId={room.deckId} {slide} {attempt} sobre={ponteiro} />
+        {/if}
       </div>
       {#if openPoll}
         <div class="faixa">
           <p class="rotulo">{t.pollOpen}</p>
-          <Placar concordo={openPoll.up} discordo={openPoll.down} />
+          {#if Score}<Score concordo={openPoll.up} discordo={openPoll.down} />{/if}
         </div>
       {/if}
     </div>
@@ -101,7 +114,7 @@
       <div class="qr-pequeno"><Qr texto={room.publicUrl} rotulo={t.scanLabel} /></div>
       {@render stored?.(false)}
       <div class="raia">
-        <Flutuantes itens={reactions} onchegou={onlanded} />
+        {#if Lane}<Lane itens={reactions} onchegou={onlanded} />{/if}
         {#if counter}<p class="contador">{counter}</p>{/if}
       </div>
       {#if reconnecting}<p class="aviso" role="status">{t.reconnecting}</p>{/if}

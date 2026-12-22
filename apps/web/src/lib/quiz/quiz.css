@@ -1,0 +1,20 @@
+/* The four blocks of the options, in pairs of the palette that keep their contrast. */
+.quiz-op0 {
+  background: var(--azul);
+  color: var(--tinta);
+}
+
+.quiz-op1 {
+  background: var(--violeta);
+  color: var(--papel);
+}
+
+.quiz-op2 {
+  background: var(--lilas);
+  color: var(--tinta);
+}
+
+.quiz-op3 {
+  background: var(--indigo);
+  color: var(--papel);
+}
