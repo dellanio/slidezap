@@ -13,6 +13,7 @@ import {
   pairCookie,
   postJson,
   sleep,
+  steadyMinute,
   upgrade,
   value,
   type TestRoom,
@@ -231,6 +232,7 @@ describe('POST /api/pair', () => {
     const guess = (code: string) =>
       postJson('/api/pair', { code, kind: 'screen', secret: '123456' }, ip);
 
+    await steadyMinute();
     for (let i = 0; i < 10; i += 1) {
       expect(await errorCode(await guess(unknown))).toBe('not_found');
       expect(await errorCode(await guess('0000'))).toBe('not_found');
@@ -249,6 +251,7 @@ describe('unknown codes', () => {
     const state = (code: string, from = ip) =>
       call(`/api/j/${code}/state`, { headers: { 'CF-Connecting-IP': from } });
 
+    await steadyMinute();
     for (let i = 0; i < 20; i += 1) expect((await state(unknown)).status).toBe(404);
     const limited = await state(unknown);
     expect(limited.status).toBe(429);
@@ -261,6 +264,7 @@ describe('unknown codes', () => {
   it('are limited per address on the WebSocket too', async () => {
     const room = await openTestRoom();
     const ip = freshIp();
+    await steadyMinute();
     for (let i = 0; i < 20; i += 1) {
       const socket = await connect(i % 2 ? unknown : 'no', 'audience', { ip });
       expect(await socket.closed()).toBe(CLOSE.notFound);

@@ -10,6 +10,8 @@ const TOKEN_TTL_MS = 50 * 60 * 1000;
 const RETRY_WAITS_MS = [100, 300];
 const TIMEOUT_MS = 8000;
 const TRANSACTION_ATTEMPTS = 8;
+const BACKOFF_FIRST_MS = 200;
+const BACKOFF_MAX_MS = 2000;
 /** Another writer got there first: the whole transaction is worth running again. */
 const CONTENTION = new Set(['ABORTED', 'ALREADY_EXISTS', 'FAILED_PRECONDITION']);
 
@@ -57,6 +59,14 @@ class FirestoreError extends HttpError {
 
 const unavailable = () => new HttpError('unavailable', 'database is unreachable');
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * A pause before trying a contended transaction again. Callers that collided were let go together,
+ * and a transaction takes several round trips: over a shorter span they would all collide again.
+ */
+export function backoff(attempt: number, random = Math.random): number {
+  return random() * Math.min(BACKOFF_FIRST_MS * 2 ** (attempt - 1), BACKOFF_MAX_MS);
+}
 
 /** `fetch` with two more tries on network trouble, 5xx and 429. */
 async function fetchRetrying(url: string, init: RequestInit, sent: () => void): Promise<Response> {
@@ -248,7 +258,7 @@ export class Firestore {
         await this.#rollback(id);
         if (!(error instanceof FirestoreError && CONTENTION.has(error.status))) throw error;
         if (attempt >= TRANSACTION_ATTEMPTS) throw unavailable();
-        await sleep(Math.random() * 50 * attempt);
+        await sleep(backoff(attempt));
       }
     }
   }

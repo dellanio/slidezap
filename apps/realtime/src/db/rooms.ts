@@ -193,10 +193,12 @@ export function roomStore(db: Firestore) {
         if (room.status === 'ended' && (room.summary || !outcome)) return;
 
         const endedAt = outcome?.endedAt ?? room.endedAt ?? now;
+        // Already over without a summary: its links page is gone, and a late one brings no page back.
+        const linksUntil = room.status === 'ended' ? room.linksUntil : outcome?.linksUntil;
         tx.update(roomPath(roomId), {
           status: 'ended',
           endedAt: new Date(endedAt),
-          linksUntil: outcome ? new Date(outcome.linksUntil) : null,
+          linksUntil: linksUntil ? new Date(linksUntil) : null,
           reportUntil: monthsLater(endedAt, REPORT_MONTHS),
           summary: outcome?.summary ?? null,
           rev: room.rev + 1,
