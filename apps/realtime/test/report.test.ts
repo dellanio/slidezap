@@ -401,9 +401,10 @@ describe('after a rehearsal', () => {
 
     const devices = await rows(room.code, 'SELECT pid FROM participants ORDER BY pid');
     expect(devices).toEqual([{ pid: pid(1) }, { pid: pid(9) }]);
-    for (const table of ['reactions', 'clicks', 'polls', 'votes']) {
-      expect(await rows(room.code, `SELECT * FROM ${table}`)).toEqual([]);
-    }
+    expect(await rows(room.code, 'SELECT * FROM reactions')).toEqual([]);
+    expect(await rows(room.code, 'SELECT * FROM clicks')).toEqual([]);
+    expect(await rows(room.code, 'SELECT * FROM polls')).toEqual([]);
+    expect(await rows(room.code, 'SELECT * FROM votes')).toEqual([]);
     await one.settle();
     const patches = one.of('delta').map((delta) => delta.patch);
     expect(patches.at(-1)).toEqual({ poll: null });

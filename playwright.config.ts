@@ -3,7 +3,11 @@ import { defineConfig, devices } from '@playwright/test';
 const port = Number(process.env.E2E_PORT ?? 8790);
 const baseURL = `http://localhost:${port}`;
 
+/** A part of the tests, as in `1/2`. */
+const [shard, shards] = (process.env.E2E_SHARD ?? '').split('/').map(Number);
+
 export default defineConfig({
+  shard: shard && shards ? { current: shard, total: shards } : null,
   testDir: 'tests/e2e',
   outputDir: 'test-results',
   // One machine, one Worker: parallel talks would only add noise to the timings.

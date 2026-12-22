@@ -1,27 +1,34 @@
 <!-- The privacy policy and the terms: the same layout for two texts. -->
 <script lang="ts">
+  import type { Locale } from '#lib/i18n/detect.ts';
+  import { locale } from '#lib/i18n/locale.svelte.ts';
   import { legal } from '#lib/i18n/site/legal/index.ts';
   import Topo from '#lib/ui/Topo.svelte';
+  import Seo from './Seo.svelte';
 
   interface Props {
     document: 'privacy' | 'terms';
     /** Set when the site is built; empty when whoever published it gave none. */
     contact: string;
+    /** Address of the site, with no trailing slash. */
+    origin: string;
+    /** Where the server is, by language; empty when the site runs at Cloudflare. */
+    server: Record<Locale, string>;
   }
 
-  let { document: which, contact }: Props = $props();
+  let { document: which, contact, origin, server }: Props = $props();
   const t = $derived(legal());
-  const page = $derived(t[which]);
+  const page = $derived(which === 'privacy' ? t.privacy(server[locale.current]) : t.terms);
+  const path = $derived(which === 'privacy' ? '/privacidade' : '/termos');
 </script>
 
-<svelte:head>
-  <title>{page.title} · SlideZap</title>
-  <meta name="description" content={page.description} />
-  <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="SlideZap" />
-  <meta property="og:title" content="{page.title} · SlideZap" />
-  <meta property="og:description" content={page.description} />
-</svelte:head>
+<Seo
+  title="{page.title} · SlideZap"
+  description={page.description}
+  {origin}
+  {path}
+  markdown="{path}.md"
+/>
 
 <Topo />
 

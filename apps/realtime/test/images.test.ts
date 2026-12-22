@@ -61,6 +61,20 @@ describe('GET /img/:deckId/:hash', () => {
     expect(await cached.arrayBuffer()).toEqual(data);
   });
 
+  it('keeps no copy when the cache is off, so a deleted image is gone at once', async () => {
+    const data = bytes('own server');
+    const hash = await imageHash(data);
+    const deck = deckStub('deck-uncached');
+    await deck.put({ n: 1, size: 1920, hash, data });
+
+    const own = { ...env, IMAGE_CACHE: 'off' };
+    const path = `/img/deck-uncached/${hash}`;
+    expect(await (await call(path, undefined, own)).arrayBuffer()).toEqual(data);
+    await deck.destroy();
+    expect((await call(path, undefined, own)).status).toBe(404);
+    expect((await call(path)).status).toBe(404);
+  });
+
   it.each([
     `/img/deck-img/${'0'.repeat(32)}`,
     `/img/deck-img/${'A'.repeat(32)}`,

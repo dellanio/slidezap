@@ -5,6 +5,8 @@
 A free, open source tool for talks: run the slides from your phone while the audience follows, reacts and
 votes on theirs.
 
+**Use it at [slidezap.com.br](https://slidezap.com.br)**, or run your own.
+
 [![CI](https://github.com/dellanio/slidezap/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dellanio/slidezap/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -67,7 +69,7 @@ ask over plain HTTP.
 | `packages/protocol` | Messages, schemas and the pure room logic, shared by both      |
 | `packages/ingest`   | PDF reading, which runs in the speaker's browser               |
 
-## Run it locally
+## Installation
 
 You need Node 22.19 or newer, pnpm 12 and Java 25 (the Firebase emulators need it).
 
@@ -90,12 +92,13 @@ FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 node scripts/admin.mjs signup open
 
 No e-mail is sent locally: the link that confirms the address is printed in the terminal of `pnpm dev`.
 
-To put it online, see [docs/DEPLOY.md](docs/DEPLOY.md).
+To put it online, use Cloudflare ([docs/DEPLOY.md](docs/DEPLOY.md)) or a container on your own server
+([docs/SELF-HOSTING.md](docs/SELF-HOSTING.md)).
 
 ## Limitations
 
-- Everything so far ran on one computer, with emulators. There was no test on real phones, a projector, a
-  clicker, event Wi-Fi or Cloudflare's network, and real quotas were not measured.
+- It is new. The site runs in a container on one server, and has not been through a real event: no test yet on
+  a projector, a clicker, event Wi-Fi or a room full of phones. Cloudflare's network was not tried either.
 - It takes PDF only, so animations and videos are lost.
 - A room takes 300 phones at once. The ones above that are told it is full.
 - [The load test](docs/LOAD-TEST.md) covers one room for a minute, not a whole talk or many rooms.
@@ -129,4 +132,4 @@ What changed in each version is in [docs/releases](docs/releases/0.1.0.md).
 
 ## License
 
-[MIT](LICENSE). The Sofia Sans fonts are under the SIL Open Font License 1.1.
+[MIT](LICENSE). Fonts and icons by others are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

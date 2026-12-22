@@ -1,8 +1,10 @@
-// Writes `_headers`, `_redirects` and the service worker of the big screen next to the built site.
-import { readFileSync, writeFileSync } from 'node:fs';
+// Writes `_headers`, `_redirects`, the files for crawlers and the service worker of the big screen
+// next to the built site.
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { build as bundle, loadEnv } from 'vite';
 import { authEmulatorOrigin, setting } from '../src/lib/config.ts';
+import { discoveryFiles } from './discovery.ts';
 import { buildHeaders, buildRedirects, inlineHandlers, notFoundPage } from './headers.ts';
 import { screenShell } from './shell.ts';
 
@@ -33,6 +35,7 @@ const options = {
   ),
   googleLogin: value('PUBLIC_GOOGLE_LOGIN') === 'on',
   authDomain: value('PUBLIC_FIREBASE_AUTH_DOMAIN'),
+  origin: value('APP_ORIGIN'),
 };
 const headers = buildHeaders(options);
 
@@ -41,6 +44,16 @@ writeFileSync(new URL('404.html', build), notFoundPage(page('200.html'), options
 writeFileSync(new URL('_headers', build), headers);
 writeFileSync(new URL('_redirects', build), buildRedirects());
 console.log('Wrote build/_headers and build/_redirects');
+
+const files = discoveryFiles({
+  origin: options.origin,
+  server: value('SERVER_PLACE'),
+  contact: value('CONTACT_EMAIL'),
+  now: new Date(),
+});
+mkdirSync(new URL('.well-known/', build), { recursive: true });
+for (const [path, text] of files) writeFileSync(new URL(`.${path}`, build), text);
+console.log(`Wrote ${[...files.keys()].join(', ')}`);
 
 const kit = new URL('../.svelte-kit/', import.meta.url);
 const shell = screenShell({

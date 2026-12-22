@@ -1,0 +1,16 @@
+*
+!apps
+!packages
+!scripts
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tsconfig.base.json
+**/node_modules
+**/build
+**/dist
+**/.svelte-kit
+**/.wrangler
+**/.env
+**/.env.*
+apps/web/static/pdfjs

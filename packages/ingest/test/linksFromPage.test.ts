@@ -90,7 +90,7 @@ describe('addresses in the text', () => {
 
   it('ignores what only looks like one', () => {
     const runs = [
-      run('contato@www.example.com ftp://example.com www. relatorio.pdf', 0, 100),
+      run('contato@www.loja.example ftp://example.com www. relatorio.pdf', 0, 100),
       run('https://a:b@example.com/', 0, 80),
     ];
     expect(found([], runs)).toEqual([]);

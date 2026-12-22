@@ -10,6 +10,14 @@ export const DEFAULTS = {
   PUBLIC_FIREBASE_APP_ID: 'demo-app',
   PUBLIC_FIREBASE_AUTH_EMULATOR: 'http://127.0.0.1:9099',
   PUBLIC_GOOGLE_LOGIN: 'off',
+  /** Address of the site, for the tags and files that need a full one. No trailing slash. */
+  APP_ORIGIN: 'http://localhost:8790',
+  /**
+   * Where the server is, in Portuguese and in English, for a site outside Cloudflare. The privacy
+   * policy names it. While empty, it says that the site runs at Cloudflare.
+   */
+  SERVER_PLACE: '',
+  SERVER_PLACE_EN: '',
   /** No default: while empty, the pages say that the contact is still to be defined. */
   CONTACT_EMAIL: '',
 } as const;

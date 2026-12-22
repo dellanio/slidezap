@@ -4,6 +4,10 @@ This describes what the code in this repository does. Whoever runs an installati
 for it and publishes their own policy on the site. The contact address shown there is set when the
 site is built (`CONTACT_EMAIL`); this repository holds none.
 
+Where this text says Cloudflare, an installation on a [server of its own](SELF-HOSTING.md) keeps the
+same data on that server, for the same time. The policy on the site then names the server
+(`SERVER_PLACE`), and there is no copy of the images in Cloudflare's network.
+
 ## Audience
 
 The audience has no account and is never asked for a name or an e-mail. A quiz, when the

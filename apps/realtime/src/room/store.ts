@@ -428,17 +428,13 @@ export class RoomStore {
 
   /** Forgets everything the summary and the report are made of. */
   clearMetrics(): void {
-    for (const table of [
-      'participants',
-      'polls',
-      'votes',
-      'reactions',
-      'clicks',
-      'presence',
-      'slide_time',
-    ]) {
-      this.#write(`DELETE FROM ${table}`);
-    }
+    this.#write('DELETE FROM participants');
+    this.#write('DELETE FROM polls');
+    this.#write('DELETE FROM votes');
+    this.#write('DELETE FROM reactions');
+    this.#write('DELETE FROM clicks');
+    this.#write('DELETE FROM presence');
+    this.#write('DELETE FROM slide_time');
   }
 
   // ------------------------------------------------------------ timers and summary
