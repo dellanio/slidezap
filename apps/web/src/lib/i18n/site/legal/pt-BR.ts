@@ -48,7 +48,7 @@ const ptBR: Messages = {
         title: 'Quem apresenta: o que é guardado e onde',
         list: [
           'No Firebase Authentication, do Google: e-mail, nome, senha (guardada e protegida pelo Google; o servidor do SlideZap nunca a recebe) e, com login do Google, o perfil básico da conta Google.',
-          'No Cloud Firestore, do Google, em São Paulo: situação da conta, datas e contagens de uso; apresentações (títulos, títulos dos slides, ajustes, links, notas); palestras (código, título, datas, resumo com contagens e os rótulos dos links mais abertos); denúncias sobre as suas palestras.',
+          'No Cloud Firestore, do Google, em São Paulo: situação da conta, datas e contagens de uso; apresentações (títulos, títulos dos slides, ajustes, links, notas); palestras (código, título, datas, resumo e relatório, só com contagens e os rótulos dos links); denúncias sobre as suas palestras.',
           'Também no Firestore: convites, como um resumo criptográfico (SHA-256) do e-mail e a conta que o usou. O endereço em si não é guardado.',
           'Na Cloudflare: as imagens dos slides. O PDF nunca sai do seu computador.',
           'Na Cloudflare, enquanto a sala existe: uma cópia da apresentação (slides, links, notas e seu nome de exibição), o identificador da conta, os dados da plateia descritos acima e resumos criptográficos dos códigos de pareamento.',
@@ -70,7 +70,7 @@ const ptBR: Messages = {
           'Imagens dos slides: apagadas depois de 90 dias sem uso. Links e notas ficam, e dá para enviar o PDF de novo.',
           'Sala aberta e sem uso: encerra sozinha depois de 7 dias.',
           'Página de links e dados da sala: 7 dias depois de encerrar. Se o resumo ainda não pôde ser salvo, até mais 7 dias.',
-          'Resumos das palestras: 12 meses.',
+          'Resumos e relatórios das palestras: 12 meses.',
           'Denúncias: até a conta denunciada ser excluída. Não vencem sozinhas.',
           'Convites: até serem retirados ou até a conta que os usou ser excluída.',
           'Contagens diárias de uso: cerca de 30 dias.',
@@ -96,9 +96,9 @@ const ptBR: Messages = {
       {
         title: 'Como apagar',
         list: [
-          'Uma palestra: apagar a sala remove na hora a sala ao vivo, a página de links e o resumo.',
+          'Uma palestra: apagar a sala remove na hora a sala ao vivo, a página de links, o resumo e o relatório.',
           'Uma apresentação: remove imagens, links e notas. Palestras já feitas mantêm a própria cópia dos links até a página vencer.',
-          'A conta: em Sua conta, no painel, escolha excluir e confirme. São apagadas as apresentações, as imagens, as salas, os resumos, as denúncias sobre as suas palestras, o convite, o registro da conta e o login.',
+          'A conta: em Sua conta, no painel, escolha excluir e confirme. São apagadas as apresentações, as imagens, as salas, os resumos, os relatórios, as denúncias sobre as suas palestras, o convite, o registro da conta e o login.',
           'Se a exclusão parar no meio, a rotina diária termina a parte do servidor. O login só é apagado pelo seu navegador; se ele não chegar a essa etapa, e-mail e nome ficam no Firebase até quem mantém o site apagar.',
           'Uma conta bloqueada que é excluída deixa um registro com o identificador da conta e a palavra “bloqueada”.',
         ],

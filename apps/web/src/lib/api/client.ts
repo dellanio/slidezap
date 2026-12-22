@@ -146,6 +146,7 @@ export function createApi(options: ApiOptions) {
     endRoom: (id: string) => call<EndRoomResponse>('POST', `${room(id)}/end`),
     deleteRoom: (id: string) => call<void>('DELETE', room(id)),
     report: (id: string) => call<ReportResponse>('GET', `${room(id)}/report`),
+    resetMetrics: (id: string) => call<void>('POST', `${room(id)}/reset-metrics`),
 
     flag: (code: string, body: FlagRequest) =>
       call<void>('POST', `/api/j/${part(code)}/flag`, { body, anonymous: true }),

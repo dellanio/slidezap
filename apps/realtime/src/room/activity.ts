@@ -51,10 +51,14 @@ export class Activity {
     );
   }
 
-  reset(): void {
+  forgetReactions(): void {
     if (this.#decay !== null) clearTimeout(this.#decay);
     this.#decay = null;
     this.#reactions = [];
+  }
+
+  reset(): void {
+    this.forgetReactions();
     this.#http.clear();
   }
 

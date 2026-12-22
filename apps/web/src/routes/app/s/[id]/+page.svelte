@@ -148,6 +148,24 @@
     }
   }
 
+  let resetting = $state(false);
+  let clearing = $state(false);
+  let resetFailure = $state<string | null>(null);
+  let cleared = $state(false);
+
+  async function reset() {
+    clearing = true;
+    resetFailure = null;
+    try {
+      await api.resetMetrics(id);
+      resetting = false;
+      cleared = true;
+    } catch (error) {
+      resetFailure = errorMessage(error);
+    }
+    clearing = false;
+  }
+
   let asking = $state(false);
   let ending = $state(false);
   let endFailure = $state<string | null>(null);
@@ -269,7 +287,22 @@
     </section>
   </div>
 
+  {#if cleared}
+    <Aviso tipo="sucesso">{t.resetDone}</Aviso>
+  {/if}
+
   <div class="pe">
+    <Botao
+      variante="secundario"
+      class="zerar"
+      onclick={() => {
+        resetFailure = null;
+        cleared = false;
+        resetting = true;
+      }}
+    >
+      {t.reset}
+    </Botao>
     <Botao
       variante="secundario"
       onclick={() => {
@@ -291,6 +324,16 @@
     {/if}
   </div>
 {/if}
+
+<Confirm
+  titulo={t.resetTitle}
+  texto={t.resetBody}
+  acao={t.resetConfirm}
+  bind:aberto={resetting}
+  ocupado={clearing}
+  erro={resetFailure}
+  onconfirm={reset}
+/>
 
 <Confirm
   titulo={t.endTitle}
@@ -445,6 +488,11 @@
     justify-content: flex-end;
     gap: 14px;
     padding: 18px var(--margem);
+  }
+
+  /* Apart from the buttons of the talk itself. */
+  .pe :global(.zerar) {
+    margin-right: auto;
   }
 
   /* Two columns until the address of the audience fits in a third one. */

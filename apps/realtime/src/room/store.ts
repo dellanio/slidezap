@@ -1,10 +1,12 @@
 import {
+  LIMITS,
   ROOM_CEILINGS,
   type FlagReason,
   type PairKind,
   type ReactionKind,
   type Role,
   type RoomDeck,
+  type RoomReport,
   type RoomState,
   type RoomSummary,
   type VoteChoice,
@@ -52,6 +54,20 @@ export interface ReactionEntry {
   count: number;
 }
 
+export interface SlideTime {
+  n: number;
+  firstAt: number;
+  ms: number;
+}
+
+export interface PresenceWindow {
+  bucket: number;
+  /** Highest count seen in the window. */
+  connected: number;
+  /** Count when the window was last written: what the quiet windows after it still have. */
+  last: number;
+}
+
 export interface PollResult {
   slide: number;
   up: number;
@@ -61,6 +77,7 @@ export interface PollResult {
 /** Key of the mark left behind by an erased room. */
 const GONE = 'gone';
 const SUMMARY = 'summary';
+const REPORT = 'report';
 const USAGE = 'usage';
 const FLAGS = 'flags';
 const FLAG_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -306,6 +323,22 @@ export class RoomStore {
       .toArray();
   }
 
+  reactionsBySlide(): { slide: number; count: number }[] {
+    return this.#sql
+      .exec<{ slide: number; count: number }>(
+        'SELECT slide, SUM(count) AS count FROM reactions GROUP BY slide',
+      )
+      .toArray();
+  }
+
+  reactionsByWindow(): { bucket: number; count: number }[] {
+    return this.#sql
+      .exec<{ bucket: number; count: number }>(
+        'SELECT bucket, SUM(count) AS count FROM reactions GROUP BY bucket',
+      )
+      .toArray();
+  }
+
   addClick(linkId: string, pid: string): void {
     this.#write('INSERT OR IGNORE INTO clicks (link_id, pid) VALUES (?, ?)', linkId, pid);
   }
@@ -322,13 +355,22 @@ export class RoomStore {
       .toArray();
   }
 
-  /** Keeps the highest count of each window. */
-  putPresence(bucket: number, connected: number): void {
+  /** Keeps the highest count of each window, and the latest one. */
+  putPresence(bucket: number, connected: number, last: number): void {
     this.#write(
-      'INSERT INTO presence (bucket, connected) VALUES (?, ?) ON CONFLICT (bucket) DO UPDATE SET connected = MAX(connected, excluded.connected)',
+      'INSERT INTO presence (bucket, connected, last) VALUES (?, ?, ?) ON CONFLICT (bucket) DO UPDATE SET connected = MAX(connected, excluded.connected), last = excluded.last',
       bucket,
       connected,
+      last,
     );
+  }
+
+  presenceWindows(): PresenceWindow[] {
+    return this.#sql
+      .exec<{ bucket: number; connected: number; last: number }>(
+        'SELECT bucket, connected, COALESCE(last, connected) AS last FROM presence ORDER BY bucket',
+      )
+      .toArray();
   }
 
   peakPresence(): number {
@@ -337,6 +379,66 @@ export class RoomStore {
 
   #count(query: string): number {
     return this.#sql.exec<{ n: number }>(query).one().n;
+  }
+
+  // ------------------------------------------------------------ time on each slide
+
+  /** Stops the clock of the slide on screen. */
+  closeSlides(now: number): void {
+    this.#write(
+      'UPDATE slide_time SET ms = ms + MAX(0, ? - since), since = NULL WHERE since IS NOT NULL',
+      now,
+    );
+  }
+
+  /** Starts the clock of a slide, stopping any other. Coming back to a slide adds to it. */
+  enterSlide(n: number, now: number): void {
+    this.closeSlides(now);
+    this.#write(
+      'INSERT INTO slide_time (n, first_at, ms, since) VALUES (?, ?, 0, ?) ON CONFLICT (n) DO UPDATE SET since = excluded.since',
+      n,
+      now,
+      now,
+    );
+  }
+
+  slideTimes(): SlideTime[] {
+    return this.#sql
+      .exec<{
+        n: number;
+        firstAt: number;
+        ms: number;
+      }>('SELECT n, first_at AS firstAt, ms FROM slide_time ORDER BY n')
+      .toArray();
+  }
+
+  /** The last moment anything was recorded, or null for a room where nothing was. */
+  lastActivity(): number | null {
+    const window = LIMITS.reportWindowMs;
+    // One query each: the runtime accepts only a few terms in a compound SELECT.
+    const latest = [
+      'SELECT MAX(since) AS at FROM slide_time',
+      'SELECT MAX(last_at) AS at FROM participants',
+      'SELECT MAX(MAX(opened_at), COALESCE(MAX(closed_at), 0)) AS at FROM polls',
+      `SELECT MAX(bucket) * ${window} AS at FROM presence`,
+      `SELECT MAX(bucket) * ${window} AS at FROM reactions`,
+    ].flatMap((query) => this.#sql.exec<{ at: number | null }>(query).one().at ?? []);
+    return latest.length ? Math.max(...latest) : null;
+  }
+
+  /** Forgets everything the summary and the report are made of. */
+  clearMetrics(): void {
+    for (const table of [
+      'participants',
+      'polls',
+      'votes',
+      'reactions',
+      'clicks',
+      'presence',
+      'slide_time',
+    ]) {
+      this.#write(`DELETE FROM ${table}`);
+    }
   }
 
   // ------------------------------------------------------------ timers and summary
@@ -374,6 +476,16 @@ export class RoomStore {
 
   saveSummary(record: SummaryRecord): void {
     this.#storage.kv.put(SUMMARY, record);
+    this.countRow();
+  }
+
+  /** Written once, when the talk ends, apart from the summary that each retry rewrites. */
+  report(): RoomReport | null {
+    return this.#storage.kv.get<RoomReport>(REPORT) ?? null;
+  }
+
+  saveReport(report: RoomReport): void {
+    this.#storage.kv.put(REPORT, report);
     this.countRow();
   }
 

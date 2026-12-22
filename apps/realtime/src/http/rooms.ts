@@ -1,4 +1,4 @@
-/* The rooms of an account: open one, pair devices, end, delete and read the summary. */
+/* The rooms of an account: open one, pair devices, end, delete and read the report. */
 import {
   LIMITS,
   type EndRoomResponse,
@@ -194,12 +194,27 @@ export const deleteRoom: Handler = async (context) => {
 
 export const getReport: Handler = async (context) => {
   const { user, db } = await requireActive(context);
-  const { room, stub } = await ownRoom(context, db, user.uid);
-  let item = listItem(room);
+  const id = pathId(context);
+  context.log.roomId = roomIdForLog(id);
+  const stored = await db.rooms.report(user.uid, id);
+  let item = listItem(stored.room);
+  let { full } = stored;
   if (!item.summary) {
     // Ended a moment ago, or while the database was down.
-    const outcome = await stub.outcome(room.id);
-    if (outcome.ok && outcome.value) item = { ...item, status: 'ended', ...outcome.value };
+    const outcome = await roomStub(context.env, item.code).outcome(id);
+    if (outcome.ok && outcome.value) {
+      const { full: held, ...ended } = outcome.value;
+      item = { ...item, status: 'ended', ...ended };
+      full = held ?? null;
+    }
   }
-  return json<ReportResponse>({ room: item, summary: item.summary });
+  return json<ReportResponse>({ room: item, summary: item.summary, ...(full && { full }) });
+};
+
+/** For after a rehearsal, while the room is still live. */
+export const resetMetrics: Handler = async (context) => {
+  const { user, db } = await requireActive(context);
+  const { room, stub } = await ownRoom(context, db, user.uid);
+  alive(await stub.resetMetrics(room.id));
+  return noContent();
 };

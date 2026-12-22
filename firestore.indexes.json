@@ -111,6 +111,11 @@
       "collectionGroup": "report",
       "fieldPath": "timeline",
       "indexes": []
+    },
+    {
+      "collectionGroup": "report",
+      "fieldPath": "links",
+      "indexes": []
     }
   ]
 }

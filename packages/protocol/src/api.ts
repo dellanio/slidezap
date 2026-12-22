@@ -144,9 +144,44 @@ export interface PairRequest {
 export interface EndRoomResponse {
   summary: RoomSummary;
 }
+/** One slide of the deck over the whole talk; repeated visits add up. */
+export interface ReportSlide {
+  n: number;
+  /** When it was first on screen, or null when it never was. */
+  enteredAt: number | null;
+  seconds: number;
+  reactions: number;
+  /** Devices that opened each link of this slide, added up. */
+  clicks: number;
+}
+export interface ReportPoint {
+  /** Seconds from the first window of the talk. */
+  t: number;
+  /** Sent during the window. */
+  reactions: number;
+  /** Most devices connected at the same time during the window. */
+  connected: number;
+}
+export interface ReportLink {
+  id: string;
+  slide: number;
+  label: string;
+  clicks: number;
+}
+/** The detailed numbers of a finished talk. Counts only: nothing about any one person. */
+export interface RoomReport {
+  startedAt: number;
+  /** Width of each point of the timeline. */
+  stepSeconds: number;
+  slides: ReportSlide[];
+  timeline: ReportPoint[];
+  links: ReportLink[];
+}
 export interface ReportResponse {
   room: RoomListItem;
   summary: RoomSummary | null;
+  /** Absent for talks recorded without a detailed report. */
+  full?: RoomReport;
 }
 export interface AudienceStateResponse {
   seq: number;

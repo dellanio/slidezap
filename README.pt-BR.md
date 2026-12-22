@@ -23,6 +23,8 @@ abre os links, reage e vota.
 - Contas com e-mail e senha, por convite ou com cadastro aberto.
 - O painel: enviar um PDF, lido no próprio navegador, revisar os links dele, escrever notas, abrir a sala,
   parear os aparelhos e ver um resumo no fim.
+- O relatório completo de cada palestra, ao longo do tempo e por slide, com exportação em JSON. Depois de um
+  ensaio dá para zerar os números.
 - Página inicial, privacidade e termos nos dois idiomas, formulário de denúncia e exclusão de conta.
 - Para quem mantém o site: limpeza diária do que venceu, tetos que o mantêm nos planos grátis e scripts
   para convidar, bloquear, tirar uma palestra do ar e fazer backup.

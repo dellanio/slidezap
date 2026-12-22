@@ -38,6 +38,13 @@ describe('API client', () => {
     expect(calls[1]?.url).toBe('/api/decks/d%2F1');
   });
 
+  it('resets the numbers of a room', async () => {
+    const { api, calls } = setup(() => new Response(null, { status: 204 }));
+    await expect(api.resetMetrics('r/1')).resolves.toBeUndefined();
+    expect(calls[0]?.url).toBe('/api/rooms/r%2F1/reset-metrics');
+    expect(calls[0]?.init.method).toBe('POST');
+  });
+
   it('asks for the public configuration without a token', async () => {
     const { api, calls, tokens } = setup(() => json({ signupMode: 'open' }));
     await api.config();

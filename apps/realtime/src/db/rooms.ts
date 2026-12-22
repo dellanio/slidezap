@@ -1,5 +1,16 @@
-/* `rooms/{roomId}`: the permanent record of a talk. Another account's room does not exist. */
-import { LIMITS, type RoomListItem, type RoomSummary } from '@slidezap/protocol';
+/*
+ * `rooms/{roomId}` and `rooms/{roomId}/report/full`: the permanent record of a talk. Another
+ * account's room does not exist.
+ */
+import {
+  LIMITS,
+  type ReportLink,
+  type ReportPoint,
+  type ReportSlide,
+  type RoomListItem,
+  type RoomReport,
+  type RoomSummary,
+} from '@slidezap/protocol';
 import { HttpError } from '../http/respond.js';
 import type { RoomOutcome } from '../room/rpc.js';
 import type { Firestore, StoredDoc } from './client.js';
@@ -23,6 +34,17 @@ export interface NewRoom {
 }
 
 export const roomPath = (roomId: string) => `rooms/${roomId}`;
+export const reportPath = (roomId: string) => `${roomPath(roomId)}/report/full`;
+
+function toReport({ data }: StoredDoc): RoomReport {
+  return {
+    startedAt: Number(data['startedAt']),
+    stepSeconds: Number(data['stepSeconds']),
+    slides: data['slides'] as ReportSlide[],
+    timeline: data['timeline'] as ReportPoint[],
+    links: data['links'] as ReportLink[],
+  };
+}
 
 function toRoom({ id, data }: StoredDoc): Room {
   return {
@@ -88,6 +110,7 @@ export function roomStore(db: Firestore) {
           summary: room.summary ?? outcome?.summary ?? null,
           rev: room.rev + 1,
         });
+        if (!room.summary && outcome?.full) tx.set(reportPath(roomId), outcome.full);
       });
     },
 
@@ -95,6 +118,13 @@ export function roomStore(db: Firestore) {
       const room = await find(uid, roomId);
       if (!room) throw new HttpError('not_found');
       return room;
+    },
+
+    /** The room and, when one was recorded, its detailed report. */
+    async report(uid: string, roomId: string): Promise<{ room: Room; full: RoomReport | null }> {
+      const [doc, report] = await db.get([roomPath(roomId), reportPath(roomId)]);
+      if (!doc || doc.data['ownerUid'] !== uid) throw new HttpError('not_found');
+      return { room: toRoom(doc), full: report ? toReport(report) : null };
     },
 
     async list(uid: string): Promise<Room[]> {
@@ -169,6 +199,7 @@ export function roomStore(db: Firestore) {
           summary: outcome?.summary ?? null,
           rev: room.rev + 1,
         });
+        if (outcome?.full) tx.set(reportPath(roomId), outcome.full);
       });
     },
 
@@ -181,7 +212,7 @@ export function roomStore(db: Firestore) {
         if (account?.liveRoomId === roomId) {
           tx.update(userPath(uid), { liveRoomId: null, rev: account.rev + 1 });
         }
-        tx.delete(`${roomPath(roomId)}/report/full`);
+        tx.delete(reportPath(roomId));
         tx.delete(roomPath(roomId));
       });
     },

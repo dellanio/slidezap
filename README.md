@@ -23,6 +23,8 @@ links, reacts and votes.
 - Accounts by e-mail and password, by invitation or open sign-up.
 - The panel: send a PDF, which is read in the browser, review the links it has, write notes, open a room,
   pair the devices and see a summary at the end.
+- The full report of each talk, over time and by slide, with export to JSON. After a rehearsal the numbers can
+  be reset.
 - A home page, privacy and terms pages in both languages, a form to report a talk and account deletion.
 - For whoever runs the site: a daily clean-up of expired data, caps that keep it within the free plans, and
   scripts to invite, block, take a talk down and back up.
