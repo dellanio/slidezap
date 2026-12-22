@@ -6,7 +6,13 @@
 import en from '../src/lib/i18n/site/en.ts';
 import legal, { type Document } from '../src/lib/i18n/site/legal/pt-BR.ts';
 import site, { type Messages } from '../src/lib/i18n/site/pt-BR.ts';
-import { questionsOf, REPOSITORY, speakerLines, stepsOf } from '../src/lib/site/content.ts';
+import {
+  momentsOf,
+  questionsOf,
+  REPOSITORY,
+  speakerLines,
+  stepsOf,
+} from '../src/lib/site/content.ts';
 
 export interface DiscoveryOptions {
   /** Address of the site, with no trailing slash. */
@@ -57,6 +63,22 @@ function homePage(origin: string, t: Messages): string {
     `# ${t.headline}`,
     '',
     t.lead,
+    '',
+    `${t.pitch.lead} ${t.pitch.punch}`,
+    '',
+    `## ${t.moments.title}`,
+    momentsOf(t).flatMap(({ before, title, text }) => [
+      '',
+      `### ${title}`,
+      '',
+      `${before} ${text}`,
+    ]),
+    '',
+    `## ${t.zap.title}`,
+    '',
+    t.zap.text,
+    '',
+    `## ${t.howItWorks}`,
     '',
     stepsOf(t).map((step, i) => `${i + 1}. **${step.title}.** ${step.text}`),
     '',

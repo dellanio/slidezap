@@ -322,7 +322,11 @@ const ptBR = {
     disconnectScreen: 'Desconectar o telão',
     disconnectPhone: 'Desconectar o celular',
     copy: 'Copiar link',
+    copyDone: 'Copiado',
     copied: 'Link copiado.',
+    whatsapp: 'Mandar no WhatsApp',
+    whatsappText: (title: string, address: string) =>
+      `Acompanhe “${title}” ao vivo pelo celular: ${address}`,
     copyFailed: 'Não deu para copiar. Selecione o endereço e copie.',
     end: 'Encerrar sala',
     endTitle: 'Encerrar a sala?',

@@ -79,6 +79,11 @@
     filter: brightness(0.88);
   }
 
+  /* The press answers at once, before the network does. */
+  .botao:active:not(:disabled, [aria-disabled='true']) {
+    translate: 0 3px;
+  }
+
   .botao:disabled,
   .botao[aria-disabled='true'] {
     background: var(--lilas);

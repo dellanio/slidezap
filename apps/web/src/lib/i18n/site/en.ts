@@ -1,14 +1,15 @@
 import type { Messages } from './pt-BR.ts';
 
 const en: Messages = {
-  headTitle: 'SlideZap: slides on the audience’s phones, with polls and a quiz',
+  headTitle: 'SlideZap: your talk, live on the audience’s phones',
   description:
-    'Upload the PDF, open the room and run it from your phone. The audience follows the slide, reacts, votes and takes the links home, with no account. Free and open source.',
+    'Your audience follows the slides on their phones, reacts, votes and gets the links on the spot. They join by QR code or by a WhatsApp link, with no app and no account. Free.',
   ogLocale: 'en_US',
   howItWorks: 'How it works',
   signIn: 'Sign in',
-  headline: 'Your audience follows the slides and takes the links home.',
-  lead: 'Upload the PDF, open the room and run everything from your phone. The audience joins by QR code, with no account.',
+  headline: 'Your audience follows everything on their phones.',
+  headlineMark: 'on their phones.',
+  lead: 'The audience scans the QR code on the big screen or opens the link you sent on WhatsApp. They react, vote and get the links you mention, in real time. And you run the slides from your phone, with your notes and the timer in hand.',
   create: 'Create a presentation',
   inviteOnly: 'For now, speakers need an invitation to sign up.',
   codeLabel: 'I have a code',
@@ -17,25 +18,92 @@ const en: Messages = {
   codeInvalid: 'Codes only use letters and numbers. Check the screen.',
   codeLength: 'Codes have 4 characters. Check the screen.',
   example: {
+    deck: 'Cities that cool down',
     title: 'Shade is infrastructure',
     lines: ['Shade is', 'infra-', 'structure'],
     caption: ['A tree on the sidewalk matters', 'as much as a lamp post.'],
+    next: {
+      title: 'Where shade is missing',
+      lines: ['Where shade', 'is missing'],
+      caption: ['Extra degrees on the', 'sidewalk at noon.'],
+      places: ['Square', 'Port', 'Center', 'Station'],
+    },
+    link: 'Street tree handbook',
+    otherLink: 'Heat map of the city',
+    notes: 'Tell the Flower Street story. Ask who has crossed the street because of the sun.',
+    quiz: ['New asphalt', 'Painted wall', 'Large tree', 'Metal sign'],
+  },
+  demo: {
+    title: 'What happens during the talk',
+    slide: 'The slide changes',
+    link: 'The link arrives',
+    poll: 'The room votes',
+    pause: 'Pause',
+    play: 'Resume',
+    picture: (scene: string) =>
+      `A laptop with the big screen and a phone with the audience page, side by side. ${scene}.`,
+  },
+  pitch: {
+    lead: 'The audience already has a phone in hand.',
+    punch: 'Put your talk inside it.',
+    mark: 'inside it.',
+  },
+  moments: {
+    title: 'Every talk has these moments',
+    poll: {
+      before: '“Any questions?” And the room goes quiet.',
+      title: 'The room answers in seconds',
+      text: 'Ask out loud, on any slide. The audience taps Agree or Disagree, and the score shows on the big screen.',
+    },
+    link: {
+      before: 'Everyone raises a phone to take a picture of a link.',
+      title: 'The link gets there by itself',
+      text: 'It shows on the audience’s phones when you reach the slide. After the talk, it stays there for 7 days.',
+    },
+    reactions: {
+      before: 'You look at the room and cannot tell if it is with you.',
+      title: 'Reactions rise on the big screen',
+      text: 'Applause, hearts and ideas show up right away. At the end, the report tells which slides moved the room the most and which links were opened.',
+    },
+    quiz: {
+      before: 'The poll lives in another tab, behind another login.',
+      title: 'All in the same presentation',
+      text: 'Polls and the quiz open from the same remote as the slides. The audience installs nothing and creates no account, and you do not pay for it.',
+    },
+  },
+  zap: {
+    title: 'Send it on WhatsApp',
+    text: 'Copy the link of the room and send it to the group. People in the last row, in the hallway or at home open it in the browser and see the same slide as you, at the same time.',
+    group: 'Urban Planning class',
+    message: 'We start in 5 minutes. Follow along here:',
+    replies: ['I am in!', 'It works from the hallway too.'],
   },
   steps: {
     upload: { title: 'Upload the PDF', text: 'Slides and links come out of the file.' },
-    open: { title: 'Open the room', text: 'A QR code takes the audience to the slide.' },
-    control: { title: 'Control from your phone', text: 'Advance, point and open polls.' },
+    open: {
+      title: 'Call the audience',
+      text: 'Show the QR code on the big screen or send the link on WhatsApp.',
+    },
+    control: {
+      title: 'Control from your phone',
+      text: 'Run the slides with your notes and the timer in hand.',
+    },
   },
   free: 'Free, with no ads.',
   openSource: 'Open source on GitHub',
   speakers: {
-    title: 'For speakers',
+    title: 'Your phone is the remote',
+    control:
+      'Go forward or back, open a poll, point with the laser or black out the big screen, from anywhere in the room.',
     pdf: 'The PDF never leaves your computer: only the slide images and the links are sent.',
-    notes: 'Your notes show on your phone only.',
+    notes: 'Only you see the notes and the timer.',
     offline: 'If the internet drops, the big screen goes on with the keyboard or the clicker.',
     summary: 'At the end you get a summary, and the audience keeps the links for 7 days.',
     limits: (decks: number, megabytes: number, slides: number, phones: number) =>
       `Each account keeps up to ${decks} presentations, of up to ${megabytes} MB and ${slides} slides. A room holds up to ${phones} phones.`,
+  },
+  closing: {
+    title: 'Your next talk fits in the audience’s phones',
   },
   questions: {
     title: 'Common questions',
@@ -48,6 +116,11 @@ const en: Messages = {
       question: 'Does the audience need an account or an app?',
       answer:
         'No. They point the camera at the QR code on the big screen, or type the 4-character code, and the page opens in the browser. Only speakers have an account.',
+    },
+    whatsapp: {
+      question: 'Can I send the presentation on WhatsApp?',
+      answer:
+        'Yes. With the room open, copy the link or tap Send on WhatsApp. Whoever gets it opens it in the browser and follows the slides live, from anywhere. Sound does not go through here: for people far away, use a call as well.',
     },
     remote: {
       question: 'How do I run the slides from my phone?',

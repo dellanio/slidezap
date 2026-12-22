@@ -29,7 +29,8 @@ computador. As ferramentas que resolvem isso costumam pedir conta ou aplicativo 
 
 ## O que ele faz
 
-Quem apresenta envia um PDF e abre uma sala. A plateia lê um QR code, sem conta e sem aplicativo.
+Quem apresenta envia um PDF e abre uma sala. A plateia lê um QR code ou abre o link que recebeu, no WhatsApp
+por exemplo, sem conta e sem aplicativo.
 
 - **O celular como controle.** Slides, notas, cronômetro que compara o ritmo com o previsto, laser e holofote,
   tela preta, QR grande e pausa dos slides na plateia.
