@@ -16,6 +16,8 @@ const GENERAL = {
   },
 };
 
+const WIDTHS = [320, 360, 390, 768, 1280, 1920];
+
 async function read(request: APIRequestContext, path: string, language: string) {
   const response = await request.get(path, {
     headers: { 'user-agent': 'WhatsApp/2.26.50 A', 'accept-language': language },
@@ -103,4 +105,62 @@ test('a title written as markup stays a title, and the page opens under its poli
     GENERAL.pt['og:title'],
   );
   expect(problems).toEqual([]);
+});
+
+test('the phone of the home page shows the card as it is, with room for every message', async ({
+  browser,
+  request,
+}) => {
+  test.setTimeout(90_000);
+  for (const [language, general, section] of [
+    ['pt-BR', GENERAL.pt, 'Manda no zap'],
+    ['en', GENERAL.en, 'Send it on WhatsApp'],
+  ] as const) {
+    const { tags } = await read(request, '/j/ZZZZ', language);
+    const image = new URL(tags['og:image'] ?? '').pathname;
+
+    // Without motion every message is in its place from the start.
+    const context = await browser.newContext({ reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    await page.addInitScript((value) => localStorage.setItem('slidezap.locale', value), language);
+    const fetched: string[] = [];
+    page.on('request', (sent) => fetched.push(new URL(sent.url()).pathname));
+
+    const place = page.locator('section[aria-labelledby="zap"] .lugar');
+    const heights = async () => {
+      const all: Record<number, number> = {};
+      for (const width of WIDTHS) {
+        await page.setViewportSize({ width, height: 900 });
+        all[width] = await place.evaluate((node) =>
+          Math.round(node.getBoundingClientRect().height),
+        );
+      }
+      return all;
+    };
+
+    await page.goto('/', { waitUntil: 'networkidle' });
+    const kept = await heights();
+    expect(fetched, 'the image waits for the reader to get near it').not.toContain(image);
+
+    await page.getByRole('heading', { name: section }).scrollIntoViewIfNeeded();
+    // One on the phone that sends the link and one on the phone that gets it.
+    const cards = page.locator('.cartao');
+    await expect(cards).toHaveCount(2);
+    for (const card of await cards.all()) {
+      await expect(card.locator('img')).toHaveAttribute('src', image);
+      await expect(card).toContainText(general['og:description']);
+      await expect(card).toContainText(new URL(page.url()).host);
+      await expect(card).not.toContainText(/ao vivo|live/i);
+    }
+
+    expect(await heights(), `${language}: nothing jumps when the phone comes`).toEqual(kept);
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 900 });
+      const hidden = await page
+        .locator('.papo')
+        .evaluateAll((all) => all.map((chat) => chat.scrollHeight - chat.clientHeight));
+      expect(hidden, `${language} ${width}: what does not fit`).toEqual([0, 0]);
+    }
+    await context.close();
+  }
 });

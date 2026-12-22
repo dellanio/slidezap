@@ -54,7 +54,7 @@
   /* As tall as the phone with its label and buttons, so that nothing jumps when it comes. */
   .lugar {
     display: grid;
-    min-height: 738px;
+    min-height: 760px;
     background: var(--indigo);
   }
 
@@ -72,7 +72,7 @@
     }
 
     .lugar {
-      min-height: calc(min(76vw, 300px) * 2.04 + 144px);
+      min-height: calc(min(76vw, 300px) * 2.04 + 162px);
     }
   }
 </style>
