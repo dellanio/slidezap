@@ -369,10 +369,13 @@ test('an account being deleted leads any panel screen to the end of it', async (
   const painel = await Painel.open(browser);
   const { page } = painel;
   await painel.signIn(owner);
+  // With an answer still on its way, the dashboard would leave by itself during the reload.
+  await expect(page.getByText('0 de 3 espaços usados')).toBeVisible();
 
   // Started somewhere else: this browser learns it from the server's 410.
   await setStatus(request, owner.uid, 'deleting');
-  await page.reload();
+  // The page leaves for the other one before it has finished loading.
+  await page.reload({ waitUntil: 'commit' });
   await expect(page).toHaveURL('/app/conta');
   await expect(painel.heading('Exclusão pela metade')).toBeVisible();
   await painel.button('Concluir a exclusão').click();
