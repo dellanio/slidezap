@@ -139,7 +139,7 @@ describe('images over the audience socket', () => {
     remote.send({ type: 'poll', open: true });
     await remote.settle();
     phone.send({ type: 'vote', choice: 'up' });
-    remote.send({ type: 'blackout', on: true });
+    remote.send({ type: 'qrExpand', on: true });
     await nextBatch();
     await quiet(phone);
     expect(phone.frames).toHaveLength(1);
@@ -163,6 +163,27 @@ describe('images over the audience socket', () => {
 
     remote.send({ type: 'share', on: true });
     expect(await frames(paused, 1)).toEqual([hash(2)]);
+    expect(await frames(phone, 2)).toEqual([hash(1), hash(2)]);
+  });
+
+  it('sends nothing while the screen is black, and the slide on stage once it is lit', async () => {
+    const { room, reads, hash } = await openImageRoom();
+    const remote = await connectDevice(room, 'remote');
+    const phone = await join(room.code, 1);
+    await frames(phone, 1);
+
+    remote.send({ type: 'blackout', on: true });
+    remote.send({ type: 'nav', dir: 'next' });
+    await remote.settle();
+    await quiet(phone);
+    const late = await join(room.code, 2);
+    await quiet(late);
+    expect(phone.frames).toHaveLength(1);
+    expect(late.frames).toEqual([]);
+    expect(reads).toEqual([hash(1)]);
+
+    remote.send({ type: 'blackout', on: false });
+    expect(await frames(late, 1)).toEqual([hash(2)]);
     expect(await frames(phone, 2)).toEqual([hash(1), hash(2)]);
   });
 

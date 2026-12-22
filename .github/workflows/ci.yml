@@ -82,7 +82,17 @@ jobs:
             ~/.cache/ms-playwright
           key: e2e-tools-${{ hashFiles('pnpm-lock.yaml') }}
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium webkit
+      # Half a minute on most runners. On some, the package mirror is so slow that it takes the
+      # whole time of the job: leave it for the next one of the list.
+      - name: Install the packages the browsers need
+        run: |
+          packages() { sudo env "PATH=$PATH" timeout -k 10 "$1" node_modules/.bin/playwright install-deps chromium webkit; }
+          packages 150 || {
+            sudo sed -i '/azure/d' /etc/apt/apt-mirrors.txt
+            sudo dpkg --configure -a
+            packages 600
+          }
+      - run: pnpm exec playwright install chromium webkit
       - run: pnpm build
       - run: pnpm budgets
       # See scripts/e2e-server.mjs

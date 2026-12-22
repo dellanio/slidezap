@@ -14,7 +14,7 @@ describe('diffView and applyPatch', () => {
   it('is null when nothing visible changed', () => {
     const state = makeState(deck);
     expect(diffView(view(state), view(state))).toBeNull();
-    expect(diffView(view(state), view(step(state, { type: 'blackout', on: true })))).toBeNull();
+    expect(diffView(view(state), view(step(state, { type: 'qrExpand', on: true })))).toBeNull();
   });
 
   it('appends newly released slides and links', () => {

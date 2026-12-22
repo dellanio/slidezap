@@ -481,7 +481,9 @@ test('the remote says when nobody is there and when the screen may go dark', asy
   });
   await remoto.scan(room);
   const page = remoto.page;
-  await expect(page.getByText('Telão sem conexão. Use o teclado ou o passador.')).toBeVisible();
+  // Not a warning: this talk never had a big screen.
+  await expect(page.getByText('Sem telão. A plateia acompanha pelo celular.')).toBeVisible();
+  await expect(page.getByText('Telão sem conexão. Use o teclado ou o passador.')).toHaveCount(0);
   await expect(page.getByText('Ninguém na sala ainda.')).toBeVisible();
   await page.getByRole('button', { name: 'Ponteiro' }).click();
   await expect(page.getByText('O celular não deixou segurar a tela acesa.')).toBeVisible();

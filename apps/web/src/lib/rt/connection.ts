@@ -262,8 +262,8 @@ export class RoomConnection<R extends Role> {
         this.emit('pointer', message);
         return;
       case 'metrics': {
-        const { connected, reactions10s, screenOnline } = message;
-        this.metrics = { connected, reactions10s, screenOnline };
+        const { connected, reactions10s, screenOnline, screenPaired } = message;
+        this.metrics = { connected, reactions10s, screenOnline, screenPaired };
         break;
       }
       case 'myVote':

@@ -67,6 +67,7 @@ function publicState(patch: Partial<PublicState> = {}): PublicState {
     slide: 1,
     maxSlideReached: 1,
     shareOn: true,
+    blackout: false,
     slides: [{ n: 1, title: 'Capa', w: 1280, h: 720, h1280: 'a', h1920: 'b' }],
     links: [],
     poll: null,
@@ -192,10 +193,21 @@ describe('opening the room', () => {
     socket().receive({ type: 'pointer', off: true });
     off();
     socket().receive({ type: 'pointer', off: true });
-    socket().receive({ type: 'metrics', connected: 9, reactions10s: 1, screenOnline: true });
+    socket().receive({
+      type: 'metrics',
+      connected: 9,
+      reactions10s: 1,
+      screenOnline: true,
+      screenPaired: true,
+    });
     expect(bursts).toEqual([{ clap: 2 }, { heart: 1 }]);
     expect(pointers).toEqual([{ type: 'pointer', off: true }]);
-    expect(connection.metrics).toEqual({ connected: 9, reactions10s: 1, screenOnline: true });
+    expect(connection.metrics).toEqual({
+      connected: 9,
+      reactions10s: 1,
+      screenOnline: true,
+      screenPaired: true,
+    });
   });
 
   it('sends nothing and queues nothing without a connection', () => {

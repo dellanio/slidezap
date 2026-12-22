@@ -11,6 +11,8 @@
     /** The 1920 image, requested only when `grande` is set. */
     srcGrande?: string | null;
     grande?: boolean;
+    /** Turns the box black, whatever the image, and says this on it. */
+    preto?: string | null;
   }
 
   let {
@@ -21,6 +23,7 @@
     src = null,
     srcGrande = null,
     grande = false,
+    preto = null,
   }: Props = $props();
 
   const t = $derived(common());
@@ -37,8 +40,10 @@
   }
 </script>
 
-<figure class="slide" style:aspect-ratio="{largura} / {altura}">
-  {#if url && url !== failed}
+<figure class={['slide', { preto }]} style:aspect-ratio="{largura} / {altura}">
+  {#if preto}
+    <figcaption>{preto}</figcaption>
+  {:else if url && url !== failed}
     <img
       src={url}
       alt="{t.slide(numero)}: {titulo}"
@@ -77,6 +82,15 @@
     height: 100%;
     padding: 6cqi;
     line-height: 1.2;
+  }
+
+  /* As on the wall: the one colour outside the palette. */
+  .preto {
+    background: #000;
+    color: var(--papel);
+    font-size: clamp(16px, 5cqi, 24px);
+    font-weight: 700;
+    text-align: center;
   }
 
   .numero {

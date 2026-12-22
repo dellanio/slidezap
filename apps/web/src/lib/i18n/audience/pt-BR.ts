@@ -16,6 +16,7 @@ const ptBR = {
   refused: 'Recarregue a página para tentar de novo.',
   reload: 'Recarregar a página',
   paused: 'O apresentador pausou a imagem.',
+  blackout: 'O apresentador apagou a tela.',
   previous: 'Slide anterior',
   next: 'Próximo slide',
   backToLive: 'Voltar ao vivo',

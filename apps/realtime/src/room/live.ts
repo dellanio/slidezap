@@ -387,6 +387,7 @@ export class LiveRoom implements OutboxSource {
       connected: this.#connected(now),
       reactions10s: this.activity.reactions10s(now),
       screenOnline: this.#screenOnline(now),
+      screenPaired: this.store.tokenHashes('screen').length > 0,
     };
   }
 
