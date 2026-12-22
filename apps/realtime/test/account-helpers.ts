@@ -198,11 +198,32 @@ export async function dumpDatabase(): Promise<Map<string, RawDocument>> {
   );
 }
 
+/** Empties the emulator's database, for tests that look at everything in it. */
+export async function resetDatabase(): Promise<void> {
+  const url = `http://${env.FIRESTORE_EMULATOR_HOST}/emulator/v1/projects/${project}`;
+  const response = await fetch(`${url}/databases/(default)/documents`, { method: 'DELETE' });
+  expect(response.status).toBe(200);
+}
+
+export const quota = () => env.QUOTA.get(env.QUOTA.idFromName('global'));
+
+/** The decks the quota object is counting, with their sizes. */
+export function quotaDecks(): Promise<Record<string, number>> {
+  return runInDurableObject(quota(), (_quota, state) => {
+    const exists = state.storage.sql.exec("SELECT 1 FROM sqlite_master WHERE name = 'storage'");
+    if (!exists.toArray().length) return {};
+    const rows = state.storage.sql.exec<{ deck_id: string; bytes: number }>(
+      'SELECT deck_id, bytes FROM storage',
+    );
+    return Object.fromEntries(rows.toArray().map((row) => [row.deck_id, row.bytes]));
+  });
+}
+
 /** Every Durable Object that has ever stored something. */
 export async function storedObjects(): Promise<string[]> {
-  const spaces = await Promise.all(
-    [env.ROOM, env.DECK, env.QUOTA].map((space) => listDurableObjectIds(space)),
-  );
+  // Only the ids are asked for, so the classes behind the namespaces do not matter.
+  const namespaces: DurableObjectNamespace[] = [env.ROOM, env.DECK, env.QUOTA];
+  const spaces = await Promise.all(namespaces.map((space) => listDurableObjectIds(space)));
   return spaces.flatMap((ids) => ids.map(String)).sort();
 }
 

@@ -12,6 +12,7 @@ import {
   type DeleteAccountResponse,
   type EndRoomResponse,
   type ErrorCode,
+  type FlagRequest,
   type ImageSize,
   type ImageUploadResponse,
   type MeResponse,
@@ -42,6 +43,8 @@ export interface ApiOptions {
   fetch?: typeof fetch;
   /** The server no longer accepts the session. */
   unauthenticated?(): void;
+  /** The account is being deleted: all that is left to do with it is to finish. */
+  accountDeleting?(): void;
 }
 
 interface Call {
@@ -94,6 +97,7 @@ export function createApi(options: ApiOptions) {
     if (!response.ok) {
       const failure = await failureOf(response);
       if (failure.code === 'unauthenticated') options.unauthenticated?.();
+      if (failure.code === 'account_deleting') options.accountDeleting?.();
       throw failure;
     }
     if (response.status === 204) return undefined as T;
@@ -142,6 +146,9 @@ export function createApi(options: ApiOptions) {
     endRoom: (id: string) => call<EndRoomResponse>('POST', `${room(id)}/end`),
     deleteRoom: (id: string) => call<void>('DELETE', room(id)),
     report: (id: string) => call<ReportResponse>('GET', `${room(id)}/report`),
+
+    flag: (code: string, body: FlagRequest) =>
+      call<void>('POST', `/api/j/${part(code)}/flag`, { body, anonymous: true }),
   };
 }
 

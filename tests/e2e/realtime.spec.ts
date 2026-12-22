@@ -523,10 +523,23 @@ test('the accents of the call on the big screen are not cut off', async ({ brows
   await telao.close();
 });
 
-test('audience and remote: join, advance, vote and end @webkit', async ({ browser, request }) => {
+test('[S7] audience and remote: join, follow, vote, react, links and reconnect @webkit', async ({
+  browser,
+  request,
+}) => {
   const room = await openTestRoom(request);
-  const { telao, remoto, plateia } = await joinTalk(browser, room);
+  const telao = await Telao.open(browser);
+  await telao.pair(room);
+  const remoto = await Remoto.open(browser);
+  await remoto.scan(room);
+  const plateia = await Plateia.open(browser);
+  const network = await cuttableNetwork(plateia);
+  await plateia.context.route('https://example.org/**', (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<title>exemplo</title>' }),
+  );
+  await plateia.enter(room);
   await plateia.expectSlideImage(1, room.titleOf(1));
+  await expect(remoto.page.getByText('1 na sala')).toBeVisible();
 
   for (let n = 2; n <= 3; n += 1) {
     await remoto.next();
@@ -537,7 +550,13 @@ test('audience and remote: join, advance, vote and end @webkit', async ({ browse
   await remoto.previous();
   await plateia.expectSlide(2, room);
 
+  await plateia.react('Palmas');
+  await expect(plateia.page.getByText('Enviado')).toBeVisible();
+  await expect(remoto.page.getByText('1 reação nos últimos 10 s')).toBeVisible();
+
   await remoto.tap(remoto.poll);
+  await plateia.option('Concordo').click();
+  await telao.expectScore(1, 0);
   await plateia.option('Discordo').click();
   await expect(plateia.option('Discordo')).toHaveAttribute('aria-pressed', 'true');
   await telao.expectScore(0, 1);
@@ -545,8 +564,36 @@ test('audience and remote: join, advance, vote and end @webkit', async ({ browse
   await remoto.tap(remoto.poll);
   await plateia.expectSlide(2, room);
 
+  const popup = plateia.page.waitForEvent('popup');
+  await plateia.page.getByRole('link', { name: /Guia de arborização/ }).click();
+  await (await popup).close();
+
+  // The network drops, the talk goes on, and the phone comes back to where it is.
+  await network.cut();
+  await expect(plateia.page.getByText('Sem conexão. Tentando de novo…')).toBeVisible();
+  await expect(remoto.page.getByText('0 na sala')).toBeVisible();
+  await remoto.next();
+  await telao.expectSlide(3, room);
+  await plateia.expectSlide(2, room);
+  await network.restore();
+  await plateia.expectSlide(3, room);
+  await expect(plateia.page.getByText('Sem conexão. Tentando de novo…')).toHaveCount(0);
+  await expect(remoto.page.getByText('1 na sala')).toBeVisible();
+
   await remoto.end();
   await plateia.expectLinksPage(room, 3);
+  await expect
+    .poll(async () => {
+      const report = await request.get(`/api/rooms/${room.id}/report`, {
+        headers: { authorization: `Bearer ${room.owner.token}` },
+      });
+      return ((await report.json()) as { summary: unknown }).summary;
+    })
+    .toMatchObject({
+      reactionsTotal: 1,
+      polls: [{ slide: 2, up: 0, down: 1 }],
+      topLinks: [{ label: 'Guia de arborização', clicks: 1 }],
+    });
 
   expectNoPageErrors(telao, remoto, plateia);
   await Promise.all([telao.close(), remoto.close(), plateia.close()]);
@@ -587,7 +634,7 @@ function spills(page: Page): Promise<string[]> {
   });
 }
 
-test('[S5] remote without the web font keeps every word inside its button @webkit', async ({
+test('[S5] [S7] remote without the web font keeps every word inside its button @webkit', async ({
   browser,
   request,
 }) => {
@@ -808,3 +855,104 @@ test('[S6] axe finds nothing serious or critical on the live screens', async ({
   expectNoPageErrors(telao, remoto, plateia);
   await Promise.all([telao.close(), remoto.close(), plateia.close()]);
 });
+
+/** Sends every WebSocket of the page away with a close code of the room. */
+async function turnAway(screen: Plateia, code: number): Promise<void> {
+  await screen.page.routeWebSocket(/\/ws\//, (socket) => void socket.close({ code }));
+}
+
+for (const theme of ['ultravioleta', 'escura'] as const) {
+  test(`[S6] axe finds nothing serious on the waiting and refusal screens, theme ${theme}`, async ({
+    browser,
+    request,
+  }) => {
+    const room = await openTestRoom(request, { theme });
+    const opened: { close(): Promise<void>; errors: string[] }[] = [];
+    const phone = async () => {
+      const each = await Plateia.open(browser);
+      opened.push(each);
+      return each;
+    };
+    const check = (page: Page, state: string) => expectAccessible(page, `${theme}: ${state}`);
+    const heading = (page: Page, name: string | RegExp) =>
+      expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+
+    const telao = await Telao.open(browser);
+    opened.push(telao);
+    await telao.pair(room);
+    const remoto = await Remoto.open(browser);
+    opened.push(remoto);
+    await remoto.scan(room);
+    await remoto.next();
+    await remoto.next();
+    await telao.expectSlide(3, room);
+
+    // The network goes away under a phone that was following.
+    const cut = await phone();
+    const network = await cuttableNetwork(cut);
+    await cut.page.goto(`/j/${room.code}`);
+    await cut.expectSlide(3, room);
+    await network.cut();
+    await expect(cut.page.getByText('Sem conexão. Tentando de novo…')).toBeVisible();
+    await expect(cut.page.locator('html')).toHaveAttribute('data-theme', theme);
+    await check(cut.page, 'audience reconnecting');
+    await network.restore();
+
+    const full = await phone();
+    await turnAway(full, 4003);
+    await full.page.goto(`/j/${room.code}`);
+    await heading(full.page, 'Sala cheia');
+    await expect(full.page.getByRole('link', { name: /Guia de arborização/ })).toBeVisible();
+    await expect(full.page.locator('html')).toHaveAttribute('data-theme', theme);
+    await check(full.page, 'audience full room');
+
+    const slow = await phone();
+    await blockWebSockets(slow);
+    await slow.page.goto(`/j/${room.code}`);
+    await expect(slow.page.getByText('Conexão limitada.', { exact: false })).toBeVisible({
+      timeout: 20_000,
+    });
+    await check(slow.page, 'audience over HTTP');
+
+    // Screens without a room have no theme of the talk: once is enough.
+    if (theme === 'ultravioleta') {
+      const gone = await phone();
+      await turnAway(gone, 4004);
+      await gone.page.route('**/api/j/*/state*', (route) =>
+        route.fulfill({ status: 410, json: { error: { code: 'gone', message: 'gone' } } }),
+      );
+      await gone.page.goto(`/j/${room.code}`);
+      await expect(gone.page.getByText('Esta palestra já saiu do ar.')).toBeVisible();
+      await check(gone.page, 'audience talk gone');
+
+      const stranger = await Remoto.open(browser);
+      opened.push(stranger);
+      await stranger.page.goto(`/remote/${room.code}`);
+      await heading(stranger.page, /.+/);
+      await expect(stranger.forward).toHaveCount(0);
+      await check(stranger.page, 'remote not paired');
+
+      const missing = await Telao.open(browser);
+      opened.push(missing);
+      await missing.page.goto('/screen/ZZZZ');
+      await heading(missing.page, 'Sala não encontrada');
+      await check(missing.page, 'screen of a room that does not exist');
+    }
+
+    // Another phone takes over as the remote.
+    const paired = await request.post(`/api/rooms/${room.id}/pair`, {
+      headers: { authorization: `Bearer ${room.owner.token}` },
+      data: { kind: 'remote' },
+    });
+    const { url } = (await paired.json()) as { url: string };
+    const second = await Remoto.open(browser);
+    opened.push(second);
+    await second.page.goto(url);
+    await expect(second.forward).toBeEnabled();
+    await expect(remoto.forward).toHaveCount(0);
+    await check(remoto.page, 'remote replaced');
+
+    expect(opened.flatMap((each) => each.errors)).toEqual([]);
+    await Promise.all(opened.map((each) => each.close()));
+  });
+}

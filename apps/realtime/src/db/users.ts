@@ -65,6 +65,44 @@ export function userStore(db: Firestore, config: ReturnType<typeof configStore>)
     get,
 
     /**
+     * The first step of deleting an account, after which it may only finish being deleted.
+     * False when there is no account.
+     */
+    markDeleting(uid: string): Promise<boolean> {
+      return db.transaction(async (tx) => {
+        const [doc] = await tx.get(userPath(uid));
+        if (!doc) return false;
+        const account = toAccount(doc);
+        if (account.status !== 'deleting') {
+          tx.update(userPath(uid), {
+            status: 'deleting',
+            blocked: account.status === 'blocked',
+            rev: account.rev + 1,
+          });
+        }
+        return true;
+      });
+    },
+
+    /**
+     * The last step. A blocked account leaves its block behind and nothing else, so deleting
+     * it is not a way out of the block.
+     */
+    finishDeletion(uid: string): Promise<void> {
+      return db.transaction(async (tx) => {
+        const [doc] = await tx.get(userPath(uid));
+        if (!doc) return;
+        const account = toAccount(doc);
+        if (account.status !== 'deleting') return;
+        if (doc.data['blocked'] === true) {
+          tx.set(userPath(uid), { status: 'blocked', rev: account.rev + 1 });
+        } else {
+          tx.delete(userPath(uid));
+        }
+      });
+    },
+
+    /**
      * A visit to the panel. The first one creates the account when there is an invite or sign-up
      * is open, and marks the invite in the same step. Otherwise nothing at all is written.
      */

@@ -3,6 +3,7 @@ import {
   CLOSE,
   createRoomState,
   LIMITS,
+  ROOM_CEILINGS,
   SCREEN_SILENCE_MS,
   takeTokens,
   type Metrics,
@@ -17,15 +18,20 @@ import {
 import { Activity } from './activity.js';
 import { SlidePush, visibleImage, type LoadImage } from './images.js';
 import { Outbox, type OutboxSource } from './outbox.js';
+import { defaultLimits, Roster, type RoomLimits } from './roster.js';
 import type { RoomCreateInput } from './rpc.js';
 import { attachmentOf, broadcast, close, openSockets } from './sockets.js';
 import { RoomStore, type RoomRecord } from './store.js';
 import { buildSummary } from './summary.js';
 import { Tally } from './tally.js';
 import { Timers } from './timers.js';
+import { UsageMeter } from './usage.js';
+import { quotaStub } from '../quota/client.js';
+import type { Env } from '../env.js';
 
 const REACTION_RATE = { burst: LIMITS.reactionBurst, refillMs: LIMITS.reactionRefillMs };
 const POINTER_RATE = { burst: 3, refillMs: 1000 / LIMITS.pointersPerSecond };
+const VOTE_RATE = { burst: ROOM_CEILINGS.voteBurst, refillMs: ROOM_CEILINGS.voteRefillMs };
 /** Allowances kept for HTTP devices; past this the map starts over. */
 const HTTP_BUCKETS_MAX = 500;
 
@@ -36,6 +42,13 @@ export interface MyVote {
   choice: VoteChoice | null;
 }
 
+export interface VoteOutcome {
+  /** The vote that stands. */
+  mine: MyVote;
+  /** True when a ceiling kept an open poll from taking the choice. */
+  refused: boolean;
+}
+
 /** The talk itself: applies commands and audience actions on top of storage and sockets. */
 export class LiveRoom implements OutboxSource {
   readonly store: RoomStore;
@@ -43,20 +56,28 @@ export class LiveRoom implements OutboxSource {
   readonly outbox: Outbox;
   readonly tally: Tally;
   readonly images: SlidePush;
+  readonly usage: UsageMeter;
   readonly activity = new Activity();
+  /** Replaceable, so tests can lower the ceilings. */
+  readonly limits: RoomLimits = defaultLimits();
+  readonly roster: Roster;
+  /** How often each device has written its vote lately. Losing it on a restart costs nothing. */
+  readonly #voteBuckets = new Map<string, TokenBucket>();
   readonly #ctx: DurableObjectState;
   #record: RoomRecord | null = null;
   #deck: RoomDeck | null = null;
   readonly #httpBuckets = new Map<string, TokenBucket>();
   #pointerBucket: TokenBucket | null = null;
 
-  constructor(ctx: DurableObjectState, load: LoadImage, pushImages: boolean) {
+  constructor(ctx: DurableObjectState, env: Env, load: LoadImage, pushImages: boolean) {
     this.#ctx = ctx;
     this.store = new RoomStore(ctx.storage);
+    this.roster = new Roster(this.store, this.limits);
     this.timers = new Timers(ctx.storage, this.store);
     this.outbox = new Outbox(ctx, this);
     this.tally = new Tally(this.store);
     this.images = new SlidePush(ctx, this, load, pushImages);
+    this.usage = new UsageMeter(ctx, this.store, (spent) => quotaStub(env).add(spent));
   }
 
   // ------------------------------------------------------------ loading
@@ -137,8 +158,12 @@ export class LiveRoom implements OutboxSource {
 
     const summary = buildSummary(this.store, this.deck(), state);
     this.store.saveSummary({ summary, failures: 0, saved: false });
+    // Speaker notes have no use once the talk is over, so the links page does not keep them.
+    this.#deck = { ...this.deck(), notes: {} };
+    this.store.saveDeck(this.#deck);
     await this.timers.clear('idle');
     await this.timers.set('links', linksUntil);
+    this.usage.flush(now, true);
     return summary;
   }
 
@@ -155,7 +180,10 @@ export class LiveRoom implements OutboxSource {
     this.images.reset();
     this.tally.reset();
     this.activity.reset();
+    this.usage.reset();
     this.timers.reset();
+    this.roster.reset();
+    this.#voteBuckets.clear();
     this.#httpBuckets.clear();
     this.#pointerBucket = null;
   }
@@ -170,16 +198,25 @@ export class LiveRoom implements OutboxSource {
 
     const imageBefore = this.images.enabled ? visibleImage(record.state, this.deck()) : null;
     this.outbox.hold(record);
+    const shown = record.state.maxSlideReached;
     record.state = state;
+    // Every phone in the room fetches the image of a slide it sees for the first time.
+    if (state.maxSlideReached > shown) this.usage.worker(this.#connected(now));
     let immediate = false;
     for (const effect of effects) {
       if (effect.type === 'flush') immediate ||= effect.immediate;
-      if (effect.type === 'pollOpened') this.store.openPoll(effect.pollId, effect.slide, now);
+      if (effect.type === 'pollOpened') {
+        this.store.openPoll(effect.pollId, effect.slide, now);
+        record.voteChanges = 0;
+        this.#voteBuckets.clear();
+      }
       if (effect.type === 'pollClosed') this.store.closePoll(effect.pollId, now);
     }
     if (immediate) this.outbox.flush(record);
     else this.outbox.schedule();
-    this.save(record);
+    // A vote is already in its own table, which is what a restart counts from. The score is
+    // saved once by the batch turn, however many votes it gathered.
+    if (command.type !== 'vote') this.save(record);
     // After the delta, so that a phone knows the slide before its image arrives.
     if (this.images.enabled && visibleImage(state, this.deck()) !== imageBefore) {
       this.#ctx.waitUntil(this.images.changed());
@@ -187,14 +224,35 @@ export class LiveRoom implements OutboxSource {
   }
 
   /** One vote per device, changeable while the poll is open. Null when there is no poll. */
-  vote(pid: string, choice: VoteChoice, now: number): MyVote | null {
-    const poll = this.record()?.state.poll;
-    if (!poll) return null;
+  vote(pid: string, choice: VoteChoice, now: number): VoteOutcome | null {
+    const record = this.record();
+    const poll = record?.state.poll;
+    if (!record || !poll) return null;
     const previous = this.store.vote(poll.id, pid);
-    if (!poll.open) return { pollId: poll.id, choice: previous };
-    if (previous !== choice) this.store.putVote(poll.id, pid, choice);
+    const standing = { mine: { pollId: poll.id, choice: previous }, refused: false };
+    if (!poll.open || previous === choice) return standing;
+    if (!this.counts(pid, now) || !this.#mayWriteVote(record, pid, previous, now)) {
+      return { ...standing, refused: true };
+    }
+    this.store.putVote(poll.id, pid, choice);
     this.apply({ type: 'vote', choice, previous }, now);
-    return { pollId: poll.id, choice };
+    return { mine: { pollId: poll.id, choice }, refused: false };
+  }
+
+  /** Spends the allowance of the device and, for a change of mind, that of the poll. */
+  #mayWriteVote(
+    record: RoomRecord,
+    pid: string,
+    previous: VoteChoice | null,
+    now: number,
+  ): boolean {
+    const changes = record.voteChanges ?? 0;
+    if (previous && changes >= this.limits.voteChangesPerPoll) return false;
+    const taken = takeTokens(this.#voteBuckets.get(pid) ?? null, 1, now, VOTE_RATE);
+    if (taken.granted === 0) return false;
+    this.#voteBuckets.set(pid, taken.bucket);
+    if (previous) record.voteChanges = changes + 1;
+    return true;
   }
 
   myVote(pid: string): MyVote | null {
@@ -254,6 +312,24 @@ export class LiveRoom implements OutboxSource {
 
   // ------------------------------------------------------------ presence
 
+  /**
+   * A device that says who it is. A new one fetches the image on screen. False when the room is
+   * at a ceiling and this one is left out of the numbers.
+   */
+  see(pid: string, now: number): boolean {
+    const seen = this.roster.admit(pid, now);
+    if (seen === 'joined') this.usage.worker(1);
+    return seen !== 'refused';
+  }
+
+  /** True when what this device does is counted. One left out before may get in now. */
+  counts(pid: string, now: number): boolean {
+    if (this.roster.has(pid)) return true;
+    if (!this.see(pid, now)) return false;
+    this.presenceChanged(now);
+    return true;
+  }
+
   /** `leaving` is a socket that is closing and may still look open. */
   presenceChanged(now: number, leaving?: WebSocket): void {
     this.tally.notePresence(this.#connected(now, leaving), now);
@@ -273,10 +349,13 @@ export class LiveRoom implements OutboxSource {
    * after `hello`: an anonymous socket may be a reconnection of a device already counted.
    */
   #connected(now: number, leaving?: WebSocket): number {
-    const devices = new Set<string>(this.activity.httpDevices(now));
+    const devices = new Set<string>();
+    for (const pid of this.activity.httpDevices(now)) {
+      if (this.roster.has(pid)) devices.add(pid);
+    }
     for (const ws of openSockets(this.#ctx, 'audience')) {
       const { pid } = attachmentOf(ws);
-      if (pid && ws !== leaving) devices.add(pid);
+      if (pid && ws !== leaving && this.roster.has(pid)) devices.add(pid);
     }
     return devices.size;
   }

@@ -167,6 +167,44 @@ export class Telao extends Screen {
     await expect(this.score('Discordo')).toHaveText(new RegExp(`^\\s*Discordo\\s*${down}\\s*$`));
   }
 
+  /** Red, green, blue and alpha of the pointer layer, at a fraction of the picture. */
+  canvasPixel(x: number, y: number): Promise<number[]> {
+    return this.page.locator('canvas.ponteiro').evaluate(
+      (node, at) => {
+        const canvas = node as HTMLCanvasElement;
+        const context = canvas.getContext('2d');
+        if (!context) throw new Error('no 2d context');
+        const column = Math.min(Math.floor(at.x * canvas.width), canvas.width - 1);
+        const row = Math.min(Math.floor(at.y * canvas.height), canvas.height - 1);
+        return [...context.getImageData(column, row, 1, 1).data];
+      },
+      { x, y },
+    );
+  }
+
+  /**
+   * Counts the reactions that start climbing from now on, by kind: each one leaves the page
+   * again when it reaches the top, so looking at any one moment would miss some.
+   */
+  async watchReactions(): Promise<() => Promise<Record<string, number>>> {
+    const seen = await this.page.evaluateHandle(() => {
+      const counts: Record<string, number> = {};
+      new MutationObserver((changes) => {
+        for (const change of changes) {
+          for (const node of change.addedNodes) {
+            if (!(node instanceof Element) || !node.classList.contains('reacao')) continue;
+            const kind = [...node.classList].find((each) =>
+              ['clap', 'heart', 'idea', 'laugh', 'wow', 'fire'].includes(each),
+            );
+            if (kind) counts[kind] = (counts[kind] ?? 0) + 1;
+          }
+        }
+      }).observe(document, { subtree: true, childList: true });
+      return counts;
+    });
+    return () => seen.jsonValue();
+  }
+
   /** The brightest channel of anything on the wall: 0 is a wall with nothing glowing. */
   async brightest(): Promise<number> {
     const png = (await this.page.screenshot()).toString('base64');
@@ -312,6 +350,10 @@ export class Plateia extends Screen {
 
   async expectSlide(n: number, room: TestRoom, timeout?: number): Promise<void> {
     await expect(this.heading(n, room)).toBeVisible(timeout ? { timeout } : undefined);
+  }
+
+  async react(label: 'Palmas' | 'Amei' | 'Boa ideia'): Promise<void> {
+    await this.page.getByRole('button', { name: label, exact: true }).click();
   }
 
   option(side: 'Concordo' | 'Discordo'): Locator {

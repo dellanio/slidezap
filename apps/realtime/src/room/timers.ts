@@ -39,8 +39,12 @@ export class Timers {
     const next = this.#store.nextDue();
     const current = await this.#storage.getAlarm();
     if (next === current) return;
-    if (next === null) await this.#storage.deleteAlarm();
-    else await this.#storage.setAlarm(next);
+    if (next === null) {
+      await this.#storage.deleteAlarm();
+    } else {
+      this.#store.countRow();
+      await this.#storage.setAlarm(next);
+    }
   }
 
   reset(): void {

@@ -20,8 +20,10 @@
 <div class="placar" role="group" aria-label={t.pollResult}>
   {#each sides as side (side.id)}
     <p class={side.id} style:flex-grow={side.share}>
-      <Icone nome={side.icon} tamanho="40px" />
-      <span class="nome">{side.label}</span>
+      <span class="lado">
+        <Icone nome={side.icon} tamanho="40px" />
+        <span class="nome">{side.label}</span>
+      </span>
       <span class="numero titulo">{side.count}</span>
     </p>
   {/each}
@@ -53,6 +55,13 @@
   .nao {
     background: var(--indigo);
     color: var(--papel);
+  }
+
+  /* One over the other: side by side they would be wider than a small share of the votes. */
+  .lado {
+    display: grid;
+    justify-items: center;
+    line-height: 1.2;
   }
 
   .numero {

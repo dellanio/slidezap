@@ -4,6 +4,9 @@
 //   node scripts/load.mjs --url http://localhost:8787 --dev-room \
 //     --connections 150 --seconds 30 [--react] [--images ws|http] [--json]
 //
+// The exit code is 0 when every phone the room can take is still connected and on the last slide,
+// and every phone above the capacity was closed with 4003. See docs/LOAD-TEST.md.
+//
 // `--dev-room` opens a room of its own, as a new account of the panel would. It needs the Auth and
 // Firestore emulators the Worker uses, found through FIREBASE_AUTH_EMULATOR_HOST (default
 // 127.0.0.1:9099) and FIRESTORE_EMULATOR_HOST (default 127.0.0.1:8080).
@@ -11,6 +14,9 @@
 // Against a room that already exists, give `--code CODE`, and `--remote-url URL` (the remote
 // address with its secret) to drive the slides from here.
 //
+//   --react-every MS  how often each phone reacts with --react (default 1000, as the page does)
+//   --nav-every MS    how often the slide changes (default 2000; 0 never changes it)
+//   --capacity N      phones one room takes (default 300)
 //   --images ws    wait for the image on the socket, as a phone does when the room announces it
 //   --images http  always ask for it over HTTP (default)
 //   --no-deflate   do not offer WebSocket compression (browsers do offer it)
@@ -28,6 +34,9 @@ const { values: args } = parseArgs({
     connections: { type: 'string', default: '150' },
     seconds: { type: 'string', default: '30' },
     react: { type: 'boolean', default: false },
+    'react-every': { type: 'string', default: '1000' },
+    'nav-every': { type: 'string', default: '2000' },
+    capacity: { type: 'string', default: '300' },
     images: { type: 'string', default: 'http' },
     'remote-url': { type: 'string' },
     'dev-room': { type: 'boolean', default: false },
@@ -39,17 +48,23 @@ const { values: args } = parseArgs({
 
 const connections = Number(args.connections);
 const seconds = Number(args.seconds);
+const reactEveryMs = Number(args['react-every']);
+const navEveryMs = Number(args['nav-every']);
+const capacity = Number(args.capacity);
 if (
   !args.url ||
   !(args.code || args['dev-room']) ||
   !['ws', 'http'].includes(args.images) ||
   !(Number.isInteger(connections) && connections > 0) ||
-  !(seconds > 0)
+  !(seconds > 0) ||
+  !(reactEveryMs > 0) ||
+  !(navEveryMs >= 0) ||
+  !(Number.isInteger(capacity) && capacity > 0)
 ) {
   console.error(
     'usage: node scripts/load.mjs --url URL (--code CODE | --dev-room) [--connections N]\n' +
-      '  [--seconds S] [--react] [--images ws|http] [--remote-url URL] [--no-deflate]\n' +
-      '  [--origin URL] [--json]',
+      '  [--seconds S] [--react] [--react-every MS] [--nav-every MS] [--capacity N]\n' +
+      '  [--images ws|http] [--remote-url URL] [--no-deflate] [--origin URL] [--json]',
   );
   process.exit(2);
 }
@@ -60,8 +75,7 @@ const origin = args.origin ?? base;
 
 const RAMP_MS = 2000;
 const JOIN_TIMEOUT_MS = 20_000;
-const NAV_EVERY_MS = 2000;
-const REACT_EVERY_MS = 1000;
+const ROOM_FULL = 4003;
 const PING_EVERY_MS = 25_000;
 const PING = '{"type":"ping"}';
 /** As the audience page: how long it waits for a frame before asking over HTTP. */
@@ -131,7 +145,8 @@ async function createAccount() {
 
 /** A room of its own, with images of a realistic size (60 to 120 KB) for the phones. */
 async function createDevRoom() {
-  const count = Math.min(120, Math.floor((seconds * 1000) / NAV_EVERY_MS) + 2);
+  const changes = navEveryMs ? Math.floor((seconds * 1000) / navEveryMs) : 0;
+  const count = Math.min(120, changes + 2);
   const headers = await createAccount();
   const api = async (method, path, body, extra = {}) => {
     const response = await send(base + path, { method, body, headers: { ...headers, ...extra } });
@@ -216,6 +231,11 @@ class Phone {
   /** Arrival times while measuring, of text messages and of everything. */
   texts = [];
   all = [];
+  /** Text messages apart: sent at once by a slide change, or in one of the room's turns. */
+  atOnce = [];
+  batched = [];
+  /** The code of the socket close that was not asked for from here. */
+  closedWith = null;
   timers = [];
   openedAt = 0;
 
@@ -240,7 +260,9 @@ class Phone {
       this.quiet();
       if (this.waiting) clearTimeout(this.waiting.timer);
       this.waiting = null;
-      if (!closing) measures.closed[status] = (measures.closed[status] ?? 0) + 1;
+      if (closing) return;
+      this.closedWith = status;
+      measures.closed[status] = (measures.closed[status] ?? 0) + 1;
     });
   }
 
@@ -252,8 +274,8 @@ class Phone {
     const message = JSON.stringify({ type: 'react', kind: 'clap', count: 1 });
     this.timers.push(
       setTimeout(() => {
-        this.timers.push(setInterval(() => this.send(message), REACT_EVERY_MS));
-      }, Math.random() * REACT_EVERY_MS),
+        this.timers.push(setInterval(() => this.send(message), reactEveryMs));
+      }, Math.random() * reactEveryMs),
     );
   }
 
@@ -271,6 +293,8 @@ class Phone {
       const at = now();
       this.texts.push(at);
       this.all.push(at);
+      const moved = message.type === 'delta' && message.patch.slide !== undefined;
+      (moved ? this.atOnce : this.batched).push(at);
     }
     if (message.type === 'snapshot') {
       this.joined = true;
@@ -359,6 +383,31 @@ function mostPerSecond(times) {
   return most;
 }
 
+/** How the messages of each phone split between slide changes and the room's turns. */
+function composition(phones) {
+  const most = (pick) => Math.max(0, ...phones.map((p) => mostPerSecond(pick(p))));
+  const gaps = phones.flatMap((p) => p.batched.slice(1).map((at, i) => at - p.batched[i]));
+  // How long five batches in a row took. A little under a second is the spread of arrival times.
+  const fives = phones.flatMap((p) => p.batched.slice(4).map((at, i) => at - p.batched[i]));
+  const under = fives.filter((span) => span < 1000).length;
+  return {
+    messages: most((p) => p.texts),
+    batches: most((p) => p.batched),
+    slideChanges: most((p) => p.atOnce),
+    withImageFrames: most((p) => p.all),
+    phonesWithOverFourBatches: phones.filter((p) => mostPerSecond(p.batched) > 4).length,
+    batchGapMs: { ...spread(gaps), p1: percentile(gaps, 0.01) },
+    fiveBatchesMs: { min: percentile(fives, 0), p1: percentile(fives, 0.01) },
+    fiveInASecondPct: fives.length ? Math.round((under / fives.length) * 1000) / 10 : 0,
+  };
+}
+
+function percentile(values, q) {
+  const sorted = [...values].sort((a, b) => a - b);
+  const value = sorted[Math.max(0, Math.ceil(q * sorted.length) - 1)];
+  return value === undefined ? null : Math.round(value);
+}
+
 function spread(values) {
   const sorted = [...values].sort((a, b) => a - b);
   const at = (q) => {
@@ -377,6 +426,14 @@ const remote = remoteUrl
   ? await pairedSocket(code, 'remote', new URL(remoteUrl).hash.slice(1))
   : null;
 const screen = room ? await pairedSocket(code, 'screen', room.screenPin) : null;
+/** Arrival times while measuring, for the two paired clients. */
+const paired = { remote: [], screen: [] };
+for (const [kind, socket] of [
+  ['remote', remote],
+  ['screen', screen],
+]) {
+  socket?.on('message', () => measuring && paired[kind].push(now()));
+}
 if (!remote) console.error('No --remote-url: the slides are not driven from here.');
 
 const lag = monitorEventLoopDelay({ resolution: 10 });
@@ -391,15 +448,28 @@ while (!settled() && now() < deadline) await sleep(100);
 // Lets the first images arrive before the clock starts.
 await sleep(IMAGE_WAIT_MS + 500);
 
+/** Over the capacity: one more phone, after the room is full, must be turned away too. */
+let lateComer = null;
+if (connections > capacity) {
+  const late = new Phone();
+  late.connect(code);
+  const giveUp = now() + JOIN_TIMEOUT_MS;
+  while (late.closedWith === null && now() < giveUp) await sleep(50);
+  lateComer = late.closedWith;
+  // It is counted on its own, not among the phones of the run.
+  if (lateComer !== null) measures.closed[lateComer] -= 1;
+  else late.socket.terminate();
+}
+
 if (args.react) for (const phone of phones) if (phone.open) phone.react();
 measuring = true;
 lag.enable();
 const cpu = process.cpuUsage();
 const started = now();
-const changes = remote ? Math.floor((seconds * 1000) / NAV_EVERY_MS) : 0;
+const changes = remote && navEveryMs ? Math.floor((seconds * 1000) / navEveryMs) : 0;
 for (let i = 0; i < changes; i += 1) {
   // On a fixed schedule, so that a busy moment does not shift the later changes.
-  await sleep(Math.max(0, started + i * NAV_EVERY_MS - now()));
+  await sleep(Math.max(0, started + i * navEveryMs - now()));
   askedAt.set(i + 2, now());
   remote.send(JSON.stringify({ type: 'nav', dir: 'next' }));
 }
@@ -415,6 +485,14 @@ const elapsed = now() - started;
 const wireBytes = phones.reduce((sum, p) => sum + (p.socket?._socket?.bytesRead ?? 0), 0);
 const joined = phones.filter((p) => p.joined).length;
 const stillOpen = phones.filter((p) => p.joined && p.open).length;
+const onLastSlide = phones.filter((p) => p.open && p.slide === changes + 1).length;
+const expected = Math.min(connections, capacity);
+const turnedAway = measures.closed[ROOM_FULL] ?? 0;
+const passed =
+  stillOpen === expected &&
+  turnedAway === connections - expected &&
+  (lateComer === null || lateComer === ROOM_FULL) &&
+  (!room || onLastSlide === stillOpen);
 const compression = phones.some((p) => p.socket?.extensions.includes('permessage-deflate'));
 const announced = phones.some((p) => p.announced);
 
@@ -426,16 +504,22 @@ const result = {
   images: args.images,
   announced,
   react: args.react,
+  reactEveryMs: args.react ? reactEveryMs : null,
+  navEveryMs,
   seconds,
   connections: { asked: connections, joined, openAtEnd: stillOpen, errors: measures.errors },
   closedByCode: measures.closed,
+  lateComerClosedWith: lateComer,
+  passed,
   slideChanges: changes,
+  onLastSlide,
   slideLatencyMs: spread(measures.latency),
   imageReadyMs: spread(measures.image),
   joinImageMs: spread(measures.joinImage),
-  outputsPerSecondMax: {
-    messages: Math.max(0, ...phones.map((p) => mostPerSecond(p.texts))),
-    withImageFrames: Math.max(0, ...phones.map((p) => mostPerSecond(p.all))),
+  outputsPerSecondMax: composition(phones),
+  pairedPerSecondMax: {
+    remote: mostPerSecond(paired.remote),
+    screen: mostPerSecond(paired.screen),
   },
   http: {
     imageRequests: measures.httpRequests,
@@ -467,11 +551,16 @@ function report(r) {
   return [
     `images       ${r.images} (room ${r.announced ? 'announced' : 'did not announce'} them over WebSocket)`,
     `connections  ${c.joined}/${c.asked} joined, ${c.openAtEnd} open at the end, ${c.errors} errors, closed: ${closed || 'none'}`,
-    `slides       ${r.slideChanges} changes in ${r.seconds} s${r.react ? ', 1 reaction/s per phone' : ''}`,
+    ...(r.lateComerClosedWith === null
+      ? []
+      : [`late phone   one more after the room filled was closed with ${r.lateComerClosedWith}`]),
+    `slides       ${r.slideChanges} changes in ${r.seconds} s, ${r.onLastSlide} phones on the last one${r.react ? `, a reaction every ${r.reactEveryMs} ms per phone` : ''}`,
     `slide        ${times(r.slideLatencyMs)}`,
     `image ready  ${times(r.imageReadyMs)}`,
     `on joining   ${times(r.joinImageMs)}`,
-    `per second   at most ${r.outputsPerSecondMax.messages} messages per phone, ${r.outputsPerSecondMax.withImageFrames} with image frames`,
+    `per second   at most ${r.outputsPerSecondMax.messages} messages per phone (batches: ${r.outputsPerSecondMax.batches}, slide changes: ${r.outputsPerSecondMax.slideChanges}), ${r.outputsPerSecondMax.withImageFrames} with image frames`,
+    `batches      ${r.outputsPerSecondMax.phonesWithOverFourBatches} phones ever had more than 4 in a second; gap between two: p1 ${r.outputsPerSecondMax.batchGapMs.p1} ms, p50 ${r.outputsPerSecondMax.batchGapMs.p50} ms; five in a row: min ${r.outputsPerSecondMax.fiveBatchesMs.min} ms, under 1 s in ${r.outputsPerSecondMax.fiveInASecondPct}%`,
+    `paired       at most ${r.pairedPerSecondMax.screen} messages a second to the screen, ${r.pairedPerSecondMax.remote} to the remote`,
     `HTTP images  ${r.http.imageRequests} requests (${r.http.fallbacks} after waiting, ${r.http.failed} failed), ${mb(r.http.bytes)}`,
     `WebSocket    ${r.webSocket.imageFrames} image frames ${mb(r.webSocket.imageFrameBytes)}, text ${mb(r.webSocket.textBytes)}, ${mb(r.webSocket.wireBytesReceived)} on the wire, compression ${r.webSocket.compression ? 'on' : 'off'}`,
     `generator    ${r.generator.cpuPct}% of a core, event loop delay p99 ${r.generator.eventLoopDelayP99Ms} ms, max ${r.generator.eventLoopDelayMaxMs} ms`,
@@ -479,4 +568,4 @@ function report(r) {
 }
 
 console.log(args.json ? JSON.stringify(result) : report(result));
-process.exit(stillOpen === connections ? 0 : 1);
+process.exit(passed ? 0 : 1);

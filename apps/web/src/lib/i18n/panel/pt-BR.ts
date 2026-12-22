@@ -11,6 +11,7 @@ const ptBR = {
     presentations: 'Minhas apresentações',
     signOut: 'Sair',
     account: 'Sua conta',
+    deleteAccount: 'Excluir conta',
   },
   auth: {
     headTitle: 'Entrar',
@@ -75,7 +76,8 @@ const ptBR = {
     waitlistBody:
       'Sua conta existe, mas o cadastro ainda é por convite. Assim que o convite chegar, é só entrar de novo. Nada foi criado por enquanto.',
     blockedTitle: 'Conta bloqueada',
-    blockedBody: 'Esta conta foi bloqueada. Fale com quem mantém o site.',
+    blockedBody:
+      'Esta conta foi bloqueada. Fale com quem mantém o site. Se quiser, use “Excluir conta”, no alto da tela, para apagar a conta e os dados.',
     deletingTitle: 'Conta sendo excluída',
     errorTitle: 'Não deu para carregar',
     checkAgain: 'Conferir de novo',
@@ -152,6 +154,8 @@ const ptBR = {
         'Este navegador não consegue preparar as imagens. Use o Chrome, o Edge ou o Firefox.',
       aborted: 'O envio foi cancelado.',
     },
+    storageFull:
+      'O espaço gratuito para imagens acabou. Por enquanto não dá para enviar apresentações.',
     defaultTitle: 'Apresentação',
   },
   editor: {
@@ -321,6 +325,44 @@ const ptBR = {
     rooms: (used: number, total: number) => `${used} de ${total} salas abertas hoje`,
     deckSize: (megabytes: number) => `Até ${megabytes} MB por apresentação`,
     audience: (count: number) => `Até ${count} celulares por sala`,
+    blocked: 'Conta bloqueada. Fale com quem mantém o site. Você ainda pode excluir a conta.',
+    waitlist:
+      'Sua conta está na lista de espera: nada foi criado além do login. Você pode excluí-la.',
+    remove: {
+      title: 'Excluir conta',
+      lead: 'Apaga de vez a sua conta e o que está nela. Não dá para desfazer.',
+      goes: {
+        decks: 'As apresentações, com imagens, links e notas.',
+        rooms: 'As salas, inclusive as que estão no ar, os resumos e as páginas de links.',
+        others: 'As denúncias sobre as suas palestras e o seu convite.',
+        signIn: 'O seu login, com nome e e-mail.',
+      },
+      cached:
+        'Cópias de imagens já guardadas no aparelho de quem assistiu podem continuar lá por até um ano.',
+      blockedKept:
+        'Como a conta está bloqueada, ficam guardados o identificador dela e o bloqueio.',
+      word: 'Digite EXCLUIR para confirmar',
+      wrongWord: 'Digite a palavra EXCLUIR.',
+      proof: 'Por segurança, confirme que é você antes de excluir.',
+      password: 'Senha',
+      google: 'Confirmar com o Google e excluir',
+      action: 'Excluir minha conta',
+      working: 'Apagando os seus dados',
+      part: (number: number) => `Parte ${number}. Deixe esta aba aberta até terminar.`,
+      resumeTitle: 'Exclusão pela metade',
+      resumeBody:
+        'A exclusão desta conta começou e não chegou ao fim. A conta não pode mais ser usada. Conclua para apagar o resto.',
+      resume: 'Concluir a exclusão',
+      stopped: 'A exclusão parou antes do fim.',
+      unfinished: 'Ainda há dados para apagar. Continue a exclusão.',
+      signInTitle: 'Falta apagar o login',
+      signInBody: 'Os seus dados já foram apagados. Confirme que é você para apagar o login.',
+      signInAction: 'Apagar o login',
+      signInGoogle: 'Confirmar com o Google e apagar o login',
+      doneTitle: 'Conta excluída',
+      doneBody: 'Os seus dados e o seu login foram apagados.',
+      home: 'Ir para a página inicial',
+    },
   },
 };
 
