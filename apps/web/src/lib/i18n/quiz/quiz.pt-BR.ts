@@ -39,6 +39,7 @@ const ptBR = {
   nickTaken: 'Esse apelido já está em uso. Escolha outro.',
   nickInvalid: 'Use de 3 a 16 letras, números ou espaços.',
   nickBlocked: 'Esse apelido não é permitido. Escolha outro.',
+  quizFull: 'O quiz está lotado. Você pode acompanhar pelo telão.',
   joinNow: 'Há uma pergunta aberta. Entre para responder.',
   youAre: (nick: string) => `Você entrou como ${nick}`,
   ready: 'Tudo certo',

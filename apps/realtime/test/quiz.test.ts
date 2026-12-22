@@ -522,6 +522,31 @@ describe('hibernation and reconnection', () => {
   });
 });
 
+describe('a device that was away when the quiz ended', () => {
+  const over = { type: 'quizStatus', phase: 'off', round: 0, rounds: 3 };
+
+  it('is told so when it comes back, and hears nothing in a room where none ran', async () => {
+    const table = await seat(1);
+    const { room } = table;
+    expect(quizMessages(await join(room.code, 40))).toEqual([]);
+
+    await lobby(table);
+    await remote(table, 'quizEnd');
+    expect(quizMessages(await join(room.code, 1))).toEqual([over]);
+    const screen = await connectDevice(room, 'screen');
+    await screen.settle();
+    expect(quizMessages(screen)).toEqual([over]);
+  });
+
+  it('is told so after the numbers are reset', async () => {
+    const table = await seat(1);
+    const { room } = table;
+    await lobby(table);
+    value(await room.stub.resetMetrics(room.roomId));
+    expect(quizMessages(await join(room.code, 1))).toEqual([over]);
+  });
+});
+
 describe('a room without a quiz', () => {
   it.each([
     ['no quiz', makeDeck()],
@@ -687,6 +712,25 @@ describe('leaving and starting over', () => {
     value(await room.stub.end(room.roomId));
     const full = value(await room.stub.outcome(room.roomId))?.full;
     expect(full?.quiz).toMatchObject({ players: 1, podium: [], rounds: [] });
+  });
+
+  it('says that it is full to whoever does not fit', async () => {
+    const table = await seat(1);
+    const [phone] = table.phones as [TestSocket];
+    await send(table, table.remote, { type: 'quizStart' });
+    await runInDurableObject(table.room.stub, (_room, state) => {
+      for (let i = 0; i < 2 * LIMITS.audiencePerRoom; i += 1) {
+        state.storage.sql.exec(
+          'INSERT INTO quiz_players (pid, nick, nick_key) VALUES (?, ?, ?)',
+          `filler-${i}`,
+          `Filler ${i}`,
+          `filler ${i}`,
+        );
+      }
+    });
+    await send(table, phone, { type: 'quizJoin', nick: 'Ana' });
+    expect(last(phone, 'quizRefused')).toEqual({ type: 'quizRefused', reason: 'full' });
+    expect(me(phone)).toBeUndefined();
   });
 
   it('does not let a device on the HTTP fallback play', async () => {

@@ -51,6 +51,7 @@ const en: Messages = {
   nickTaken: 'This nickname is taken. Pick another one.',
   nickInvalid: 'Use 3 to 16 letters, numbers or spaces.',
   nickBlocked: 'This nickname is not allowed. Pick another one.',
+  quizFull: 'The quiz is full. You can follow it on the big screen.',
   joinNow: 'A question is open. Join to answer it.',
   youAre: (nick: string) => `You joined as ${nick}`,
   ready: 'All set',

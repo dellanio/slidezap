@@ -5,7 +5,7 @@ import { quizText } from '#lib/i18n/quiz/index.ts';
 import en from '#lib/i18n/quiz/quiz.en.ts';
 import ptBR from '#lib/i18n/quiz/quiz.pt-BR.ts';
 import { lazyQuiz } from './feed.svelte.ts';
-import { createQuizStore, REGREET_MS } from './store.svelte.ts';
+import { createQuizStore } from './store.svelte.ts';
 
 type Listener<K extends keyof RoomEvents> = (value: RoomEvents[K]) => void;
 
@@ -75,7 +75,7 @@ describe('the module of the quiz', () => {
     feed.stop();
   });
 
-  it('starts over after a reconnection, and ends a quiz the room no longer mentions', async () => {
+  it('starts over after a reconnection, and leaves a quiz that ended meanwhile', async () => {
     const client = fakeClient();
     const feed = lazyQuiz(client, async () => module);
     client.emit('quiz', lobby);
@@ -88,14 +88,10 @@ describe('the module of the quiz', () => {
     expect(view()?.me).not.toBeNull();
     client.emit('quiz', lobby);
     expect(view()).toMatchObject({ phase: 'lobby', me: null });
-    await vi.advanceTimersByTimeAsync(REGREET_MS);
-    expect(view()?.phase).toBe('lobby');
 
-    // Back after the quiz ended: the room says nothing to a phone, and the quiz goes.
+    // Back after the quiz ended: the room says so.
     client.emit('open', null);
-    await vi.advanceTimersByTimeAsync(REGREET_MS - 1);
-    expect(view()?.phase).toBe('lobby');
-    await vi.advanceTimersByTimeAsync(1);
+    client.emit('quiz', off);
     expect(view()).toMatchObject({ phase: 'off', rounds: 3 });
     feed.stop();
   });

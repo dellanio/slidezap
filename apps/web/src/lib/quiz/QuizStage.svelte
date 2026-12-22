@@ -61,7 +61,7 @@
           {#each view.podium as line (line.nick)}
             <li class={{ primeiro: line.place === 1 }}>
               <span class="lugar titulo">{t.place(line.place)}</span>
-              <span class="nick">{line.nick}</span>
+              <div class="nick caixa" {@attach fit}><span>{line.nick}</span></div>
               <span class="pontos">{t.points(line.score)}</span>
             </li>
           {/each}
@@ -104,7 +104,7 @@
             {#each view.top as line (line.nick)}
               <li>
                 <span class="lugar titulo">{t.place(line.place)}</span>
-                <span class="nick">{line.nick}</span>
+                <div class="nick caixa" {@attach fit}><span>{line.nick}</span></div>
                 <span class="pontos">{line.score}</span>
               </li>
             {/each}
@@ -489,9 +489,13 @@
     font-size: calc(52 * var(--u));
   }
 
+  /* Two lines at most: a long nickname shrinks. */
   .placar .nick {
-    flex: 1 1 0;
-    min-width: 0;
+    height: calc(76 * var(--u));
+  }
+
+  .placar .nick span {
+    font-size: calc(30 * var(--u));
   }
 
   .placar .pontos {
@@ -556,9 +560,11 @@
     font-size: calc(var(--linha-podio) * 0.66);
   }
 
-  .podio .nick {
-    flex: 1 1 0;
-    min-width: 0;
+  /* One line: a long nickname shrinks. */
+  .podio .nick span {
+    width: auto;
+    font-size: calc(var(--linha-podio) * 0.42);
+    white-space: nowrap;
   }
 
   .podio .pontos {

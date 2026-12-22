@@ -12,7 +12,6 @@ const RETRY_MS = 3000;
 export interface QuizSink {
   receive(message: QuizServerMessage, at: number): void;
   reopened(): void;
-  stop(): void;
 }
 
 /** What the lazy side has to offer; each page brings its own. */
@@ -77,7 +76,6 @@ export function lazyQuiz<M extends QuizModule>(
       stopped = true;
       clearTimeout(retry);
       for (const off of offs) off();
-      ready?.store.stop();
     },
   };
 }

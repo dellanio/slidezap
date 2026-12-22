@@ -8,7 +8,7 @@
  */
 import type { QuizMe, QuizPhase, QuizPlace, QuizServerMessage } from '@slidezap/protocol';
 
-export type QuizRefusal = 'taken' | 'invalid' | 'blocked';
+export type QuizRefusal = 'taken' | 'invalid' | 'blocked' | 'full';
 
 export interface QuizQuestion {
   id: string;

@@ -35,7 +35,7 @@ import { attachmentOf, openSockets, send, type Attachment } from './sockets.js';
 import type { RoomRecord, RoomStore } from './store.js';
 import type { Timers } from './timers.js';
 
-/** Twice a full room, for devices that came back with a new id. Past this, joins are dropped. */
+/** Twice a full room, for devices that came back with a new id. Past this, joins are refused. */
 const PLAYERS_MAX = 2 * LIMITS.audiencePerRoom;
 
 export interface QuizHost {
@@ -130,8 +130,9 @@ export class RoomQuiz {
     const quiz = this.#quiz;
     if (!quiz) return;
     const state = this.#load();
-    // With no quiz running, only the remote is told that there is one to start.
-    if (state.phase === 'off' && role !== 'remote') return;
+    // Before the first start, only the remote is told that there is a quiz. Once one has run,
+    // whoever was away when it ended has to hear that it did.
+    if (state.phase === 'off' && role !== 'remote' && !this.#store.state()) return;
     const only = role === 'audience' ? (pid ?? '') : undefined;
     for (const message of this.#messages(quiz, state, now, only)(role, pid)) send(ws, message);
   }
@@ -159,8 +160,11 @@ export class RoomQuiz {
     const quiz = this.#quiz;
     if (!quiz) return;
     const running = this.#load().phase !== 'off';
+    const used = this.#store.state() !== null;
     this.#store.clear();
     this.#state = null;
+    // Still a room where a quiz ran: a device that is away now learns later that it is over.
+    if (used) this.#store.saveState(this.#load());
     if (!running) return;
     this.#ctx.waitUntil(this.#room.timers.clear('quiz'));
     this.#announce(quiz, this.#load(), Date.now());
@@ -206,7 +210,9 @@ export class RoomQuiz {
     if (this.#store.nickTaken(checked.key)) {
       return send(ws, { type: 'quizRefused', reason: 'taken' });
     }
-    if (this.#store.playerCount() >= PLAYERS_MAX) return;
+    if (this.#store.playerCount() >= PLAYERS_MAX) {
+      return send(ws, { type: 'quizRefused', reason: 'full' });
+    }
     this.#store.addPlayer(pid, checked.nick, checked.key);
     this.greet(ws, 'audience', pid, now);
     this.#countsChanged();

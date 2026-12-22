@@ -129,7 +129,7 @@ export type QuizServerMessage =
   | { type: 'quizStanding'; top?: QuizPlace[]; me?: QuizMe }
   | { type: 'quizPodium'; places: QuizPlace[]; me?: QuizMe }
   /** Answer to a `quizJoin` that was not accepted. */
-  | { type: 'quizRefused'; reason: 'taken' | 'invalid' | 'blocked' };
+  | { type: 'quizRefused'; reason: 'taken' | 'invalid' | 'blocked' | 'full' };
 
 // ---------------------------------------------------------------- report
 

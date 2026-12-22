@@ -53,6 +53,7 @@
           taken: t.nickTaken,
           invalid: t.nickInvalid,
           blocked: t.nickBlocked,
+          full: t.quizFull,
           failed: t.joinFailed,
         }[problem],
   );
