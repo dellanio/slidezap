@@ -6,6 +6,7 @@ import type {
   PublicState,
   ReactionKind,
   RoomDeck,
+  RoomReport,
   RoomSummary,
   VoteChoice,
 } from '@slidezap/protocol';
@@ -39,6 +40,7 @@ export interface AudienceSnapshot {
 
 export interface RoomOutcome {
   summary: RoomSummary;
+  full?: RoomReport;
   endedAt: number;
   linksUntil: number;
 }
@@ -59,6 +61,8 @@ export interface RoomRpc {
    * `ownerUid`, the room also checks the owner, for when the database cannot.
    */
   end(roomId: string, ownerUid?: string): Promise<Result<RoomSummary>>;
+  /** Forgets the numbers of a rehearsal; `conflict` once the talk has ended. */
+  resetMetrics(roomId: string): Promise<Result<null>>;
   /** How the talk ended; a null value while it is still live. */
   outcome(roomId: string): Promise<Result<RoomOutcome | null>>;
   /** Erases everything and closes every connection. */

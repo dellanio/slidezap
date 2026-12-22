@@ -24,24 +24,28 @@ const CASES = [
       'presence',
       'reactions',
       'room',
+      'slide_time',
       'timers',
       'tokens',
       'votes',
     ],
+    version: 2,
   },
   {
     name: 'DeckDO',
     stub: () => env.DECK.get(env.DECK.idFromName('deck-1')),
     expected: ['images', 'meta'],
+    version: 1,
   },
   {
     name: 'QuotaDO',
     stub: () => env.QUOTA.get(env.QUOTA.idFromName('global')),
     expected: ['days', 'meta', 'storage'],
+    version: 1,
   },
 ];
 
-describe.each(CASES)('$name', ({ stub, expected }) => {
+describe.each(CASES)('$name', ({ stub, expected, version }) => {
   it('creates its schema only when asked to', async () => {
     const object = stub();
     await runInDurableObject(object, (_instance, state) => {
@@ -55,7 +59,7 @@ describe.each(CASES)('$name', ({ stub, expected }) => {
 
     await runInDurableObject(object, (_instance, state) => {
       expect(tables(state.storage.sql)).toEqual(expected);
-      expect(schemaVersion(state.storage.sql)).toBe(1);
+      expect(schemaVersion(state.storage.sql)).toBe(version);
     });
   });
 });

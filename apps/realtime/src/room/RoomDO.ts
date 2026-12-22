@@ -51,6 +51,11 @@ const MIGRATIONS: Migrations = [
     'CREATE TABLE presence (bucket INTEGER PRIMARY KEY, connected INTEGER)',
     'CREATE TABLE timers (kind TEXT PRIMARY KEY, due_at INTEGER)',
   ],
+  // For the report: time on each slide, and the head count a window ended with.
+  [
+    'CREATE TABLE slide_time (n INTEGER PRIMARY KEY, first_at INTEGER, ms INTEGER, since INTEGER)',
+    'ALTER TABLE presence ADD COLUMN last INTEGER',
+  ],
 ];
 
 /** Set on a socket answer for a code that never existed, so the Worker can count the miss. */
@@ -154,6 +159,16 @@ export class RoomDO extends SqliteObject implements RoomRpc {
     return ok(await this.#end());
   }
 
+  async resetMetrics(roomId: string): Promise<Result<null>> {
+    const owned = this.#owned(roomId);
+    if (!owned.ok) return owned;
+    if (owned.value.state.status === 'ended') return { ok: false, code: 'conflict' };
+    const now = Date.now();
+    this.#room.resetMetrics(now);
+    await this.#room.timers.touch(now);
+    return ok(null);
+  }
+
   /** Reads the record itself: the summary is still owed after the links page has expired. */
   async outcome(roomId: string): Promise<Result<RoomOutcome | null>> {
     const record = this.#room.record();
@@ -162,7 +177,8 @@ export class RoomDO extends SqliteObject implements RoomRpc {
     const stored = this.#room.store.summary();
     const { status, endedAt, linksUntil } = record.state;
     if (status !== 'ended' || !stored || endedAt === null || linksUntil === null) return ok(null);
-    return ok({ summary: stored.summary, endedAt, linksUntil });
+    const full = this.#room.store.report();
+    return ok({ summary: stored.summary, ...(full && { full }), endedAt, linksUntil });
   }
 
   async destroy(roomId: string): Promise<Result<null>> {
@@ -309,7 +325,7 @@ export class RoomDO extends SqliteObject implements RoomRpc {
       if (kind === 'links') {
         await this.#expireLinks();
       } else if (kind === 'idle') {
-        await this.#end();
+        await this.#end(true);
         // A deadline left in the past would fire the alarm again and again.
         await this.#room.timers.clear('idle');
       } else {
@@ -351,10 +367,10 @@ export class RoomDO extends SqliteObject implements RoomRpc {
     return found.record.roomId === roomId ? ok(found.record) : { ok: false, code: 'not_found' };
   }
 
-  async #end(): Promise<RoomSummary> {
+  async #end(forgotten = false): Promise<RoomSummary> {
     const now = Date.now();
     const wasLive = this.#room.record()?.state.status === 'live';
-    const summary = await this.#room.end(now);
+    const summary = await this.#room.end(now, forgotten);
     if (wasLive) {
       // The retry is scheduled before the first attempt, so a restart cannot lose the summary.
       await this.#room.timers.set('summary', now + retryDelay(1));
@@ -390,12 +406,14 @@ export class RoomDO extends SqliteObject implements RoomRpc {
     if (!pending || pending.saved) return this.#room.timers.clear('summary');
 
     let saved = true;
+    const full = this.#room.store.report();
     try {
       await this.sink.save({
         roomId: record.roomId,
         ownerUid: record.ownerUid,
         code: record.state.code,
         summary: pending.summary,
+        ...(full && { full }),
         endedAt: record.state.endedAt ?? Date.now(),
         linksUntil: record.state.linksUntil ?? Date.now(),
       });

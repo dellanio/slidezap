@@ -24,6 +24,7 @@ The audience has no account and is never asked for a name or an e-mail.
 | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Firebase Authentication (Google)       | E-mail, name, password (kept and protected by Google; SlideZap's server never receives it) and, with Google sign-in, the basic Google profile                                                                                 |
 | Cloud Firestore (Google)               | Account status, dates and usage counts; presentations (titles, slide titles, settings, links, notes); talks (code, title, dates, summary with counts and the labels of the most opened links); abuse reports about your talks |
+| Cloud Firestore (Google)               | The report of each talk: counts and link labels only (see below)                                                                                                                                                              |
 | Cloud Firestore (Google)               | Invites, as a SHA-256 of the e-mail address and the account that used it. The address itself is not stored                                                                                                                    |
 | Cloudflare Durable Objects (images)    | The slide images. **The PDF itself never leaves your computer**                                                                                                                                                               |
 | Cloudflare Durable Objects (live room) | A copy of the presentation made when the room opens (slides, links, notes, your display name), your account id, the audience data above and hashes of the pairing codes and room tokens                                       |
@@ -34,6 +35,14 @@ worldwide, even with the database located in São Paulo.
 
 Notes and slides not yet shown are never sent to the audience.
 
+## Talk report
+
+When a talk ends, its numbers are kept as a report that only the presenter's account can read:
+time on each slide, reactions and link clicks per slide and per link, and every 10 seconds the
+reactions sent and the people connected (longer windows past 8 hours). It holds counts only, with
+no identifier of anyone in the audience. The presenter can export it as a JSON file, which is made
+in the browser; that copy is theirs to keep or delete.
+
 ## How long
 
 | Data                          | Kept                                                                                              |
@@ -43,7 +52,7 @@ Notes and slides not yet shown are never sent to the audience.
 | Speaker notes in a live room  | Removed from the room as soon as the talk ends; your presentation keeps them                      |
 | Live room                     | Ends by itself after 7 days idle                                                                  |
 | Links page and live room data | 7 days after the talk ends, then erased. If the summary could not be saved yet, up to 7 days more |
-| Talk summaries                | 12 months                                                                                         |
+| Talk summaries and reports    | 12 months                                                                                         |
 | Abuse reports                 | Until the reported account is deleted; there is no automatic expiry                               |
 | Invites                       | Until withdrawn, or until the account that used it is deleted                                     |
 | Daily usage counts            | About 30 days                                                                                     |
@@ -53,11 +62,13 @@ backlog can take a few days more.
 
 ## Deleting
 
-- **A talk**: deleting it erases the live room, the links page and the summary at once.
+- **A talk**: deleting it erases the live room, the links page, the summary and the report at once.
+- **A rehearsal**: resetting the numbers of a live room erases the reactions, votes, clicks,
+  device list and time per slide recorded so far.
 - **A presentation**: deleting it removes images, links and notes. Talks already given keep their
   own copy of the links until their page expires.
 - **Your account**: deleting it asks for an explicit confirmation. The server removes
-  presentations, images, talks, summaries, reports about your talks, your invite and the account
+  presentations, images, talks, summaries, talk reports, abuse reports about your talks, your invite and the account
   record; then your browser removes the sign-in from Firebase Authentication. If the server part
   stops halfway, the daily job finishes it. The job cannot remove the sign-in: if your browser
   never gets to that step, your e-mail and name stay in Firebase Authentication until the

@@ -75,6 +75,7 @@ const ATTACKS: Record<string, Attack> = {
   'POST /api/rooms/:id/revoke': attack('POST', room('/revoke'), screen),
   'POST /api/rooms/:id/end': attack('POST', room('/end')),
   'GET /api/rooms/:id/report': attack('GET', room('/report')),
+  'POST /api/rooms/:id/reset-metrics': attack('POST', room('/reset-metrics')),
 };
 
 const PUBLIC = [

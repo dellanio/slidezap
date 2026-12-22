@@ -17,6 +17,7 @@ import {
   getReport,
   getRoom,
   listRooms,
+  resetMetrics,
   revokeDevice,
   startPairing,
 } from './http/rooms.js';
@@ -42,6 +43,12 @@ export const routes: readonly Route[] = [
   { method: 'POST', pattern: '/api/rooms/:id/revoke', handler: revokeDevice, account: true },
   { method: 'POST', pattern: '/api/rooms/:id/end', handler: endRoom, account: true },
   { method: 'GET', pattern: '/api/rooms/:id/report', handler: getReport, account: true },
+  {
+    method: 'POST',
+    pattern: '/api/rooms/:id/reset-metrics',
+    handler: resetMetrics,
+    account: true,
+  },
   { method: 'GET', pattern: '/api/j/:code/state', handler: getState },
   { method: 'POST', pattern: '/api/j/:code/vote', handler: postVote },
   { method: 'POST', pattern: '/api/j/:code/react', handler: postReact },
