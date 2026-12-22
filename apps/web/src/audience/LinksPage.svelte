@@ -4,8 +4,9 @@
   import { locale } from '#lib/i18n/locale.svelte.ts';
   import type { PushedImages } from '#lib/rt/types.ts';
   import Slide from '#lib/ui/Slide.svelte';
-  import LinkList from './LinkList.svelte';
-  import { dayAndMonth, linksAsText, safeLinks, slideImage } from './view.ts';
+  import SlideLinks from './SlideLinks.svelte';
+  import TakeLinks from './TakeLinks.svelte';
+  import { dayAndMonth, safeLinks, slideImage } from './view.ts';
 
   interface Props {
     room: PublicState;
@@ -23,26 +24,6 @@
     const { day, month } = dayAndMonth(room.linksUntil, locale.current);
     return t.onlineUntil(t.shortDate(day, month));
   });
-  const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
-
-  let copy = $state<'done' | 'failed' | null>(null);
-
-  async function copyAll(): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(linksAsText(links));
-      copy = 'done';
-    } catch {
-      copy = 'failed';
-    }
-  }
-
-  async function share(): Promise<void> {
-    try {
-      await navigator.share({ title: room.title, url: location.href });
-    } catch {
-      // Closing the share sheet rejects too; there is nothing to report.
-    }
-  }
 </script>
 
 <div class="final">
@@ -63,18 +44,10 @@
 
   {#if links.length > 0}
     <div class="lista">
-      <LinkList {links} {onopen} />
+      <SlideLinks {room} {onopen} />
     </div>
-    <p class="copia" role="status">
-      {#if copy}
-        {copy === 'done' ? t.copied : t.copyFailed}
-      {/if}
-    </p>
     <div class="levar">
-      {#if canShare}
-        <button type="button" class="compartilhar" onclick={share}>{t.share}</button>
-      {/if}
-      <button type="button" class="copiar" onclick={copyAll}>{t.copyAll}</button>
+      <TakeLinks {links} title={room.title} big />
     </div>
   {:else}
     <p class="vazio">{t.noLinks}</p>
@@ -91,6 +64,7 @@
     color: var(--papel);
     --divisor: var(--papel);
     --seta: var(--papel);
+    --destaque: var(--azul);
   }
 
   h1 {
@@ -115,40 +89,11 @@
   }
 
   .lista {
-    padding: 8px 16px 0;
-  }
-
-  .copia {
-    padding: 8px 16px;
-    font-weight: 700;
+    padding-bottom: 16px;
   }
 
   .levar {
-    display: grid;
-    grid-auto-columns: 1fr;
-    grid-auto-flow: column;
     margin-top: auto;
-  }
-
-  button {
-    min-height: 72px;
-    padding: 0 6px;
-    border: 0;
-    font-weight: 700;
-  }
-
-  button:focus-visible {
-    outline-offset: -7px;
-  }
-
-  .compartilhar {
-    background: var(--azul);
-    color: var(--tinta);
-  }
-
-  .copiar {
-    background: var(--tinta);
-    color: var(--papel);
   }
 
   .feito {

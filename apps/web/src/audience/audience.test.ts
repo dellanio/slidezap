@@ -3,14 +3,17 @@ import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import type { Phase, RoomClient } from '#lib/rt/types.ts';
 import Audience from './Audience.svelte';
+import { copyText } from './copy.ts';
 import {
   codeFromPath,
   dayAndMonth,
+  groupLinks,
   linksAsText,
   screenFor,
   slideImage,
   step,
   viewedSlide,
+  zoomNews,
 } from './view.ts';
 
 const slide = (n: number, title: string, hash: string | null = `h${n}`) => ({
@@ -130,6 +133,46 @@ describe('audience decisions', () => {
   });
 });
 
+describe('links, reactions and the enlarged slide', () => {
+  it('puts the links of the slide in hand apart and groups the others by slide', () => {
+    const state = room({
+      links: [link('c', 3, 'C'), link('a', 2, 'A'), link('b', 1, 'B'), link('d', 2, 'D')],
+    });
+    const groups = groupLinks(state, 3);
+    expect(groups.here.map((each) => each.id)).toEqual(['c']);
+    expect(
+      groups.others.map((group) => [group.slide, group.title, group.links.map((each) => each.id)]),
+    ).toEqual([
+      [1, 'Capa', ['b']],
+      [2, 'Calor', ['a', 'd']],
+    ]);
+    expect(groupLinks(state, null).here).toEqual([]);
+    expect(groupLinks(state, null).others).toHaveLength(3);
+  });
+
+  it('says whether the clipboard took the text', async () => {
+    const written: string[] = [];
+    const clipboard = { writeText: async (text: string) => void written.push(text) };
+    await expect(copyText('https://example.org', clipboard)).resolves.toBe(true);
+    expect(written).toEqual(['https://example.org']);
+    const refused = { writeText: () => Promise.reject(new Error('NotAllowedError')) };
+    await expect(copyText('x', refused)).resolves.toBe(false);
+    await expect(copyText('x', undefined)).resolves.toBe(false);
+  });
+
+  it('tells the enlarged slide what happened since it was opened', () => {
+    const opened = { slide: 3, live: 3, poll: null };
+    expect(zoomNews(room(), opened)).toBeNull();
+    expect(zoomNews(room({ slide: 4 }), opened)).toBe('slide');
+    // Enlarged while looking back: the presenter staying put is not news.
+    expect(zoomNews(room(), { slide: 1, live: 3, poll: null })).toBeNull();
+    const poll = { id: 2, slide: 3, open: true, up: 0, down: 0 };
+    expect(zoomNews(room({ slide: 4, poll }), opened)).toBe('poll');
+    expect(zoomNews(room({ poll }), { ...opened, poll: 2 })).toBeNull();
+    expect(zoomNews(room({ poll: { ...poll, open: false } }), opened)).toBeNull();
+  });
+});
+
 describe('audience screens', () => {
   it('loading', () => {
     expect(page(fake('connecting', null))).toContain('Entrando na sala');
@@ -143,7 +186,7 @@ describe('audience screens', () => {
       'Slide 3</span> Sombra',
       'Slide anterior',
       'Links deste slide',
-      'Todos os links',
+      'Links de outros slides',
       'Reagir',
     ].map((text) => body.indexOf(text));
     expect(order.every((at) => at >= 0)).toBe(true);

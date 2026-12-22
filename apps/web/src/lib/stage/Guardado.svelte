@@ -78,15 +78,15 @@
   }
 
   .claro .trilho {
-    background: var(--lilas);
+    background: var(--leitura-leve);
   }
 
   .claro .trilho div {
-    background: var(--violeta);
+    background: var(--destaque);
   }
 
   .falha {
-    background: var(--lilas);
-    color: var(--tinta);
+    background: var(--leitura-leve);
+    color: var(--leitura-texto);
   }
 </style>

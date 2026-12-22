@@ -25,6 +25,8 @@ describe('keys', () => {
     ['.', 'blackout'],
     ['f', 'fullscreen'],
     ['r', 'timerReset'],
+    ['t', 'theme'],
+    ['T', 'theme'],
   ])('%s: %s', (name, action) => {
     expect(keyAction(key(name))).toBe(action);
   });

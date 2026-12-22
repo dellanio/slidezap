@@ -15,6 +15,10 @@ links, reacts and votes.
 - Audience page: current slide, links, reactions and voting. It reconnects by itself and falls back to
   plain HTTP where WebSockets are blocked.
 - Big screen driven by keyboard or clicker, which goes on when the network drops.
+- Audience tools: enlarge the slide, look back at earlier ones, copy and share the links.
+- Presenter tools on the phone: laser pointer and spotlight on the big screen, notes, a timer that compares
+  the pace with the plan, black screen, large QR and pausing the slides on the phones.
+- A light and a dark theme.
 - The big screen stores every slide, so it can even be reloaded without a network.
 - Accounts by e-mail and password, by invitation or open sign-up.
 - The panel: send a PDF, which is read in the browser, review the links it has, write notes, open a room,

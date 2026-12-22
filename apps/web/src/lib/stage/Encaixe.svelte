@@ -1,6 +1,7 @@
 <!-- A slide as large as its box allows, never stretched, cropped or covered. -->
 <script lang="ts">
   import type { SlideImage } from '@slidezap/protocol';
+  import type { Snippet } from 'svelte';
   import Slide from '#lib/ui/Slide.svelte';
   import { imageUrl } from './format.ts';
 
@@ -13,9 +14,11 @@
     grande?: boolean;
     /** A new value loads the image again. */
     attempt?: number;
+    /** What is drawn over the picture, in a box of exactly its size. */
+    sobre?: Snippet;
   }
 
-  let { deckId, slide, lugar = 'centro', grande = true, attempt = 0 }: Props = $props();
+  let { deckId, slide, lugar = 'centro', grande = true, attempt = 0, sobre }: Props = $props();
 
   // The image element stays from one slide to the next, so the wall keeps the old slide until the
   // new one is drawn. One that failed is replaced on the way out, to be asked for again.
@@ -49,6 +52,7 @@
         {grande}
       />
     {/key}
+    {@render sobre?.()}
   </div>
 </div>
 
@@ -69,6 +73,7 @@
   }
 
   .medida {
+    position: relative;
     flex: none;
   }
 </style>

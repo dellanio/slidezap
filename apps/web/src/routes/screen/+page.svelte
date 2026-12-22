@@ -9,6 +9,7 @@
   import { keepScreen } from '#lib/offline/register.ts';
   import { takeRefusal } from '#lib/stage/notice.ts';
   import { pair } from '#lib/stage/pair.ts';
+  import { lastTheme } from '#lib/stage/theme.ts';
   import {
     formatPin,
     pinCaret,
@@ -24,6 +25,8 @@
   import Topo from '#lib/ui/Topo.svelte';
 
   const t = $derived(screen());
+  /** The theme this computer last showed: a dark room stays dark between pairings. */
+  const theme = lastTheme();
 
   let code = $state('');
   let pin = $state('');
@@ -93,48 +96,54 @@
   <title>{t.pairTitle} · SlideZap</title>
 </svelte:head>
 
-<Topo />
-<main>
-  <Bloco cor="violeta">
-    <h1>{t.pairTitle}</h1>
-    <p class="chamada">{t.pairLead}</p>
-  </Bloco>
-  {#if refused}
-    <Aviso tipo="erro">{t.noAccess}</Aviso>
-  {/if}
-  <form onsubmit={open} novalidate>
-    <Campo
-      id="codigo"
-      class="curto"
-      rotulo={t.codeLabel}
-      dica={t.codeHint}
-      erro={codeError}
-      valor={code}
-      oninput={typeCode}
-      autocomplete="off"
-      autocapitalize="characters"
-      spellcheck="false"
-    />
-    <Campo
-      id="pin"
-      class="curto"
-      rotulo={t.pinLabel}
-      dica={t.pinHint}
-      erro={pinError}
-      valor={pin}
-      oninput={typePin}
-      inputmode="numeric"
-      autocomplete="one-time-code"
-      placeholder="000 000"
-    />
-    <Botao type="submit" disabled={busy}>{busy ? t.submitting : t.submit}</Botao>
-  </form>
-  {#if failureText}
-    <Aviso tipo="erro">{failureText}</Aviso>
-  {/if}
-</main>
+<div class="pareamento" data-theme={theme}>
+  <Topo />
+  <main>
+    <Bloco cor="violeta">
+      <h1>{t.pairTitle}</h1>
+      <p class="chamada">{t.pairLead}</p>
+    </Bloco>
+    {#if refused}
+      <Aviso tipo="erro">{t.noAccess}</Aviso>
+    {/if}
+    <form onsubmit={open} novalidate>
+      <Campo
+        id="codigo"
+        class="curto"
+        rotulo={t.codeLabel}
+        dica={t.codeHint}
+        erro={codeError}
+        valor={code}
+        oninput={typeCode}
+        autocomplete="off"
+        autocapitalize="characters"
+        spellcheck="false"
+      />
+      <Campo
+        id="pin"
+        class="curto"
+        rotulo={t.pinLabel}
+        dica={t.pinHint}
+        erro={pinError}
+        valor={pin}
+        oninput={typePin}
+        inputmode="numeric"
+        autocomplete="one-time-code"
+        placeholder="000 000"
+      />
+      <Botao type="submit" disabled={busy}>{busy ? t.submitting : t.submit}</Botao>
+    </form>
+    {#if failureText}
+      <Aviso tipo="erro">{failureText}</Aviso>
+    {/if}
+  </main>
+</div>
 
 <style>
+  .pareamento {
+    min-height: 100dvh;
+  }
+
   .chamada {
     max-width: 40ch;
     margin-top: 12px;

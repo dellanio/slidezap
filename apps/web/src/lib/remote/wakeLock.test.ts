@@ -54,5 +54,22 @@ describe('wake lock', () => {
     await lock.hold();
     await lock.hold();
     expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith('unsupported');
+  });
+
+  it('warns when it is refused, asks again, and says when it is held at last', async () => {
+    const warn = vi.fn();
+    const held = vi.fn();
+    const wakeLock = fakeWakeLock();
+    wakeLock.request.mockRejectedValueOnce(new Error('NotAllowedError'));
+    wakeLock.request.mockRejectedValueOnce(new Error('NotAllowedError'));
+    const lock = createWakeLock({ wakeLock, document: fakeDocument() }, warn, held);
+    await lock.hold();
+    await lock.hold();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith('denied');
+    expect(held).not.toHaveBeenCalled();
+    await lock.hold();
+    expect(held).toHaveBeenCalledTimes(1);
   });
 });

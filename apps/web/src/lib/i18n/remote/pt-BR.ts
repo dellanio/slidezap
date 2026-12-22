@@ -23,10 +23,28 @@ const ptBR = {
   back: 'Voltar',
   forward: 'Avançar',
   screenOffline: 'Telão sem conexão. Use o teclado ou o passador.',
+  emptyRoom: 'Ninguém na sala ainda. Amplie o QR para chamar a plateia.',
+
+  pointer: 'Ponteiro',
+  laser: 'Laser',
+  spotlight: 'Holofote',
+  pointerOff: 'Desligar',
+  pointerArea: 'Área do ponteiro: arraste o dedo sobre o slide',
 
   options: 'Opções',
   optionsTitle: 'Opções da sala',
   resetTimer: 'Zerar cronômetro',
+  resetTimerTitle: 'Zerar o cronômetro?',
+  resetTimerConfirm: 'Sim, zerar o tempo',
+  resetTimerWarning: 'O tempo volta a 00:00 e não dá para recuperar.',
+  resetPoll: 'Zerar votação',
+  resetPollTitle: 'Zerar a votação?',
+  resetPollConfirm: 'Sim, zerar os votos',
+  resetPollWarning: 'Os votos somem e a votação recomeça aberta neste slide.',
+  noteSize: 'Letra das notas',
+  noteSmaller: 'Letra menor',
+  noteLarger: 'Letra maior',
+  noteSample: 'Assim ficam as suas notas.',
   end: 'Encerrar sala',
   endTitle: 'Encerrar a sala?',
   endConfirm: 'Sim, encerrar agora',
@@ -35,6 +53,8 @@ const ptBR = {
 
   wakeUnsupported:
     'Este navegador não segura a tela acesa. Desligue o bloqueio automático do celular.',
+  wakeDenied:
+    'O celular não deixou segurar a tela acesa. Desligue o bloqueio automático do celular.',
   understood: 'Entendi',
 
   endedTitle: 'Sala encerrada',
