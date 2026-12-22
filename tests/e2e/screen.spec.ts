@@ -199,6 +199,32 @@ for (const viewport of [
   });
 }
 
+test('a pointer that did not move brings nothing back to the big screen', async ({
+  browser,
+  request,
+}) => {
+  const room = await openTestRoom(request);
+  const telao = await Telao.open(browser);
+  await telao.pair(room);
+  const { page } = telao;
+  const fullscreen = page.getByRole('button', { name: 'Tela cheia' });
+  await page.mouse.move(300, 300);
+  await page.mouse.move(340, 320);
+  await expect(fullscreen).toBeVisible();
+  await expect(fullscreen).toHaveCount(0);
+
+  await page.evaluate(async () => {
+    window.dispatchEvent(new PointerEvent('pointermove', { clientX: 340, clientY: 320 }));
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  });
+  expect(await fullscreen.count()).toBe(0);
+
+  await page.mouse.move(380, 340);
+  await expect(fullscreen).toBeVisible();
+  expect(telao.errors).toEqual([]);
+  await telao.close();
+});
+
 test('the spotlight darkens all but a circle, and a tap leaves a ring', async ({
   browser,
   request,

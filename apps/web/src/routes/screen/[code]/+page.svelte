@@ -288,7 +288,9 @@
   }
 
   let idleTimer: ReturnType<typeof setTimeout> | undefined;
-  function moved() {
+  function moved(event: PointerEvent) {
+    // A browser can repeat the last position, with no movement, under a pointer nobody touched.
+    if (event.type === 'pointermove' && !event.movementX && !event.movementY) return;
     idle = false;
     clearTimeout(idleTimer);
     idleTimer = setTimeout(() => (idle = true), IDLE_MS);
