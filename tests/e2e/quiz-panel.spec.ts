@@ -491,7 +491,12 @@ test('[quiz] the report and its file show the quiz that was played', async ({
     for (const [i, choice] of choices.entries()) {
       phones[i]?.send({ type: 'quizAnswer', round: id, choice });
     }
-    if (choices.length) await remote.until(status('answers', 3), id === 'r1' ? 1 : 2);
+    // Of this question: the reveal of the one before also says how many answered.
+    const allIn = (message: Message) =>
+      status('answers', 3)(message) &&
+      message['phase'] === 'question' &&
+      message['round'] === (id === 'r1' ? 1 : 2);
+    if (choices.length) await remote.until(allIn);
     remote.send({ type: 'quizReveal' });
     await remote.until(revealed(id));
   }
