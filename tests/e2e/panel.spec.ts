@@ -68,6 +68,12 @@ async function roomOnScreen(
   await expect(page.getByText(code, { exact: true })).toBeVisible();
   const screenPin = await painel.pin();
 
+  // The message is written with the public address of the room, and nothing else of it.
+  const share = await page.getByRole('link', { name: 'Mandar no WhatsApp' }).getAttribute('href');
+  const message = new URL(share ?? '').searchParams.get('text');
+  const address = new URL(audience, page.url()).href;
+  expect(message).toBe(`Acompanhe “${deck.title}” ao vivo pelo celular: ${address}`);
+
   // The QR on the glass holds the address that the server gave to this page.
   const drawn = page.getByRole('img', { name: QR_LABEL }).locator('path');
   await expect(drawn).toBeAttached();

@@ -18,7 +18,7 @@ const ADMIN = { authorization: 'Bearer owner' };
 const WIDTHS = [360, 390, 768, 1280, 1920];
 const LANGUAGES = ['pt-BR', 'en'] as const;
 const PUBLIC_PAGES = {
-  '/': ['Sua plateia acompanha o slide', 'Your audience follows the slides'],
+  '/': ['Seu público acompanha tudo', 'Your audience follows everything'],
   '/privacidade': ['Política de privacidade', 'Privacy policy'],
   '/termos': ['Termos de uso', 'Terms of use'],
   '/denunciar': ['Denunciar uma sala', 'Report a room'],
@@ -102,11 +102,11 @@ test('the home page takes a code to its room and says what is wrong with others'
 }) => {
   const room = await openTestRoom(request);
   await page.goto('/');
-  await expect(heading(page, /Sua plateia acompanha o slide/)).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Criar apresentação' })).toHaveAttribute(
-    'href',
-    '/entrar',
-  );
+  await expect(heading(page, /Seu público acompanha tudo/)).toBeVisible();
+  // At the top and at the foot of the page.
+  const create = page.getByRole('link', { name: 'Criar apresentação' });
+  await expect(create).toHaveCount(2);
+  for (const link of await create.all()) await expect(link).toHaveAttribute('href', '/entrar');
   await expect(page.getByText('cadastro de quem apresenta é por convite')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Código aberto no GitHub' })).toHaveAttribute(
     'href',
@@ -177,10 +177,11 @@ test('the home page offers to create an account when sign-up is open', async ({ 
     route.fulfill({ json: { signupMode: 'open', roomsOpen: true, uploadsOpen: true } }),
   );
   await page.goto('/');
-  await expect(page.getByRole('link', { name: 'Criar apresentação' })).toHaveAttribute(
-    'href',
-    '/entrar?modo=criar',
-  );
+  const create = page.getByRole('link', { name: 'Criar apresentação' });
+  await expect(create).toHaveCount(2);
+  for (const link of await create.all()) {
+    await expect(link).toHaveAttribute('href', '/entrar?modo=criar');
+  }
   await expect(page.getByText('é por convite')).toHaveCount(0);
 });
 
@@ -354,7 +355,7 @@ test('deleting the account through the panel leaves nothing behind', async ({
   expect(painel.errors).toEqual([]);
 
   await page.getByRole('link', { name: 'Ir para a página inicial' }).click();
-  await expect(heading(page, /Sua plateia acompanha o slide/)).toBeVisible();
+  await expect(heading(page, /Seu público acompanha tudo/)).toBeVisible();
   await page.goto(`/j/${room.code}`);
   await expect(page.getByText('Esta palestra já saiu do ar.')).toBeVisible();
   await painel.close();

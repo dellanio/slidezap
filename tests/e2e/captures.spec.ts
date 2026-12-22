@@ -160,7 +160,7 @@ test('[S8] a capture of every screen that has a reference', async ({
   const visitor = await Painel.open(browser);
   await visitor.page.goto('/');
   await capture(visitor.page, '01-home', {
-    ready: title(/Sua plateia acompanha o slide/, visitor.page),
+    ready: title(/Seu público acompanha tudo/, visitor.page),
     sizes: [DESKTOP, PHONE],
     fullPage: true,
   });

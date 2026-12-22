@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import legal from '../src/lib/i18n/site/legal/pt-BR.ts';
 import site from '../src/lib/i18n/site/pt-BR.ts';
-import { questionsOf } from '../src/lib/site/content.ts';
+import { momentsOf, questionsOf } from '../src/lib/site/content.ts';
 import { discoveryFiles, INDEXED } from './discovery.ts';
 
 const origin = 'https://slides.example';
@@ -37,6 +37,10 @@ describe('files for crawlers', () => {
     for (const { question, answer } of questionsOf(site)) {
       expect(home).toContain(`### ${question}\n\n${answer}\n`);
     }
+    for (const { title, before, text: after } of momentsOf(site)) {
+      expect(home).toContain(`### ${title}\n\n${before} ${after}\n`);
+    }
+    expect(home).toContain(site.zap.text);
     const privacy = text('/privacidade.md');
     for (const section of legal.privacy('').sections) {
       expect(privacy).toContain(`## ${section.title}\n`);

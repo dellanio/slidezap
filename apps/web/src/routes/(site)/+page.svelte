@@ -6,21 +6,25 @@
   import { common } from '#lib/i18n/common/index.ts';
   import { site } from '#lib/i18n/site/index.ts';
   import { questionsOf, REPOSITORY, speakerLines, stepsOf } from '#lib/site/content.ts';
-  import Illustration from '#lib/site/Illustration.svelte';
+  import Aparelhos from '#lib/site/home/Aparelhos.svelte';
+  import ControleExemplo from '#lib/site/home/ControleExemplo.svelte';
+  import Conversa from '#lib/site/home/Conversa.svelte';
+  import { entrada } from '#lib/site/home/entrada.ts';
+  import Momentos from '#lib/site/home/Momentos.svelte';
   import { publicApi } from '#lib/site/publicApi.ts';
   import Seo from '#lib/site/Seo.svelte';
   import { structuredData } from '#lib/site/structured.ts';
   import Aviso from '#lib/ui/Aviso.svelte';
   import Botao from '#lib/ui/Botao.svelte';
   import Campo from '#lib/ui/Campo.svelte';
-  import Icone from '#lib/ui/Icone.svelte';
   import Topo from '#lib/ui/Topo.svelte';
 
-  /** The slide the picture pretends to be on. */
-  const EXAMPLE_SLIDE = 7;
-
   const t = $derived(site());
-  const example = $derived(`${common().slide(EXAMPLE_SLIDE)}: ${t.example.title}`);
+  /** A sentence cut in two where its last words get a colour of their own. */
+  const split = (text: string, mark: string) =>
+    text.endsWith(mark) ? [text.slice(0, -mark.length), mark] : [text, ''];
+  const headline = $derived(split(t.headline, t.headlineMark));
+  const punch = $derived(split(t.pitch.punch, t.pitch.mark));
 
   // Unknown until the server answers: the page then reads as it was built.
   let signup = $state<SignupMode | null>(null);
@@ -71,7 +75,7 @@
 
 <main>
   <div class="abertura">
-    <h1>{t.headline}</h1>
+    <h1>{headline[0]}<span>{headline[1]}</span></h1>
     <div class="entrada">
       <p class="chamada">{t.lead}</p>
       <div class="acoes">
@@ -101,24 +105,16 @@
         <p class="convite">{t.inviteOnly}</p>
       {/if}
     </div>
-    <div class="cena" aria-hidden="true">
-      <div class="telao">
-        <Illustration lines={t.example.lines} caption={t.example.caption} label={example} />
-      </div>
-      <div class="fone">
-        <Illustration lines={t.example.lines} caption={t.example.caption} label={example} />
-        <p>
-          {common().slide(EXAMPLE_SLIDE)}
-          <b>{t.example.title}</b>
-        </p>
-        <span class="icones">
-          <Icone nome="palma" />
-          <Icone nome="coracao" />
-          <Icone nome="lampada" />
-        </span>
-      </div>
-    </div>
+    <Aparelhos />
   </div>
+
+  <section class="virada" {@attach entrada()}>
+    <h2>{t.pitch.lead} <span class="frase">{punch[0]}<mark>{punch[1]}</mark></span></h2>
+  </section>
+
+  <Momentos />
+
+  <Conversa />
 
   <ol class="passos" id="passos">
     {#each stepsOf(t) as step (step.title)}
@@ -134,6 +130,7 @@
   </ol>
 
   <section class="apresentadores" aria-labelledby="apresentadores">
+    <div class="celular"><ControleExemplo /></div>
     <h2 id="apresentadores">{t.speakers.title}</h2>
     <ul>
       {#each speakerLines(t) as line (line)}
@@ -152,6 +149,12 @@
         </div>
       {/each}
     </div>
+  </section>
+
+  <section class="fecho" aria-labelledby="fecho" {@attach entrada()}>
+    <h2 id="fecho">{t.closing.title}</h2>
+    <Botao href={createHref}>{t.create}</Botao>
+    <p class="marca titulo" aria-hidden="true">{common().brand}</p>
   </section>
 </main>
 
@@ -172,12 +175,12 @@
 
   .abertura {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   }
 
   h1 {
     grid-column: 1 / -1;
-    padding: 24px var(--margem) 28px;
+    padding: 32px var(--margem) 28px;
     background: var(--violeta);
     color: var(--papel);
     font-size: min(10.2vw, 131px);
@@ -185,11 +188,15 @@
     text-wrap: balance;
   }
 
+  h1 span {
+    color: var(--azul);
+  }
+
   .entrada {
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    gap: 24px;
+    justify-content: center;
+    gap: 28px;
     padding: 26px var(--margem) 30px;
     background: var(--indigo);
     color: var(--papel);
@@ -198,8 +205,9 @@
   }
 
   .chamada {
-    font-size: 21px;
-    line-height: 1.35;
+    max-width: 32em;
+    font-size: clamp(20px, 1.7vw, 25px);
+    line-height: 1.4;
   }
 
   .acoes {
@@ -240,52 +248,43 @@
     display: none;
   }
 
-  .cena {
-    position: relative;
-    min-height: 306px;
-    background: var(--azul);
-  }
-
-  .telao {
-    position: absolute;
-    right: var(--margem);
-    bottom: 0;
-    width: 78%;
-  }
-
-  .fone {
-    position: absolute;
-    bottom: 0;
-    left: 34px;
-    width: 158px;
-    padding: 12px 8px;
-    background: var(--tinta);
-    color: var(--papel);
-  }
-
-  .fone p {
-    padding: 8px 4px 6px;
-    font-size: 15px;
-    line-height: 1.2;
-  }
-
-  .fone b {
-    display: block;
-  }
-
   .convite {
     font-size: 16px;
   }
 
-  .icones {
-    display: flex;
-    justify-content: space-around;
-    color: var(--azul);
+  /* ---------------------------------------------------------------- the turn */
+  .virada {
+    padding: clamp(40px, 7vw, 100px) var(--margem);
+  }
+
+  .virada h2 {
+    font-size: clamp(56px, 8.4vw, 131px);
+    line-height: 0.88;
+    text-wrap: balance;
+  }
+
+  .frase {
+    display: block;
+    color: var(--destaque);
+    text-wrap: balance;
+  }
+
+  /* A marker drawn over the last words, no taller than the capitals: the line above is close. */
+  mark {
+    padding-inline: 0.06em;
+    background: linear-gradient(var(--azul), var(--azul)) no-repeat 0 52% / 100% 0.86em;
+    color: var(--tinta);
+    transition: background-size 420ms linear 250ms;
+  }
+
+  .virada:global([data-espera]) mark {
+    background-size: 0 0.86em;
+    transition: none;
   }
 
   .passos {
     display: grid;
-    grid-template-columns: 1fr 1fr 1.35fr 0.8fr;
+    grid-template-columns: 1fr 1.15fr 1.35fr 0.8fr;
     background: var(--tinta);
     color: var(--papel);
   }
@@ -322,10 +321,18 @@
 
   .apresentadores {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 16px 40px;
-    padding: 32px var(--margem) 36px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+    grid-template-rows: auto 1fr;
+    gap: 20px 56px;
+    align-items: center;
+    padding: 48px var(--margem);
     background: var(--leitura-leve);
+  }
+
+  .celular {
+    grid-row: 1 / 3;
+    justify-self: center;
+    width: min(100%, 320px);
   }
 
   .apresentadores h2,
@@ -334,8 +341,13 @@
     font-size: clamp(44px, 6vw, 72px);
   }
 
+  .apresentadores ul {
+    align-self: start;
+  }
+
   .apresentadores li {
-    padding-block: 10px;
+    padding-block: 14px;
+    font-size: clamp(18px, 1.5vw, 23px);
     border-bottom: var(--linha) solid var(--leitura-texto);
   }
 
@@ -362,6 +374,50 @@
     margin-top: 6px;
   }
 
+  .fecho {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 28px;
+    padding: 48px var(--margem) 0;
+    overflow: hidden;
+    background: var(--violeta);
+    color: var(--papel);
+    --botao-fundo: var(--azul);
+    --botao-texto: var(--tinta);
+  }
+
+  .fecho h2 {
+    max-width: 14em;
+    font-size: clamp(56px, 8vw, 131px);
+    line-height: 0.86;
+    text-wrap: balance;
+  }
+
+  /* The name rises from the foot of the page and stays cut by it, like a poster too big. */
+  .marca {
+    align-self: stretch;
+    margin: 0 calc(-1 * var(--margem)) -0.16em;
+    color: var(--azul);
+    font-size: 31.4vw;
+    line-height: 0.74;
+    text-align: center;
+    white-space: nowrap;
+    transition: translate 420ms linear 200ms;
+  }
+
+  .fecho:global([data-espera]) .marca {
+    translate: 0 100%;
+    transition: none;
+  }
+
+  /* The two devices need the whole width before they get too small to read. */
+  @media (max-width: 1000px) {
+    .abertura {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
   @media (max-width: 760px) {
     .abertura,
     .passos,
@@ -375,9 +431,11 @@
       font-size: clamp(42px, 15.4vw, 64px);
     }
 
-    /* As wide as on a computer, and in from the edge so that the phone covers the words. */
-    .telao {
-      right: 40px;
+    .celular {
+      width: min(74%, 300px);
+      align-self: center;
+      order: 1;
+      margin-top: 16px;
     }
   }
 </style>

@@ -24,7 +24,7 @@
         <Icone nome={side.icon} tamanho="40px" />
         <span class="nome">{side.label}</span>
       </span>
-      <span class="numero titulo">{side.count}</span>
+      {#key side.count}<span class="numero titulo">{side.count}</span>{/key}
     </p>
   {/each}
 </div>
@@ -45,6 +45,7 @@
     min-height: 100px;
     padding: 0 16px;
     font-weight: 700;
+    transition: flex-grow 200ms linear;
   }
 
   .sim {
@@ -67,5 +68,13 @@
   .numero {
     font-size: clamp(56px, 9vw, 104px);
     line-height: 0.85;
+    animation: chegar 160ms linear;
+  }
+
+  /* Each new count comes up from below, so that the back row sees the votes coming in. */
+  @keyframes chegar {
+    from {
+      translate: 0 30%;
+    }
   }
 </style>

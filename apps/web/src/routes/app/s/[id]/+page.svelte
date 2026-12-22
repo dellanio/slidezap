@@ -26,6 +26,8 @@
 
   /** With the request itself, the summary shows up within 5 s of the end of the talk. */
   const POLL_MS = 4000;
+  /** How long the button says that it copied. */
+  const COPIED_MS = 2500;
 
   const id = page.params['id'] ?? '';
   const t = $derived(panel().room);
@@ -41,6 +43,7 @@
   let phone = $state(false);
   let host = $state('');
   let copied = $state<'copied' | 'copyFailed' | null>(null);
+  let copiedTimer: ReturnType<typeof setTimeout> | undefined;
   let seen = false;
   let stop = () => {};
 
@@ -108,6 +111,7 @@
     stop = startPolling(refresh, POLL_MS, document);
     return () => {
       clearInterval(clock);
+      clearTimeout(copiedTimer);
       stop();
     };
   });
@@ -140,9 +144,12 @@
 
   async function copy() {
     if (!room) return;
+    // Each click starts the wait again, so that a hurried one does not blink.
+    clearTimeout(copiedTimer);
     try {
       await navigator.clipboard.writeText(room.audienceUrl);
       copied = 'copied';
+      copiedTimer = setTimeout(() => (copied = null), COPIED_MS);
     } catch {
       copied = 'copyFailed';
     }
@@ -187,6 +194,12 @@
   const usable = (value: Issued | null) => (value && value.expiresAt > now ? value : null);
   const pin = $derived(usable(issued.screen));
   const link = $derived(usable(issued.remote));
+  /** Opens the app, or its site, with the message written and nobody chosen yet. */
+  const whatsapp = $derived(
+    room
+      ? `https://wa.me/?text=${encodeURIComponent(t.whatsappText(room.deckTitle, room.audienceUrl))}`
+      : '',
+  );
 </script>
 
 <svelte:head>
@@ -282,7 +295,13 @@
       <p class="url">{withoutScheme(room.audienceUrl)}</p>
       <div class="pe-bloco">
         <p role="status">{copied ? t[copied] : ''}</p>
-        <Botao variante="claro" onclick={copy}><Icone nome="copiar" />{t.copy}</Botao>
+        <Botao variante="claro" onclick={copy}>
+          <Icone nome={copied === 'copied' ? 'check' : 'copiar'} />
+          {copied === 'copied' ? t.copyDone : t.copy}
+        </Botao>
+        <Botao href={whatsapp} target="_blank" rel="noopener noreferrer">
+          <Icone nome="compartilhar" />{t.whatsapp}
+        </Botao>
       </div>
     </section>
   </div>
@@ -422,6 +441,8 @@
 
   .plateia {
     background: var(--indigo);
+    --botao-fundo: var(--azul);
+    --botao-texto: var(--tinta);
   }
 
   h2 {

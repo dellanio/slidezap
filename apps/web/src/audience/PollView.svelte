@@ -66,6 +66,14 @@
     display: flex;
     flex: 1;
     flex-direction: column;
+    animation: chegar 180ms linear;
+  }
+
+  /* An open poll comes up from the hand that is going to vote. */
+  @keyframes chegar {
+    from {
+      translate: 0 40px;
+    }
   }
 
   .topo-slide {

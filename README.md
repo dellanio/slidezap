@@ -29,7 +29,8 @@ Tools that solve this often ask the audience for an account or an app, or charge
 
 ## What it does
 
-The speaker sends a PDF and opens a room. The audience scans a QR code, with no account and no app.
+The speaker sends a PDF and opens a room. The audience scans a QR code or opens the link sent to them, on
+WhatsApp for instance, with no account and no app.
 
 - **Phone as the remote.** Slides, notes, a timer that compares the pace with the plan, laser pointer and
   spotlight, black screen, large QR code, and pausing the slides on the phones.

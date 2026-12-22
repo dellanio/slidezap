@@ -319,7 +319,11 @@ const en: Messages = {
     disconnectScreen: 'Disconnect the screen',
     disconnectPhone: 'Disconnect the phone',
     copy: 'Copy link',
+    copyDone: 'Copied',
     copied: 'Link copied.',
+    whatsapp: 'Send on WhatsApp',
+    whatsappText: (title: string, address: string) =>
+      `Follow “${title}” live on your phone: ${address}`,
     copyFailed: 'Could not copy. Select the address and copy it.',
     end: 'End room',
     endTitle: 'End the room?',

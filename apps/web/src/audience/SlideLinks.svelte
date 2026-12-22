@@ -18,7 +18,7 @@
 </script>
 
 {#if groups.here.length > 0}
-  <section>
+  <section class="aqui">
     <h2>{t.slideLinks}</h2>
     <LinkList links={groups.here} {onopen} />
   </section>
@@ -38,6 +38,17 @@
 <style>
   section {
     padding: 16px 16px 6px;
+  }
+
+  /* A link that has just arrived slides into its place. */
+  .aqui :global(li) {
+    animation: chegar 180ms linear;
+  }
+
+  @keyframes chegar {
+    from {
+      translate: -40px 0;
+    }
   }
 
   h2 {
