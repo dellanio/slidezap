@@ -108,10 +108,7 @@ test('the home page takes a code to its room and says what is wrong with others'
   await expect(create).toHaveCount(2);
   for (const link of await create.all()) await expect(link).toHaveAttribute('href', '/entrar');
   await expect(page.getByText('cadastro de quem apresenta é por convite')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Código aberto no GitHub' })).toHaveAttribute(
-    'href',
-    'https://github.com/dellanio/slidezap',
-  );
+  await expect(page.getByText(/GitHub|código aberto/i)).toHaveCount(0);
 
   const field = page.getByLabel('Tenho um código');
   const enter = page.getByRole('button', { name: 'Entrar na sala' });
@@ -123,6 +120,11 @@ test('the home page takes a code to its room and says what is wrong with others'
   await enter.click();
   await expect(page.getByRole('alert')).toContainText('4 caracteres');
   await expect(page).toHaveURL('/');
+  // Going on typing takes the complaint back, and each character shows in a box of its own.
+  await field.press('End');
+  await field.press('q');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.locator('.casa')).toHaveText(['K', '7', 'Q', '']);
 
   await field.fill(room.code.toLowerCase());
   await enter.click();

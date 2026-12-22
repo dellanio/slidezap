@@ -82,7 +82,7 @@ function homePage(origin: string, t: Messages): string {
     '',
     stepsOf(t).map((step, i) => `${i + 1}. **${step.title}.** ${step.text}`),
     '',
-    `${t.free} [${t.openSource}](${REPOSITORY}).`,
+    t.free,
     '',
     `[${t.create}](${origin}/entrar)`,
     '',

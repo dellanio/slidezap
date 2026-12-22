@@ -1,5 +1,5 @@
 import type { Messages } from '../i18n/site/pt-BR.ts';
-import { questionsOf, REPOSITORY, stepsOf } from './content.ts';
+import { questionsOf, stepsOf } from './content.ts';
 
 /** The schema.org description of the site, only with what the home page also shows. */
 export function structuredData(origin: string, t: Messages): object {
@@ -23,7 +23,6 @@ export function structuredData(origin: string, t: Messages): object {
         name: 'SlideZap',
         url: home,
         logo: `${origin}/icon-512.png`,
-        sameAs: [REPOSITORY],
       },
       {
         '@type': 'WebApplication',
@@ -39,7 +38,6 @@ export function structuredData(origin: string, t: Messages): object {
         isAccessibleForFree: true,
         offers: { '@type': 'Offer', price: '0', priceCurrency: 'BRL' },
         featureList: stepsOf(t).map((step) => `${step.title}: ${step.text}`),
-        license: 'https://opensource.org/license/mit',
         publisher: organization,
       },
       {

@@ -43,8 +43,10 @@ const en: Messages = {
     poll: 'The room votes',
     pause: 'Pause',
     play: 'Resume',
+    speaker: 'Speaker',
+    audience: 'Audience',
     picture: (scene: string) =>
-      `A laptop with the big screen and a phone with the audience page, side by side. ${scene}.`,
+      `The speaker’s laptop, with the big screen, and the audience’s phone, side by side. ${scene}.`,
   },
   pitch: 'Your audience follows everything on their phones.',
   pitchMark: 'on their phones.',
@@ -90,7 +92,6 @@ const en: Messages = {
     },
   },
   free: 'Free, with no ads.',
-  openSource: 'Open source on GitHub',
   speakers: {
     title: 'Your phone is the remote',
     control:
@@ -110,7 +111,7 @@ const en: Messages = {
     what: {
       question: 'What is SlideZap?',
       answer:
-        'A free, open source tool for talks and classes. The speaker uploads a PDF and runs the slides from a phone. The audience follows on theirs, reacts, votes and opens the links.',
+        'A free tool for talks and classes. The speaker uploads a PDF and runs the slides from a phone. The audience follows on theirs, reacts, votes and opens the links.',
     },
     account: {
       question: 'Does the audience need an account or an app?',

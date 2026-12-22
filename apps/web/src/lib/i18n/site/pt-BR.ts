@@ -43,8 +43,11 @@ const ptBR = {
     poll: 'A sala vota',
     pause: 'Pausar',
     play: 'Continuar',
+    /** Whose each device of the picture is. */
+    speaker: 'Apresentador',
+    audience: 'Plateia',
     picture: (scene: string) =>
-      `Um notebook com o telão e um celular com a tela da plateia, lado a lado. ${scene}.`,
+      `O notebook do apresentador, com o telão, e o celular da plateia, lado a lado. ${scene}.`,
   },
   /** Also what the picture of the link previews says. */
   pitch: 'Seu público acompanha tudo pelo celular.',
@@ -91,7 +94,6 @@ const ptBR = {
     },
   },
   free: 'Grátis e sem anúncio.',
-  openSource: 'Código aberto no GitHub',
   speakers: {
     title: 'Seu celular é o controle',
     control:
@@ -111,7 +113,7 @@ const ptBR = {
     what: {
       question: 'O que é o SlideZap?',
       answer:
-        'É uma ferramenta grátis e de código aberto para palestras e aulas. Quem apresenta sobe um PDF e passa os slides pelo celular. A plateia acompanha no próprio celular, reage, vota e abre os links.',
+        'É uma ferramenta grátis para palestras e aulas. Quem apresenta sobe um PDF e passa os slides pelo celular. A plateia acompanha no próprio celular, reage, vota e abre os links.',
     },
     account: {
       question: 'Quem assiste precisa de conta ou de aplicativo?',

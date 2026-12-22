@@ -10,7 +10,6 @@ const reactions: Record<ReactionKind, string> = {
 };
 
 const ptBR = {
-  brand: 'SlideZap',
   language: 'Idioma',
   mainMenu: 'Menu principal',
   footerMenu: 'Informações do site',
