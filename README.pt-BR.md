@@ -19,6 +19,8 @@ abre os links, reage e vota.
 - Para quem apresenta, no celular: laser e holofote no telão, notas, cronômetro que compara o ritmo com o
   previsto, tela preta, QR grande e pausa dos slides na plateia.
 - Tema claro e tema escuro.
+- Um quiz opcional, desligado por padrão: a pergunta no telão, as respostas no celular, quem acerta mais
+  rápido soma mais, um pódio no fim e o resultado no relatório da palestra.
 - O telão guarda todos os slides e pode até ser recarregado sem rede.
 - Contas com e-mail e senha, por convite ou com cadastro aberto.
 - O painel: enviar um PDF, lido no próprio navegador, revisar os links dele, escrever notas, abrir a sala,

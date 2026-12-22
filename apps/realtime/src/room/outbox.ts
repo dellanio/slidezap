@@ -37,6 +37,7 @@ export class Outbox {
   #metricsStale = false;
   #metricsSent: string | null = null;
   #metricsSentAt = 0;
+  #task: (() => void) | null = null;
 
   constructor(ctx: DurableObjectState, source: OutboxSource) {
     this.#ctx = ctx;
@@ -60,6 +61,12 @@ export class Outbox {
   addBurst(kind: ReactionKind, count: number): void {
     this.#burst ??= {};
     this.#burst[kind] = (this.#burst[kind] ?? 0) + count;
+    this.schedule();
+  }
+
+  /** Runs with the next turn of the batch, once however often it is asked for. */
+  atNextTurn(task: () => void): void {
+    this.#task = task;
     this.schedule();
   }
 
@@ -95,6 +102,7 @@ export class Outbox {
     this.#burst = null;
     this.#metricsStale = false;
     this.#metricsSent = null;
+    this.#task = null;
   }
 
   #turn(): void {
@@ -113,6 +121,9 @@ export class Outbox {
       }
     }
     this.#remoteTurn(record);
+    const task = this.#task;
+    this.#task = null;
+    task?.();
 
     if (held) this.#source.save(record);
     if (record.sent.remote || this.#metricsStale) this.schedule();

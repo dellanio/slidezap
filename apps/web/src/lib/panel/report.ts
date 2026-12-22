@@ -1,5 +1,11 @@
 /** The numbers of a finished talk, arranged for the screen and for the exported file. */
-import type { ReportPoint, ReportResponse, RoomReport, RoomSummary } from '@slidezap/protocol';
+import type {
+  QuizPlace,
+  ReportPoint,
+  ReportResponse,
+  RoomReport,
+  RoomSummary,
+} from '@slidezap/protocol';
 
 export interface Bar {
   label: string;
@@ -27,6 +33,14 @@ export function lastPoll(polls: RoomSummary['polls']) {
   const voted = polls.filter((poll) => poll.up + poll.down > 0);
   const last = voted[voted.length - 1];
   return last ? { up: last.up, down: last.down, count: voted.length } : null;
+}
+
+/** The places of the podium that more than one person holds. */
+export function tied(podium: readonly QuizPlace[]): Set<number> {
+  const seen = new Set<number>();
+  const shared = new Set<number>();
+  for (const { place } of podium) (seen.has(place) ? shared : seen).add(place);
+  return shared;
 }
 
 /** More columns than this cannot be told apart on a phone. */
@@ -79,7 +93,8 @@ const iso = (at: number | null) => (at === null ? null : new Date(at).toISOStrin
 
 /**
  * The exported file. Spelled out field by field, so that nothing reaches it on its own: it holds
- * counts of the talk and no id of the room, the account or anyone in the audience.
+ * counts of the talk and no id of the room, the account or anyone in the audience. After a quiz it
+ * also has the nicknames of the podium, which the people playing chose.
  */
 export function exportOf(
   room: ReportResponse['room'],
@@ -117,6 +132,19 @@ export function exportOf(
       stepSeconds: full.stepSeconds,
       points: full.timeline.map(({ t, reactions, connected }) => ({ t, reactions, connected })),
     },
+    ...(full.quiz && {
+      quiz: {
+        players: full.quiz.players,
+        podium: full.quiz.podium.map(({ place, nick, score }) => ({ place, nick, score })),
+        rounds: full.quiz.rounds.map(({ question, options, correct, counts, medianSeconds }) => ({
+          question,
+          options: [...options],
+          correct,
+          counts: [...counts],
+          medianSeconds,
+        })),
+      },
+    }),
   };
 }
 

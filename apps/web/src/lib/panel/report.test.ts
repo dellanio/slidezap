@@ -1,6 +1,6 @@
 import type { ReportResponse, RoomReport, RoomSummary } from '@slidezap/protocol';
 import { describe, expect, it } from 'vitest';
-import { barsOf, coarsen, duration, exportName, exportOf, moment } from './report.ts';
+import { barsOf, coarsen, duration, exportName, exportOf, moment, tied } from './report.ts';
 
 const point = (t: number, reactions: number, connected: number) => ({ t, reactions, connected });
 
@@ -75,6 +75,13 @@ it('keeps equal bars in order and draws none for nothing', () => {
   ]);
 });
 
+it('tells which places of the podium are shared', () => {
+  const at = (place: number) => ({ place, nick: 'x', score: 1 });
+  expect([...tied([at(1), at(1), at(3)])]).toEqual([1]);
+  expect([...tied([at(1), at(2), at(2), at(2)])]).toEqual([2]);
+  expect([...tied([])]).toEqual([]);
+});
+
 describe('the exported file', () => {
   it('names its format and version and carries the same numbers', () => {
     const file = exportOf(room, summary, full, Date.UTC(2026, 11, 22));
@@ -103,6 +110,21 @@ describe('the exported file', () => {
     for (const hidden of [room.id, room.code, room.deckId, '"pid"', '"uid"', '"id"']) {
       expect(text).not.toContain(hidden);
     }
+  });
+
+  it('carries the quiz when one was played, field by field, and nothing of it otherwise', () => {
+    expect(exportOf(room, summary, full, 0)).not.toHaveProperty('quiz');
+
+    const quiz: NonNullable<RoomReport['quiz']> = {
+      players: 2,
+      podium: [{ place: 1, nick: 'Ana', score: 150 }],
+      rounds: [
+        { question: 'Q?', options: ['a', 'b'], correct: 1, counts: [0, 2], medianSeconds: 4.2 },
+      ],
+    };
+    const extra = { ...quiz, podium: [{ ...quiz.podium[0]!, pid: 'f'.repeat(32) }] };
+    const file = exportOf(room, summary, { ...full, quiz: extra }, 0);
+    expect(file.quiz).toEqual(quiz);
   });
 
   it('has a clean name with the day of the talk', () => {

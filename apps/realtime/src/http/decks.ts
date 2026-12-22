@@ -28,7 +28,8 @@ export const createDeck: Handler = async (context) => {
 
 export const getDeck: Handler = async (context) => {
   const { user, db } = await requireActive(context);
-  return json<DeckDetailResponse>(await db.decks.detail(user.uid, pathId(context)));
+  const { deck, links, notes } = await db.decks.detail(user.uid, pathId(context));
+  return json<DeckDetailResponse>({ deck, links, notes });
 };
 
 export const patchDeck: Handler = async (context) => {

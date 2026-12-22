@@ -116,6 +116,11 @@
       "collectionGroup": "report",
       "fieldPath": "links",
       "indexes": []
+    },
+    {
+      "collectionGroup": "report",
+      "fieldPath": "quiz",
+      "indexes": []
     }
   ]
 }

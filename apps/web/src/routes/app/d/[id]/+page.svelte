@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Deck } from '@slidezap/protocol';
+  import { QUIZ_LIMITS, type Deck } from '@slidezap/protocol';
   import { onMount, tick } from 'svelte';
   import { beforeNavigate, goto } from '$app/navigation';
   import { resolve } from '$app/paths';
@@ -18,16 +18,25 @@
   } from '#lib/panel/draft.ts';
   import LinksTab from '#lib/panel/editor/LinksTab.svelte';
   import NotesTab from '#lib/panel/editor/NotesTab.svelte';
+  import QuizTab from '#lib/panel/editor/QuizTab.svelte';
   import SettingsTab from '#lib/panel/editor/SettingsTab.svelte';
   import Tabs from '#lib/panel/editor/Tabs.svelte';
   import { megabytes } from '#lib/panel/format.ts';
   import { openRoom, type OpenRoomResult } from '#lib/panel/openRoom.ts';
   import OpenRoomNotice from '#lib/panel/OpenRoomNotice.svelte';
+  import {
+    draftOfQuiz,
+    quizOf,
+    quizProblems,
+    rebaseQuiz,
+    sameQuiz,
+    type QuizDraft,
+  } from '#lib/panel/quizDraft.ts';
   import Aviso from '#lib/ui/Aviso.svelte';
   import Bloco from '#lib/ui/Bloco.svelte';
   import Botao from '#lib/ui/Botao.svelte';
 
-  type Tab = 'links' | 'notes' | 'settings';
+  type Tab = 'links' | 'notes' | 'quiz' | 'settings';
 
   const id = $derived(page.params['id'] ?? '');
   const t = $derived(panel().editor);
@@ -36,6 +45,12 @@
   let deck = $state.raw<Deck | null>(null);
   let base = $state.raw<DeckDraft | null>(null);
   let draft = $state<DeckDraft | null>(null);
+  let quizBase = $state.raw<QuizDraft | null>(null);
+  let quiz = $state<QuizDraft | null>(null);
+  /** Questions of the quiz with their fields shown; kept here to survive a change of tab. */
+  let openRounds = $state<string[]>([]);
+  /** A save was refused here: the quiz says what is wrong while it is being fixed. */
+  let quizTried = $state(false);
   let loadFailure = $state<unknown>(null);
   let tab = $state<Tab>('links');
   /** The presentation of the room on air, to say that changes do not reach it. */
@@ -47,26 +62,44 @@
   let notice = $state<'saved' | 'rebased' | null>(null);
   let problems = $state<DraftProblem[]>([]);
   let linksTab = $state<ReturnType<typeof LinksTab>>();
+  let quizTab = $state<ReturnType<typeof QuizTab>>();
 
   const patch = $derived(base && draft ? patchOf(base, $state.snapshot(draft)) : null);
-  const dirty = $derived(patch !== null);
+  const quizDirty = $derived(
+    quizBase !== null && quiz !== null && !sameQuiz(quizBase, $state.snapshot(quiz)),
+  );
+  const dirty = $derived(patch !== null || quizDirty);
+  const quizWrong = $derived(quizTried && quiz ? quizProblems($state.snapshot(quiz)) : null);
   const liveRoomId = $derived(account.me?.usage.liveRoomId ?? null);
   const usedLive = $derived(liveRoomId !== null && liveDeck === id);
   const active = $derived(draft?.links.filter((link) => link.active).length ?? 0);
 
   const title = $derived.by(() => {
     if (tab === 'notes') return t.notesTitle;
+    if (tab === 'quiz') return t.quiz.title;
     if (tab === 'settings') return t.settingsTitle;
     return draft && draft.links.length === 0 ? t.noLinksTitle : t.linksTitle;
   });
 
+  /**
+   * The presentation and its quiz share one revision. If they were read at different ones, the
+   * older is kept, so that a save conflicts instead of writing over what was never read.
+   */
+  async function read() {
+    const [detail, stored] = await Promise.all([api.getDeck(id), api.getQuiz(id)]);
+    const rev = Math.min(detail.deck.rev, stored.rev);
+    return { ...detail, deck: { ...detail.deck, rev }, quiz: stored.quiz };
+  }
+
   async function load() {
     loadFailure = null;
     try {
-      const detail = await api.getDeck(id);
+      const detail = await read();
       deck = detail.deck;
       base = draftOf(detail.deck, detail.links, detail.notes);
       draft = draftOf(detail.deck, detail.links, detail.notes);
+      quizBase = draftOfQuiz(detail.quiz);
+      quiz = draftOfQuiz(detail.quiz);
       const me = await loadAccount();
       if (me.usage.liveRoomId) {
         const room = await api.getRoom(me.usage.liveRoomId).catch(() => null);
@@ -80,30 +113,42 @@
 
   /** True when there is nothing left to save. */
   async function save(): Promise<boolean> {
-    if (!deck || !draft || saving) return false;
+    if (!deck || !draft || !quiz || !quizBase || saving) return false;
     saveFailure = null;
     notice = null;
     const sent = $state.snapshot(draft) as DeckDraft;
+    const sentQuiz = $state.snapshot(quiz) as QuizDraft;
+    const quizChanged = !sameQuiz(quizBase, sentQuiz);
     problems = draftProblems(sent);
-    if (problems.length > 0) {
+    const wrong = quizChanged ? quizProblems(sentQuiz) : null;
+    quizTried = wrong !== null;
+    if (problems.length > 0 || wrong) {
       saveFailure = t.fixFirst;
-      tab = 'settings';
+      tab = problems.length > 0 ? 'settings' : 'quiz';
+      if (wrong) openRounds = [...new Set([...openRounds, ...Object.keys(wrong.rounds)])];
       await tick();
-      document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+      document.querySelector<HTMLElement>('[aria-invalid="true"], [data-invalid]')?.focus();
       return false;
     }
     const changes = base ? patchOf(base, sent) : null;
-    if (!changes) return true;
+    if (!changes && !quizChanged) return true;
 
     saving = true;
     let done = false;
     try {
-      const answer = await api.patchDeck(deck.id, { rev: deck.rev, ...changes });
-      deck = answer.deck;
-      base = { ...sent, title: sent.title.trim(), minutes: sent.minutes.trim() };
-      // What was typed while saving stays, and stays marked as not saved.
-      if (draft.title === sent.title) draft.title = base.title;
-      if (draft.minutes === sent.minutes) draft.minutes = base.minutes;
+      if (changes) {
+        const answer = await api.patchDeck(deck.id, { rev: deck.rev, ...changes });
+        deck = answer.deck;
+        base = { ...sent, title: sent.title.trim(), minutes: sent.minutes.trim() };
+        // What was typed while saving stays, and stays marked as not saved.
+        if (draft.title === sent.title) draft.title = base.title;
+        if (draft.minutes === sent.minutes) draft.minutes = base.minutes;
+      }
+      if (quizChanged) {
+        const answer = await api.putQuiz(deck.id, { rev: deck.rev, ...quizOf(sentQuiz) });
+        deck = { ...deck, rev: answer.rev };
+        quizBase = draftOfQuiz(answer.quiz);
+      }
       conflict = false;
       notice = 'saved';
       done = true;
@@ -118,14 +163,17 @@
 
   /** Takes the newer version and puts what was typed back on top of it. */
   async function takeNewer() {
-    if (!base || !draft) return;
+    if (!base || !draft || !quizBase || !quiz) return;
     saving = true;
     saveFailure = null;
     try {
-      const detail = await api.getDeck(id);
+      const detail = await read();
       const next = draftOf(detail.deck, detail.links, detail.notes);
       draft = rebase(base, $state.snapshot(draft) as DeckDraft, next);
       base = next;
+      const nextQuiz = draftOfQuiz(detail.quiz);
+      quiz = rebaseQuiz(quizBase, $state.snapshot(quiz) as QuizDraft, nextQuiz);
+      quizBase = nextQuiz;
       deck = detail.deck;
       conflict = false;
       notice = 'rebased';
@@ -217,14 +265,14 @@
       <Botao variante="claro" href={resolve('/app')}>{panel().nav.presentations}</Botao>
     </div>
   </Bloco>
-{:else if !deck || !draft}
+{:else if !deck || !draft || !quiz}
   <Bloco cor="lilas"><p role="status">{panel().loading}</p></Bloco>
 {:else}
   <Bloco cor="violeta" class="cabecalho">
     <p class="nome">{deck.title}</p>
     <h1>{title}</h1>
     <div class="linha">
-      <p>{tab === 'notes' ? t.notesLead : tab === 'links' ? t.linksLead : ''}</p>
+      <p>{{ links: t.linksLead, notes: t.notesLead, quiz: t.quiz.lead, settings: '' }[tab]}</p>
       {#if deck.imagesState === 'ready'}
         <p class="prontos">{t.ready(deck.slideCount, megabytes(deck.bytes, tag))}</p>
       {/if}
@@ -243,6 +291,7 @@
     tabs={[
       { id: 'links', name: t.tabs.links },
       { id: 'notes', name: t.tabs.notes },
+      { id: 'quiz', name: t.tabs.quiz },
       { id: 'settings', name: t.tabs.settings },
     ]}
     bind:current={tab}
@@ -253,6 +302,8 @@
       <LinksTab bind:this={linksTab} {deck} bind:links={draft.links} />
     {:else if tab === 'notes'}
       <NotesTab {deck} bind:notes={draft.notes} />
+    {:else if tab === 'quiz'}
+      <QuizTab bind:this={quizTab} bind:quiz bind:open={openRounds} problems={quizWrong} />
     {:else}
       <SettingsTab
         bind:draft
@@ -287,10 +338,21 @@
   <div class="pe">
     <p>
       {#if tab === 'links'}<span>{t.count(active, draft.links.length)}</span>{/if}
+      {#if tab === 'quiz'}
+        <span>{t.quiz.count(quiz.rounds.length, QUIZ_LIMITS.rounds)}</span>
+      {/if}
       {#if dirty}<span class="pendente">{t.unsaved}</span>{/if}
     </p>
     {#if tab === 'links'}
       <Botao variante="secundario" onclick={() => linksTab?.add()}>{t.add}</Botao>
+    {:else if tab === 'quiz'}
+      <Botao
+        variante="secundario"
+        disabled={quiz.rounds.length >= QUIZ_LIMITS.rounds}
+        onclick={() => quizTab?.add()}
+      >
+        {t.quiz.add}
+      </Botao>
     {/if}
     <Botao variante="secundario" disabled={!dirty || saving} onclick={save}>
       {saving ? t.saving : t.save}

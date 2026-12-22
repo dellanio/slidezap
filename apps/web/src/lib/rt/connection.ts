@@ -14,6 +14,7 @@ import {
   type Client,
   type MessageByRole,
   type Metrics,
+  type QuizServerMessage,
   type ReactionKind,
   type Role,
   type ServerMessage,
@@ -91,6 +92,9 @@ interface PendingVote {
 
 type Listeners = { [K in keyof RoomEvents]: Set<(value: RoomEvents[K]) => void> };
 
+const isQuiz = (message: { type: string }): message is QuizServerMessage =>
+  message.type.startsWith('quiz');
+
 export class RoomConnection<R extends Role> {
   phase: Phase = 'connecting';
   metrics: Metrics | null = null;
@@ -104,6 +108,8 @@ export class RoomConnection<R extends Role> {
     burst: new Set(),
     pointer: new Set(),
     refused: new Set(),
+    quiz: new Set(),
+    open: new Set(),
   };
 
   private started = false;
@@ -225,6 +231,7 @@ export class RoomConnection<R extends Role> {
     if (this.role === 'audience') {
       this.write({ type: 'hello', participantId: this.deps.participantId(this.code) });
     }
+    this.emit('open', null);
     this.schedulePing();
   }
 
@@ -263,6 +270,8 @@ export class RoomConnection<R extends Role> {
         this.settleVote(message.pollId, message.choice);
         break;
       default: {
+        // The quiz keeps its own state, apart from the one of the room.
+        if (isQuiz(message)) return this.emit('quiz', message);
         const wasStale = this.client.stale;
         this.client = reduce(this.client, message, this.deps.now());
         if (this.client.stale && !wasStale) this.write({ type: 'sync' });

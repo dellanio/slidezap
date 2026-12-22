@@ -37,6 +37,10 @@
 </Dialogo>
 
 <style>
+  p {
+    overflow-wrap: anywhere;
+  }
+
   .erro {
     margin-top: 16px;
   }

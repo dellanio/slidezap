@@ -2,6 +2,7 @@ import type {
   MessageByRole,
   Metrics,
   PointerMessage,
+  QuizServerMessage,
   ReactionCounts,
   Role,
   ViewByRole,
@@ -30,6 +31,10 @@ export interface RoomEvents {
   pointer: PointerMessage;
   /** The server refused a vote or a reaction; the screen already went back to the old value. */
   refused: 'vote' | 'react';
+  /** A message of the quiz. A room without one never sends any. */
+  quiz: QuizServerMessage;
+  /** A socket opened, the first one included: what it missed is about to be said again. */
+  open: null;
 }
 
 /** Slide images that came over the socket. */

@@ -10,19 +10,19 @@
   import { roomMemory } from '#lib/offline/memory.ts';
   import { keepScreen } from '#lib/offline/register.ts';
   import { slideStore } from '#lib/offline/store.ts';
+  import { lazyQuiz, type QuizFeed } from '#lib/quiz/feed.svelte.ts';
   import { createRoomClient } from '#lib/rt/client.svelte.ts';
   import type { RoomClient } from '#lib/rt/types.ts';
   import { addBurst, land, noReactions } from '#lib/stage/flying.ts';
   import { loadFonts } from '#lib/stage/fonts.ts';
   import { dayAndMonth, imageUrl } from '#lib/stage/format.ts';
-  import Guardado from '#lib/stage/Guardado.svelte';
   import { keyAction } from '#lib/stage/keys.ts';
   import { followRoom, goAway, type Link } from '#lib/stage/link.ts';
   import { initialLocal, isPending, press, shownStage } from '#lib/stage/local.ts';
   import Mensagem from '#lib/stage/Mensagem.svelte';
   import { refuse } from '#lib/stage/notice.ts';
   import Palco from '#lib/stage/Palco.svelte';
-  import { createStagePointer } from '#lib/stage/pointerLayer.ts';
+  import { lazyStagePointer } from '#lib/stage/pointerLazy.ts';
   import { chooseTheme, chosenTheme, otherTheme, rememberTheme } from '#lib/stage/theme.ts';
   import { around, warmer } from '#lib/stage/warm.ts';
   import Botao from '#lib/ui/Botao.svelte';
@@ -40,16 +40,23 @@
 
   const memory = roomMemory(code);
   const warm = warmer();
-  const pointer = createStagePointer();
+  const pointer = lazyStagePointer();
 
   let client = $state.raw<RoomClient<'screen'> | null>(null);
+  let quiz = $state.raw<QuizFeed<typeof import('#lib/quiz/stage.ts')> | null>(null);
   let local = $state.raw(initialLocal);
   let link = $state<Link>('never');
   /** The stage a reload found on this computer, shown until the room answers. */
   let kept = $state.raw<StageState | null>(null);
   let offline = $state.raw<OfflineStatus | null>(null);
+  /** The words about the stored slides, downloaded once there is something to say. */
+  let Guardado = $state.raw<typeof import('#lib/stage/Guardado.svelte').default | null>(null);
   let keeper: ReturnType<typeof createDeckKeeper> | null = null;
   let floating = $state.raw(noReactions);
+  /** What draws the reactions, downloaded with the first one. */
+  let lane = $state.raw<typeof import('#lib/stage/Flutuantes.svelte').default | null>(null);
+  /** The score of the poll, downloaded when a first one opens. */
+  let score = $state.raw<typeof import('#lib/ui/Placar.svelte').default | null>(null);
   let reducedMotion = $state(false);
   let reconnections = $state(0);
   let idle = $state(true);
@@ -68,8 +75,13 @@
   const over = $derived(away || phase === 'unauthorized');
   const deckId = $derived(room?.deckId);
   const theme: Theme | undefined = $derived(chosen ?? room?.theme);
+  // A screen on its own, driven by its keys, shows its slides and not a quiz it cannot follow.
+  const game = $derived(link === 'away' ? null : quiz?.ready);
+  const playing = $derived(Boolean(game && game.store.view.phase !== 'off'));
   // In these something else has the wall, and a finger on the phone points at nothing.
-  const covered = $derived(away || Boolean(shown?.blackout) || Boolean(room?.qrExpanded));
+  const covered = $derived(
+    away || playing || Boolean(shown?.blackout) || Boolean(room?.qrExpanded),
+  );
 
   $effect(() => {
     // Kept for the page where the PIN is typed, which knows no room yet.
@@ -96,6 +108,8 @@
     }
     const next = createRoomClient('screen', code);
     client = next;
+    const feed = lazyQuiz(next, () => import('#lib/quiz/stage.ts'));
+    quiz = feed;
 
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const followMotion = () => (reducedMotion = motion.matches);
@@ -110,7 +124,14 @@
     const off = next.on('burst', (counts) => {
       // Reduced motion: no icon is drawn, every reaction goes to the counter.
       floating = addBurst(floating, counts, reducedMotion ? { max: 0 } : {});
-      if (!reducedMotion) return;
+      if (!reducedMotion) {
+        // A load that fails is tried again with the next reaction.
+        void import('#lib/stage/Flutuantes.svelte').then(
+          (module) => (lane = module.default),
+          () => {},
+        );
+        return;
+      }
       clearTimeout(counterTimer);
       counterTimer = setTimeout(() => (floating = noReactions), COUNTER_MS);
     });
@@ -139,6 +160,7 @@
       pointer.clear();
       clearTimeout(counterTimer);
       motion.removeEventListener('change', followMotion);
+      feed.stop();
       next.stop();
     };
   });
@@ -173,6 +195,15 @@
     return () => clearTimeout(timer);
   });
 
+  // Asked again with each state while it failed to load.
+  $effect(() => {
+    if (!room?.poll?.open || untrack(() => score)) return;
+    void import('#lib/ui/Placar.svelte').then(
+      (module) => (score = module.default),
+      () => {},
+    );
+  });
+
   // The neighbours are decoded ahead, so the next key shows its slide at once.
   $effect(() => {
     if (!room || !shown) return;
@@ -194,6 +225,11 @@
         shell: keepScreen,
         onStatus: (status) => {
           offline = status;
+          // A load that fails is tried again with the next status.
+          void import('#lib/stage/Guardado.svelte').then(
+            (module) => (Guardado = module.default),
+            () => {},
+          );
           // The room hears how it ended. Offline this sends nothing, and reconnecting says it.
           if (status.phase !== 'saving' && link === 'live') {
             client?.send({ type: 'ready', cachedSlides: status.stored });
@@ -278,6 +314,12 @@
 <svelte:window onkeydown={keydown} onpointermove={moved} onpointerdown={moved} />
 <svelte:document onfullscreenchange={() => (fullscreen = document.fullscreenElement !== null)} />
 
+{#snippet quizArea()}
+  {#if game && room}
+    <game.ui.View view={game.store.view} code={room.code} publicUrl={room.publicUrl} />
+  {/if}
+{/snippet}
+
 {#snippet pairAgain()}
   <Botao onclick={toPairing}>{t.pairAgain}</Botao>
 {/snippet}
@@ -304,14 +346,17 @@
         {slide}
         reconnecting={phase !== 'live'}
         reactions={floating.items}
+        {lane}
+        {score}
         extra={floating.extra}
         onlyCounter={reducedMotion}
         onlanded={(id) => (floating = land(floating, id))}
         attempt={reconnections}
         {pointer}
+        quiz={playing ? quizArea : undefined}
       >
         {#snippet stored(onPaper)}
-          {#if offline}<Guardado status={offline} {idle} claro={onPaper} />{/if}
+          {#if offline && Guardado}<Guardado status={offline} {idle} claro={onPaper} />{/if}
         {/snippet}
       </Palco>
       {#if shown.blackout}

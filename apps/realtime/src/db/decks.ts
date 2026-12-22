@@ -6,9 +6,13 @@ import {
   type DeckCreateRequest,
   type DeckLink,
   type DeckPatchRequest,
+  type DeckQuizRequest,
+  type DeckQuizResponse,
   type ImagesState,
   type Notes,
+  type QuizDeck,
   type SlideImage,
+  QUIZ_DEFAULTS,
 } from '@slidezap/protocol';
 import { HttpError } from '../http/respond.js';
 import type { Firestore, StoredDoc } from './client.js';
@@ -51,6 +55,13 @@ const linksOf = (doc: StoredDoc | null) => (doc?.data['items'] as DeckLink[] | u
 const notesOf = (doc: StoredDoc | null) => (doc?.data['bySlide'] as Notes | undefined) ?? {};
 const revOf = (doc: StoredDoc | null) => Number(doc?.data['rev'] ?? 0);
 
+/** Off and empty until the presenter saves one. */
+function quizOf(doc: StoredDoc | null): QuizDeck {
+  if (!doc) return { enabled: false, podium: QUIZ_DEFAULTS.podium, rounds: [] };
+  const { enabled, podium, rounds } = doc.data as unknown as QuizDeck;
+  return { enabled, podium, rounds };
+}
+
 export function deckStore(db: Firestore) {
   async function get(uid: string, deckId: string): Promise<Deck> {
     const [doc = null] = await db.get([deckPath(deckId)]);
@@ -77,7 +88,43 @@ export function deckStore(db: Firestore) {
         linksPath(deckId),
         notesPath(deckId),
       ]);
-      return { deck: ownedDeck(doc, uid), links: linksOf(links), notes: notesOf(notes) };
+      const deck = ownedDeck(doc, uid);
+      return { deck, links: linksOf(links), notes: notesOf(notes) };
+    },
+
+    /** All that a room takes a copy of. */
+    async forRoom(uid: string, deckId: string) {
+      const [doc = null, links = null, notes = null, quiz = null] = await db.get([
+        deckPath(deckId),
+        linksPath(deckId),
+        notesPath(deckId),
+        quizPath(deckId),
+      ]);
+      const deck = ownedDeck(doc, uid);
+      return { deck, links: linksOf(links), notes: notesOf(notes), quiz: quizOf(quiz) };
+    },
+
+    async quiz(uid: string, deckId: string): Promise<DeckQuizResponse> {
+      const [doc = null, quiz = null] = await db.get([deckPath(deckId), quizPath(deckId)]);
+      const { rev } = ownedDeck(doc, uid);
+      return { quiz: quizOf(quiz), rev };
+    },
+
+    /** Replaces the quiz. It moves the revision of the deck, as links and notes do. */
+    putQuiz(
+      uid: string,
+      deckId: string,
+      { rev, ...quiz }: DeckQuizRequest,
+      now: number,
+    ): Promise<DeckQuizResponse> {
+      return db.transaction(async (tx) => {
+        const [doc = null, stored = null] = await tx.get(deckPath(deckId), quizPath(deckId));
+        const deck = ownedDeck(doc, uid);
+        if (deck.rev !== rev) throw new HttpError('conflict');
+        tx.update(deckPath(deckId), { rev: rev + 1, updatedAt: new Date(now) });
+        tx.set(quizPath(deckId), { ...quiz, rev: revOf(stored) + 1 });
+        return { quiz, rev: rev + 1 };
+      });
     },
 
     create(uid: string, deckId: string, input: DeckCreateRequest, now: number): Promise<Deck> {

@@ -22,6 +22,9 @@ const CASES = [
       'participants',
       'polls',
       'presence',
+      'quiz_answers',
+      'quiz_players',
+      'quiz_state',
       'reactions',
       'room',
       'slide_time',
@@ -29,7 +32,7 @@ const CASES = [
       'tokens',
       'votes',
     ],
-    version: 2,
+    version: 3,
   },
   {
     name: 'DeckDO',

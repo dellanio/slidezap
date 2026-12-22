@@ -35,10 +35,13 @@ export function linkFrom(fields: LinkFields, previous: DeckLink | null): DeckLin
   };
 }
 
-export function newLinkId(): string {
+/** A random id, for what is added by hand: links, and the questions of a quiz. */
+export function newId(prefix: string): string {
   const bytes = crypto.getRandomValues(new Uint8Array(12));
-  return `m${Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')}`;
+  return prefix + Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
+
+export const newLinkId = () => newId('m');
 
 /** In slide order, keeping the order of those on the same slide. */
 export const bySlide = (links: readonly DeckLink[]) => [...links].sort((a, b) => a.slide - b.slide);

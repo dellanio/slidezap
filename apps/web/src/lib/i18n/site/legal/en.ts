@@ -16,9 +16,10 @@ const en: Messages = {
       {
         title: 'The audience',
         text: [
-          'The audience creates no account and is never asked for a name or an e-mail.',
+          'The audience creates no account and is never asked for a name or an e-mail. The only thing asked for is a nickname, and only of who chooses to play a quiz.',
           'The browser makes up an identifier for each room. It is used to count devices and to keep one vote per device and one click per link. Clearing the browser gives a new one.',
-          'The live room stores that identifier with the times it was first and last seen, the vote and the links opened. Reactions are stored as totals, not per device. All of it is erased with the room; the speaker keeps numbers only.',
+          'The live room stores that identifier with the times it was first and last seen, the vote and the links opened. Reactions are stored as totals, not per device. All of it is erased with the room; the speaker keeps numbers only and, after a quiz, the nicknames on the podium.',
+          'Quiz: the speaker may open one. Whoever wants to play picks a nickname, stored with the room next to the made-up identifier, with the answers, the time each took and the points. The whole room sees the nickname on the ranking and the podium: do not use your full name if you would rather not be recognised.',
           'SlideZap does not store IP addresses. An address is used in passing to limit two things: guesses of room codes that do not exist, and abuse reports.',
           'A report keeps the room, the reason and the text typed, and nothing about who sent it.',
         ],
@@ -27,13 +28,15 @@ const en: Messages = {
         title: 'Speakers: what is stored and where',
         list: [
           'In Firebase Authentication, by Google: e-mail, name, password (kept and protected by Google; the SlideZap server never receives it) and, with Google sign-in, the basic Google profile.',
-          'In Cloud Firestore, by Google, in São Paulo: account status, dates and usage counts; presentations (titles, slide titles, settings, links, notes); talks (code, title, dates, summary and report, with counts and link labels only); reports about your talks.',
+          'In Cloud Firestore, by Google, in São Paulo: account status, dates and usage counts; presentations (titles, slide titles, settings, links, notes, quiz questions and answers); talks (code, title, dates, summary and report, with counts and link labels and, after a quiz, its questions and the nicknames on the podium); reports about your talks.',
           'Also in Firestore: invitations, as a cryptographic digest (SHA-256) of the e-mail and the account that used it. The address itself is not stored.',
           'At Cloudflare: the slide images. The PDF never leaves your computer.',
-          'At Cloudflare, while the room exists: a copy of the presentation (slides, links, notes and your display name), your account identifier, the audience data above and digests of the pairing codes.',
+          'At Cloudflare, while the room exists: a copy of the presentation (slides, links, notes, quiz and your display name), your account identifier, the audience data above and digests of the pairing codes.',
           'At Cloudflare: daily request counts and the size of each presentation.',
         ],
-        text: ['Notes and slides not yet shown are never sent to the audience.'],
+        text: [
+          'Notes, slides not yet shown and the right answer of a quiz question not yet revealed are never sent to the audience.',
+        ],
       },
       {
         title: 'Providers and other countries',
@@ -49,7 +52,7 @@ const en: Messages = {
           'Slide images: erased after 90 days without use. Links and notes stay, and the PDF can be sent again.',
           'An open room left idle: ends by itself after 7 days.',
           'Links page and room data: 7 days after the talk ends. If the summary could not be saved yet, up to 7 days more.',
-          'Talk summaries and reports: 12 months.',
+          'Talk summaries and reports, with the nicknames on a quiz podium: 12 months.',
           'Abuse reports: until the reported account is deleted. They do not expire on their own.',
           'Invitations: until withdrawn, or until the account that used it is deleted.',
           'Daily usage counts: about 30 days.',
@@ -75,8 +78,8 @@ const en: Messages = {
       {
         title: 'How to delete',
         list: [
-          'A talk: deleting the room erases the live room, the links page, the summary and the report at once.',
-          'A presentation: removes images, links and notes. Talks already given keep their own copy of the links until their page expires.',
+          'A talk: deleting the room erases the live room, the links page, the summary and the report, podium nicknames included, at once.',
+          'A presentation: removes images, links, notes and quiz. Talks already given keep their own copy of the links until their page expires.',
           'The account: in Your account, in the panel, choose delete and confirm. Presentations, images, rooms, summaries, talk reports, abuse reports about your talks, your invitation, the account record and the sign-in are erased.',
           'If the deletion stops halfway, the daily job finishes the server part. Only your browser erases the sign-in; if it never gets to that step, e-mail and name stay in Firebase until whoever runs the site removes them.',
           'A blocked account that is deleted leaves a record with the account identifier and the word “blocked”.',
@@ -130,7 +133,14 @@ const en: Messages = {
       {
         title: 'Your content',
         text: [
-          'Your slides, links and notes remain yours. You are responsible for what you send and show, and you allow the service to store and display that material for your talk. Remember that the audience sees the slides already shown and their links.',
+          'Your slides, links, notes and quiz questions remain yours. You are responsible for what you send and show, and you allow the service to store and display that material for your talk. Remember that the audience sees the slides already shown and their links.',
+        ],
+      },
+      {
+        title: 'Quiz',
+        text: [
+          'The quiz is just for fun: the ranking is worth no prize of value, and the speaker should not offer one.',
+          'Whoever plays picks a nickname, which the whole room sees and which, on the podium, stays in the speaker’s report for 12 months. Do not use your full name, somebody else’s name or anything offensive. A nickname may be refused.',
         ],
       },
       {

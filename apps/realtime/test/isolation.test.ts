@@ -67,6 +67,13 @@ const ATTACKS: Record<string, Attack> = {
     status: 404,
   },
   'POST /api/decks/:id/finish': attack('POST', deck('/finish'), () => ({ slides: slideList(2) })),
+  'GET /api/decks/:id/quiz': attack('GET', deck('/quiz')),
+  'PUT /api/decks/:id/quiz': attack('PUT', deck('/quiz'), (v) => ({
+    rev: v.rev,
+    enabled: true,
+    podium: 3,
+    rounds: [],
+  })),
   'POST /api/rooms': attack('POST', at('/api/rooms'), (v) => ({ deckId: v.deckId })),
   'GET /api/rooms': attack('GET', at('/api/rooms'), undefined, 200),
   'GET /api/rooms/:id': attack('GET', room('')),
