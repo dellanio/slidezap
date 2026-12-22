@@ -60,6 +60,7 @@ const ptBR: Messages = {
         ],
         text: [
           'As notas, os slides ainda não mostrados e a resposta certa de uma pergunta do quiz ainda não revelada nunca são enviados à plateia.',
+          'Quando alguém cola o link de uma sala aberta em um aplicativo como o WhatsApp, o aplicativo lê o título da palestra para montar o cartão do link. Essa cópia fica na conversa e não é apagada com a sala. O cartão não leva slides nem o seu nome.',
         ],
       },
       {

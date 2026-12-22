@@ -2,6 +2,11 @@ const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
 /** Returns a copy of a Worker response with the security headers every route sends. */
 export function withSecurityHeaders(response: Response, url: URL): Response {
+  // The audience page comes from the site, with the policy written for it in `_headers`.
+  if (url.pathname.startsWith('/j/') && response.headers.has('Content-Security-Policy')) {
+    return response;
+  }
+
   // Passing the response as init keeps the status and, on upgrades, the WebSocket.
   const result = new Response(response.body, response);
   const { headers } = result;

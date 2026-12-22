@@ -28,6 +28,7 @@ describe('messages', () => {
   it('has the expected areas, each in both languages', () => {
     expect(areas.sort()).toEqual([
       'audience',
+      'card',
       'common',
       'errors',
       'panel',

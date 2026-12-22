@@ -6,10 +6,9 @@
 -->
 <script lang="ts">
   import { APP_ORIGIN } from '$app/env/public';
-  import { common } from '#lib/i18n/common/index.ts';
+  import { card } from '#lib/i18n/card/index.ts';
   import { site } from '#lib/i18n/site/index.ts';
   import Icone from '#lib/ui/Icone.svelte';
-  import Illustration from '../Illustration.svelte';
   import { Scenes } from './cenas.svelte.ts';
   import Cenas from './Cenas.svelte';
   import Dono from './Dono.svelte';
@@ -23,7 +22,8 @@
   const CLAP_AT = 4900;
 
   const t = $derived(site());
-  const address = `${APP_ORIGIN.replace(/^https?:\/\//, '')}/j/K7QM`;
+  const host = APP_ORIGIN.replace(/^https?:\/\//, '');
+  const address = `${host}/j/K7QM`;
 
   const scenes = new Scenes(SCENES.length, 0.4);
   const name = $derived(SCENES[scenes.index] ?? 'send');
@@ -75,8 +75,13 @@
     <div class={['balao', 'recado', minha ? 'minha' : 'marina']}>
       {#if !minha}<b>{t.zap.speaker}</b>{/if}
       <div class="cartao">
-        <Illustration lines={t.example.lines} caption={t.example.caption} label={t.example.title} />
-        <p><b>{t.example.deck}</b><span>{common().live} · SlideZap</span></p>
+        <!-- The very image and words that the app gets (`scripts/card.ts`). -->
+        <img src="/og.png" width="1200" height="630" alt="" decoding="async" />
+        <p>
+          <b>{t.example.deck}</b>
+          <span>{card().description}</span>
+          <span class="site">{host}</span>
+        </p>
         {#if !minha}{@render mao()}{/if}
       </div>
       <p>
@@ -274,9 +279,9 @@
     flex: 1;
     flex-direction: column;
     align-items: flex-start;
-    gap: calc(8 * var(--u));
+    gap: calc(7 * var(--u));
     min-height: 0;
-    padding: calc(10 * var(--u)) calc(14 * var(--u));
+    padding: calc(8 * var(--u)) calc(14 * var(--u));
     background: #efeae2;
     color: #111b21;
     font-size: calc(19 * var(--u));
@@ -353,6 +358,12 @@
     background: #c9efc3;
   }
 
+  .cartao img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
   .cartao p {
     padding: calc(7 * var(--u)) calc(10 * var(--u)) calc(9 * var(--u));
     line-height: 1.2;
@@ -361,6 +372,12 @@
   .cartao p span {
     display: block;
     font-size: calc(16 * var(--u));
+  }
+
+  .cartao .site {
+    margin-top: calc(3 * var(--u));
+    color: #54656f;
+    font-size: calc(14 * var(--u));
   }
 
   .endereco {

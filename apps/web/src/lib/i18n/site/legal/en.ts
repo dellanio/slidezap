@@ -39,6 +39,7 @@ const en: Messages = {
         ],
         text: [
           'Notes, slides not yet shown and the right answer of a quiz question not yet revealed are never sent to the audience.',
+          'When someone pastes the link of an open room into an app like WhatsApp, the app reads the title of the talk to build the card of the link. That copy stays in the conversation and is not deleted with the room. The card carries neither slides nor your name.',
         ],
       },
       {

@@ -97,6 +97,8 @@ const PUBLIC = [
   'POST /api/admin/takedown',
   'GET /ws/:code/:role',
   'GET /img/:deckId/:hash',
+  'GET /j/*',
+  'HEAD /j/*',
   'GET /__/auth/*',
   'HEAD /__/auth/*',
   'POST /__/auth/*',
