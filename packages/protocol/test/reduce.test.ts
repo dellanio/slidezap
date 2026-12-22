@@ -62,7 +62,7 @@ describe('reduce', () => {
     { type: 'burst', counts: { clap: 3 } },
     { type: 'pointer', x: 0.5, y: 0.5, mode: 'laser' },
     { type: 'pointer', off: true },
-    { type: 'metrics', connected: 3, reactions10s: 1, screenOnline: true },
+    { type: 'metrics', connected: 3, reactions10s: 1, screenOnline: true, screenPaired: true },
     { type: 'myVote', pollId: 1, choice: 'up' },
     { type: 'pong' },
   ])('leaves the state alone on $type', (message) => {

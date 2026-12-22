@@ -23,6 +23,7 @@ const ptBR = {
   back: 'Voltar',
   forward: 'Avançar',
   screenOffline: 'Telão sem conexão. Use o teclado ou o passador.',
+  noScreen: 'Sem telão. A plateia acompanha pelo celular.',
   emptyRoom: 'Ninguém na sala ainda. Amplie o QR para chamar a plateia.',
 
   pointer: 'Ponteiro',

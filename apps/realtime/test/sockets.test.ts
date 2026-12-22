@@ -102,11 +102,14 @@ describe('the stage', () => {
     screen.send({ type: 'goto', slide: 2 });
     expect((await phone.next('delta', 2)).patch.slide).toBe(2);
     screen.send({ type: 'blackout', on: true });
-    expect((await remote.next('delta', 3)).patch).toEqual({ blackout: true });
+    expect((await remote.next('delta', 3)).patch.blackout).toBe(true);
+    expect((await phone.next('delta', 3)).patch.blackout).toBe(true);
+    remote.send({ type: 'qrExpand', on: true });
+    expect((await remote.next('delta', 4)).patch).toEqual({ qrExpanded: true });
     await phone.settle();
     // What the audience cannot see does not move its sequence.
-    expect(phone.of('delta')).toHaveLength(2);
-    expect(phone.of('delta').map((delta) => delta.seq)).toEqual([1, 2]);
+    expect(phone.of('delta')).toHaveLength(3);
+    expect(phone.of('delta').map((delta) => delta.seq)).toEqual([1, 2, 3]);
   });
 
   it('keeps the image of a paused slide away from the audience', async () => {
@@ -171,6 +174,7 @@ describe('metrics', () => {
       connected: 1,
       reactions10s: 3,
       screenOnline: true,
+      screenPaired: true,
     });
     await join(room.code, 2);
     await nextBatch();
@@ -220,7 +224,20 @@ describe('metrics', () => {
     screen.ws.close(1000);
     await nextBatch();
     await nextBatch();
-    expect(remote.of('metrics').at(-1)?.screenOnline).toBe(false);
+    expect(remote.of('metrics').at(-1)).toMatchObject({ screenOnline: false, screenPaired: true });
+  });
+
+  it('tell a talk with no big screen from one that lost it', async () => {
+    const room = await openTestRoom();
+    const remote = await connectDevice(room, 'remote');
+    expect(await remote.next('metrics')).toMatchObject({
+      screenOnline: false,
+      screenPaired: false,
+    });
+    await connectDevice(room, 'screen');
+    await nextBatch();
+    await nextBatch();
+    expect(remote.of('metrics').at(-1)).toMatchObject({ screenOnline: true, screenPaired: true });
   });
 
   it('counts devices on the HTTP fallback', async () => {

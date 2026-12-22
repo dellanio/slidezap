@@ -226,7 +226,9 @@
   </div>
 
   <div class={['agir', { 'com-quiz': quiz }]}>
-    {#if metrics && !metrics.screenOnline}
+    {#if metrics && !metrics.screenPaired}
+      <p class="so-celular" role="status">{t.noScreen}</p>
+    {:else if metrics && !metrics.screenOnline}
       <p class="sem-telao" role="alert"><Icone nome="alerta" />{t.screenOffline}</p>
     {/if}
 
@@ -493,6 +495,14 @@
 
   .prox button:disabled {
     color: var(--lilas-texto);
+  }
+
+  .so-celular {
+    flex: none;
+    padding: 6px 16px;
+    background: var(--tinta-2);
+    font-size: 16px;
+    line-height: 1.2;
   }
 
   .sem-telao {

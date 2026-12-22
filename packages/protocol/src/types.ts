@@ -106,6 +106,8 @@ export interface PublicState {
   slide: number;
   maxSlideReached: number;
   shareOn: boolean;
+  /** The presenter turned every screen black: no slide has its image meanwhile. */
+  blackout: boolean;
   slides: PublicSlide[];
   links: PublicLink[];
   poll: PollState | null;
@@ -113,7 +115,6 @@ export interface PublicState {
 }
 
 export interface StageState extends PublicState {
-  blackout: boolean;
   qrExpanded: boolean;
   startedAt: number;
   timerStartedAt: number;
@@ -148,6 +149,8 @@ export interface Metrics {
   connected: number;
   reactions10s: number;
   screenOnline: boolean;
+  /** A big screen was paired with the room, whether or not it is online now. */
+  screenPaired: boolean;
 }
 
 // ---------------------------------------------------------------- client -> server
