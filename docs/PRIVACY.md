@@ -81,6 +81,7 @@ deleted by the operator.
 - Screen: the slide images, slide titles, links, the position of the talk and the files of the page
   itself (Cache Storage, with a service worker limited to the screen), so a talk goes on without
   internet. The talk data is erased when the screen sees the room end.
+- Screen: the theme in use. Remote: the size of the notes (`localStorage`, `sessionStorage`).
 - Screen and remote: a cookie with the room token, for that room only, for up to 7 days. SlideZap
   sets no other cookie.
 - Presenter: the Firebase sign-in session (IndexedDB); a SHA-256 fingerprint of the PDFs already

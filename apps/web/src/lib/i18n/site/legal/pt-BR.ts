@@ -85,6 +85,7 @@ const ptBR: Messages = {
           'Em qualquer página: o idioma escolhido.',
           'Plateia: o identificador sorteado para cada sala.',
           'Telão: as imagens dos slides, os títulos, os links, a posição da palestra e os arquivos da própria página, para continuar sem internet. Os dados da palestra são apagados quando o telão vê a sala encerrada.',
+          'Telão: o tema em uso. Controle no celular: o tamanho das notas.',
           'Telão e controle no celular: um cookie com a chave daquela sala, que vale por até 7 dias. O SlideZap não usa outros cookies.',
           'Quem apresenta: a sessão de login do Firebase; a impressão digital (um resumo criptográfico) dos PDFs já enviados, para retomar um envio; o PIN ou o QR de pareamento, só enquanto a aba está aberta; o horário do último e-mail de confirmação; e, durante uma exclusão de conta, a marca de que ela está em andamento.',
         ],

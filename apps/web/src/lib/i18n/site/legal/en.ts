@@ -64,6 +64,7 @@ const en: Messages = {
           'On any page: the language you chose.',
           'Audience: the identifier made up for each room.',
           'Big screen: the slide images, titles, links, the position of the talk and the files of the page itself, so it goes on without internet. The talk data is erased when the screen sees the room end.',
+          'Big screen: the theme in use. Phone control: the size of the notes.',
           'Big screen and phone control: a cookie with the key of that room, good for up to 7 days. SlideZap uses no other cookies.',
           'Speaker: the Firebase sign-in session; a fingerprint (a cryptographic digest) of the PDFs already sent, to resume an upload; the pairing PIN or QR, only while the tab is open; the time of the last confirmation e-mail; and, during an account deletion, a mark that it is under way.',
         ],
