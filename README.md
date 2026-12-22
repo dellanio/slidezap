@@ -23,6 +23,9 @@ links, reacts and votes.
 - Accounts by e-mail and password, by invitation or open sign-up.
 - The panel: send a PDF, which is read in the browser, review the links it has, write notes, open a room,
   pair the devices and see a summary at the end.
+- A home page, privacy and terms pages in both languages, a form to report a talk and account deletion.
+- For whoever runs the site: a daily clean-up of expired data, caps that keep it within the free plans, and
+  scripts to invite, block, take a talk down and back up.
 
 ## Run it locally
 
@@ -58,7 +61,13 @@ browser tests.
 ## Privacy
 
 The audience has no account: each device gets a random, temporary id, and IP addresses are not stored.
-The original PDF never leaves the speaker's computer.
+The original PDF never leaves the speaker's computer. [docs/PRIVACY.md](docs/PRIVACY.md) lists what is stored
+and for how long.
+
+## Going live
+
+[docs/DEPLOY.md](docs/DEPLOY.md) describes the setup on Firebase and Cloudflare. [docs/LOAD-TEST.md](docs/LOAD-TEST.md)
+has the measurements of a full room, taken on one computer and not on Cloudflare.
 
 ## Security
 

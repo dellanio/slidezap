@@ -51,6 +51,14 @@ onwards is closed with 4003 while the 300 inside keep receiving slides.
 | Most messages a second to the screen         | 4                        | 4                                   |
 | Server CPU, average (% of one core)          | 26                       | 47                                  |
 
+### Repeated with the limits per phone and per room
+
+The runs above came before the caps on messages, votes and participants (`ROOM_CEILINGS`). With them,
+on a busier machine (load average 6), the outcome was the same: 300 of 300 phones stayed to the end,
+of 500 the room kept 300 and turned 200 away, and the burst stayed at four batches. No phone that
+behaves as the page does was cut off. Slide latency p95 was 77 ms with 300 phones and 244 ms with 500
+asked; images took longer (p95 1.2 s and 4.6 s), with other work competing for the processor.
+
 ### Why a client can see five messages in a second
 
 A second holds at most four batches plus the slide changes made in it. A slide change does not wait
