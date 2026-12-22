@@ -7,6 +7,7 @@ import {
   deckCreateSchema,
   deckFinishSchema,
   deckPatchSchema,
+  deckQuizSchema,
   deleteAccountSchema,
   flagSchema,
   httpClickSchema,
@@ -30,6 +31,8 @@ const audience: AudienceMessage[] = [
   { type: 'react', kind: 'wow', count: 5 },
   { type: 'vote', choice: 'down' },
   { type: 'clickLink', linkId: 'l_1-A' },
+  { type: 'quizJoin', nick: 'Ana' },
+  { type: 'quizAnswer', round: 'r1', choice: 3 },
   { type: 'sync' },
   { type: 'ping' },
 ];
@@ -55,6 +58,11 @@ const remote: RemoteMessage[] = [
   { type: 'pointer', x: 0.5, y: 0.5, mode: 'spotlight', tap: true },
   { type: 'pointer', off: true },
   { type: 'end' },
+  { type: 'quizStart' },
+  { type: 'quizPause', on: true },
+  { type: 'quizReveal' },
+  { type: 'quizNext' },
+  { type: 'quizEnd' },
   { type: 'sync' },
   { type: 'ping' },
 ];
@@ -256,5 +264,60 @@ describe('room and account bodies', () => {
     expect(ok(adminTakedownSchema, { roomId: 'a/b' })).toBe(false);
     expect(ok(adminTakedownSchema, { roomId: 'abc', code: 'ABCD' })).toBe(false);
     expect(ok(adminTakedownSchema, {})).toBe(false);
+  });
+});
+
+describe('the quiz of a presentation', () => {
+  const round = {
+    id: 'r1',
+    question: 'Which one?',
+    options: ['This', 'That'],
+    correct: 1,
+    seconds: 20,
+    basePoints: 100,
+  };
+  const body = { rev: 1, enabled: true, podium: 3, rounds: [round] };
+  const withRound = (changes: object) => ({ ...body, rounds: [{ ...round, ...changes }] });
+  const rounds = (count: number) =>
+    Array.from({ length: count }, (_, i) => ({ ...round, id: `r${i}` }));
+
+  it('accepts the limits', () => {
+    const accepted = [
+      body,
+      { ...body, enabled: false, rounds: [] },
+      { ...body, podium: 1 },
+      { ...body, podium: 5, rounds: rounds(30) },
+      withRound({ options: ['a', 'b', 'c', 'd'], correct: 3 }),
+      withRound({ seconds: 5, basePoints: 1000 }),
+      withRound({ seconds: 120 }),
+      withRound({ question: 'q'.repeat(200), options: ['o'.repeat(80), 'x'] }),
+    ];
+    for (const input of accepted) expect(ok(deckQuizSchema, input)).toBe(true);
+  });
+
+  it('refuses everything else', () => {
+    const refused = [
+      { ...body, podium: 2 },
+      { ...body, extra: 1 },
+      { rev: 1, podium: 3, rounds: [] },
+      { ...body, rounds: rounds(31) },
+      { ...body, rounds: [round, round] },
+      withRound({ id: 'a b' }),
+      withRound({ question: '   ' }),
+      withRound({ question: 'q'.repeat(201) }),
+      withRound({ options: ['only'], correct: 0 }),
+      withRound({ options: ['a', 'b', 'c', 'd', 'e'] }),
+      withRound({ options: ['same', ' same '] }),
+      withRound({ options: ['a', ' '] }),
+      withRound({ options: ['a', 'o'.repeat(81)] }),
+      withRound({ correct: 2 }),
+      withRound({ correct: -1 }),
+      withRound({ correct: 0.5 }),
+      withRound({ seconds: 4 }),
+      withRound({ seconds: 121 }),
+      withRound({ basePoints: 99 }),
+      withRound({ basePoints: 1001 }),
+    ];
+    for (const input of refused) expect(ok(deckQuizSchema, input)).toBe(false);
   });
 });

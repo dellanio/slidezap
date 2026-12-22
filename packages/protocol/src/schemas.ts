@@ -9,6 +9,7 @@ import type {
   DeckFinishRequest,
   DeckLink,
   DeckPatchRequest,
+  DeckQuizRequest,
   DeleteAccountRequest,
   FlagRequest,
   PairRequest,
@@ -18,6 +19,7 @@ import type {
 import { parseCode } from './code.js';
 import { LIMITS } from './limits.js';
 import { parseLinkUrl } from './links.js';
+import { PODIUM_SIZES, QUIZ_LIMITS } from './quiz.js';
 import { REACTION_KINDS, THEMES } from './types.js';
 import type {
   AudienceMessage,
@@ -44,6 +46,8 @@ const reactionKind = v.picklist(REACTION_KINDS);
 const reactionCount = integer(1, LIMITS.reactionBurst);
 const voteChoice = v.picklist(['up', 'down']);
 const pairKind = v.picklist(['screen', 'remote']);
+const roundId = v.pipe(v.string(), v.regex(/^[A-Za-z0-9_-]{1,32}$/));
+const optionIndex = integer(0, QUIZ_LIMITS.maxOptions - 1);
 
 // ---------------------------------------------------------------- WebSocket messages
 
@@ -69,6 +73,9 @@ export const audienceMessageSchema = v.variant('type', [
   }),
   v.strictObject({ type: v.literal('vote'), choice: voteChoice }),
   v.strictObject({ type: v.literal('clickLink'), linkId }),
+  // Any text passes: the room answers a bad nickname with the reason, not with silence.
+  v.strictObject({ type: v.literal('quizJoin'), nick: v.string() }),
+  v.strictObject({ type: v.literal('quizAnswer'), round: roundId, choice: optionIndex }),
   sync,
   ping,
 ]) satisfies v.GenericSchema<unknown, AudienceMessage>;
@@ -98,6 +105,11 @@ export const remoteMessageSchema = v.variant('type', [
   }),
   v.strictObject({ type: v.literal('pointer'), off: v.literal(true) }),
   v.strictObject({ type: v.literal('end') }),
+  v.strictObject({ type: v.literal('quizStart') }),
+  v.strictObject({ type: v.literal('quizPause'), on: v.boolean() }),
+  v.strictObject({ type: v.literal('quizReveal') }),
+  v.strictObject({ type: v.literal('quizNext') }),
+  v.strictObject({ type: v.literal('quizEnd') }),
   sync,
   ping,
 ]) satisfies v.GenericSchema<unknown, RemoteMessage>;
@@ -195,6 +207,34 @@ export const deckFinishSchema = v.strictObject({
     v.check((slides) => new Set(slides.map((s) => s.n)).size === slides.length, 'Repeated slide'),
   ),
 }) satisfies v.GenericSchema<unknown, DeckFinishRequest>;
+
+const quizRound = v.pipe(
+  v.strictObject({
+    id: roundId,
+    question: text(1, QUIZ_LIMITS.question),
+    options: v.pipe(
+      v.array(text(1, QUIZ_LIMITS.option)),
+      v.minLength(QUIZ_LIMITS.minOptions),
+      v.maxLength(QUIZ_LIMITS.maxOptions),
+      v.check((options) => new Set(options).size === options.length, 'Repeated option'),
+    ),
+    correct: optionIndex,
+    seconds: integer(QUIZ_LIMITS.minSeconds, QUIZ_LIMITS.maxSeconds),
+    basePoints: integer(QUIZ_LIMITS.minPoints, QUIZ_LIMITS.maxPoints),
+  }),
+  v.check((round) => round.correct < round.options.length, 'No such option'),
+);
+
+export const deckQuizSchema = v.strictObject({
+  rev: integer(0, Number.MAX_SAFE_INTEGER),
+  enabled: v.boolean(),
+  podium: v.picklist(PODIUM_SIZES),
+  rounds: v.pipe(
+    v.array(quizRound),
+    v.maxLength(QUIZ_LIMITS.rounds),
+    v.check((rounds) => new Set(rounds.map((r) => r.id)).size === rounds.length, 'Repeated round'),
+  ),
+}) satisfies v.GenericSchema<unknown, DeckQuizRequest>;
 
 export const roomCreateSchema = v.strictObject({
   deckId: documentId,

@@ -18,6 +18,7 @@ import {
 import { Activity } from './activity.js';
 import { SlidePush, visibleImage, type LoadImage } from './images.js';
 import { Outbox, type OutboxSource } from './outbox.js';
+import { RoomQuiz } from './quiz.js';
 import { defaultLimits, Roster, type RoomLimits } from './roster.js';
 import type { RoomCreateInput } from './rpc.js';
 import { attachmentOf, broadcast, close, openSockets } from './sockets.js';
@@ -58,6 +59,7 @@ export class LiveRoom implements OutboxSource {
   readonly tally: Tally;
   readonly images: SlidePush;
   readonly usage: UsageMeter;
+  readonly quiz: RoomQuiz;
   readonly activity = new Activity();
   /** Replaceable, so tests can lower the ceilings. */
   readonly limits: RoomLimits = defaultLimits();
@@ -79,6 +81,7 @@ export class LiveRoom implements OutboxSource {
     this.tally = new Tally(this.store);
     this.images = new SlidePush(ctx, this, load, pushImages);
     this.usage = new UsageMeter(ctx, this.store, (spent) => quotaStub(env).add(spent));
+    this.quiz = new RoomQuiz(ctx, this);
   }
 
   // ------------------------------------------------------------ loading
@@ -163,7 +166,9 @@ export class LiveRoom implements OutboxSource {
     this.store.clearCredentials();
 
     this.store.closeSlides(until);
-    this.store.saveReport(buildReport(this.store, this.deck(), state, until));
+    const quiz = this.quiz.finish(now);
+    const report = buildReport(this.store, this.deck(), state, until);
+    this.store.saveReport({ ...report, ...(quiz && { quiz }) });
     const summary = buildSummary(this.store, this.deck(), state, until);
     this.store.saveSummary({ summary, failures: 0, saved: false });
     // Speaker notes have no use once the talk is over, so the links page does not keep them.
@@ -185,6 +190,7 @@ export class LiveRoom implements OutboxSource {
     this.tally.reset();
     this.activity.forgetReactions();
     this.store.clearMetrics();
+    this.quiz.reset();
     this.store.enterSlide(record.state.slide, now);
     const devices = this.#devices(now);
     // Its table was just emptied: the ceilings of the room start over with it.
@@ -213,6 +219,7 @@ export class LiveRoom implements OutboxSource {
     this.#record = null;
     this.#deck = null;
     this.outbox.stop();
+    this.quiz.forget();
     this.images.reset();
     this.tally.reset();
     this.activity.reset();

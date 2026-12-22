@@ -6,13 +6,20 @@ site is built (`CONTACT_EMAIL`); this repository holds none.
 
 ## Audience
 
-The audience has no account and is never asked for a name or an e-mail.
+The audience has no account and is never asked for a name or an e-mail. A quiz, when the
+presenter runs one, asks for a nickname.
 
 - The browser makes up a random identifier for each room. It is used to count devices, to keep one
   vote per device and one click per link per device. Clearing the browser gives a new one.
 - The live room stores that identifier with the times it was first and last seen, its vote and the
   links it opened. Reactions are stored as totals, not per device.
-- All of it is erased with the room (see below). What remains for the presenter are numbers.
+- **Quiz** (optional, off unless the presenter turns it on): whoever wants to play picks a
+  nickname. The live room stores it next to the random identifier, with the answers, the time each
+  took and the points. Nicknames are **shown to the whole room** in the ranking and the podium, so
+  do not use your real name if you would rather not be recognised. Devices that only watch are
+  asked for nothing.
+- All of it is erased with the room (see below). What remains for the presenter are numbers and,
+  after a quiz, the nicknames on its podium.
 - **IP addresses are not stored** by SlideZap. An address is used in passing to limit two things:
   guesses of room codes that do not exist, and abuse reports.
 - An abuse report keeps the room, the reason and the text typed, and nothing about who sent it. Do
@@ -20,20 +27,21 @@ The audience has no account and is never asked for a name or an e-mail.
 
 ## Presenters
 
-| Where                                  | What                                                                                                                                                                                                                          |
-| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Firebase Authentication (Google)       | E-mail, name, password (kept and protected by Google; SlideZap's server never receives it) and, with Google sign-in, the basic Google profile                                                                                 |
-| Cloud Firestore (Google)               | Account status, dates and usage counts; presentations (titles, slide titles, settings, links, notes); talks (code, title, dates, summary with counts and the labels of the most opened links); abuse reports about your talks |
-| Cloud Firestore (Google)               | The report of each talk: counts and link labels only (see below)                                                                                                                                                              |
-| Cloud Firestore (Google)               | Invites, as a SHA-256 of the e-mail address and the account that used it. The address itself is not stored                                                                                                                    |
-| Cloudflare Durable Objects (images)    | The slide images. **The PDF itself never leaves your computer**                                                                                                                                                               |
-| Cloudflare Durable Objects (live room) | A copy of the presentation made when the room opens (slides, links, notes, your display name), your account id, the audience data above and hashes of the pairing codes and room tokens                                       |
-| Cloudflare Durable Objects (usage)     | Daily request counts and the size of each presentation. No personal data                                                                                                                                                      |
+| Where                                  | What                                                                                                                                                                                                                                                      |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Firebase Authentication (Google)       | E-mail, name, password (kept and protected by Google; SlideZap's server never receives it) and, with Google sign-in, the basic Google profile                                                                                                             |
+| Cloud Firestore (Google)               | Account status, dates and usage counts; presentations (titles, slide titles, settings, links, notes, quiz questions and answers); talks (code, title, dates, summary with counts and the labels of the most opened links); abuse reports about your talks |
+| Cloud Firestore (Google)               | The report of each talk: counts, link labels and, after a quiz, its questions and podium nicknames (see below)                                                                                                                                            |
+| Cloud Firestore (Google)               | Invites, as a SHA-256 of the e-mail address and the account that used it. The address itself is not stored                                                                                                                                                |
+| Cloudflare Durable Objects (images)    | The slide images. **The PDF itself never leaves your computer**                                                                                                                                                                                           |
+| Cloudflare Durable Objects (live room) | A copy of the presentation made when the room opens (slides, links, notes, quiz, your display name), your account id, the audience data above and hashes of the pairing codes and room tokens                                                             |
+| Cloudflare Durable Objects (usage)     | Daily request counts and the size of each presentation. No personal data                                                                                                                                                                                  |
 
 Data may be processed outside Brazil: Firebase Authentication and Cloudflare's network operate
 worldwide, even with the database located in São Paulo.
 
-Notes and slides not yet shown are never sent to the audience.
+Notes and slides not yet shown are never sent to the audience. Neither is the right answer of a
+quiz question before it is revealed.
 
 ## Talk report
 
@@ -42,6 +50,11 @@ time on each slide, reactions and link clicks per slide and per link, and every 
 reactions sent and the people connected (longer windows past 8 hours). It holds counts only, with
 no identifier of anyone in the audience. The presenter can export it as a JSON file, which is made
 in the browser; that copy is theirs to keep or delete.
+
+After a quiz the report also has each question asked, its options and right answer, how many chose
+each one, the median time to answer, how many played and the podium. The podium carries the
+**nicknames** people chose, with their scores; nothing links a nickname to a device or to the
+random identifier.
 
 ## How long
 
@@ -64,8 +77,8 @@ backlog can take a few days more.
 
 - **A talk**: deleting it erases the live room, the links page, the summary and the report at once.
 - **A rehearsal**: resetting the numbers of a live room erases the reactions, votes, clicks,
-  device list and time per slide recorded so far.
-- **A presentation**: deleting it removes images, links and notes. Talks already given keep their
+  device list and time per slide recorded so far, and the quiz players and answers.
+- **A presentation**: deleting it removes images, links, notes and quiz. Talks already given keep their
   own copy of the links until their page expires.
 - **Your account**: deleting it asks for an explicit confirmation. The server removes
   presentations, images, talks, summaries, talk reports, abuse reports about your talks, your invite and the account

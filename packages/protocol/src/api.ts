@@ -1,5 +1,6 @@
 import type { ReactionKind, RoomDeck, SlideImage, Theme, PublicState } from './types.js';
 import type { ImageSize } from './limits.js';
+import type { QuizDeck, QuizReport } from './quiz.js';
 
 /** Request and response bodies of the HTTP API. Dates are epoch milliseconds. */
 
@@ -76,6 +77,15 @@ export interface DeckPatchRequest {
   settings?: DeckSettings;
   links?: DeckLink[];
   notes?: Notes;
+}
+/** The quiz of a presentation. `rev` is the revision of the presentation, as in a `PATCH`. */
+export interface DeckQuizResponse {
+  quiz: QuizDeck;
+  rev: number;
+}
+/** Replaces the whole quiz. */
+export interface DeckQuizRequest extends QuizDeck {
+  rev: number;
 }
 export interface DeckImagesResponse {
   present: [n: number, size: ImageSize][];
@@ -176,6 +186,8 @@ export interface RoomReport {
   slides: ReportSlide[];
   timeline: ReportPoint[];
   links: ReportLink[];
+  /** Absent when no quiz was played. Its podium carries the nicknames people chose. */
+  quiz?: QuizReport;
 }
 export interface ReportResponse {
   room: RoomListItem;

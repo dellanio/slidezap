@@ -33,7 +33,7 @@ export interface SummaryRecord {
   saved: boolean;
 }
 
-export type TimerKind = 'idle' | 'links' | 'summary';
+export type TimerKind = 'idle' | 'links' | 'summary' | 'quiz';
 
 export interface StoredUsage {
   /** Spent and not reported yet. */
@@ -112,9 +112,9 @@ export class RoomStore {
     return rows;
   }
 
-  /** For writes made elsewhere, such as the alarm. */
-  countRow(): void {
-    this.#rows += 1;
+  /** For writes made elsewhere, such as the alarm and the quiz. */
+  countRow(rows = 1): void {
+    this.#rows += rows;
   }
 
   /** False for a code never used or erased. Asking writes nothing. */

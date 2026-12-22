@@ -47,7 +47,7 @@ const listItem = ({ rev: _rev, ...item }: Room): RoomListItem => item;
 
 /** The frozen copy the live room works from: it never reads the database during the talk. */
 function liveDeck(detail: Awaited<ReturnType<Db['decks']['detail']>>, user: IdTokenUser): RoomDeck {
-  const { deck, links, notes } = detail;
+  const { deck, links, notes, quiz } = detail;
   return {
     deckId: deck.id,
     title: deck.title,
@@ -62,6 +62,8 @@ function liveDeck(detail: Awaited<ReturnType<Db['decks']['detail']>>, user: IdTo
     notes: Object.fromEntries(
       Object.entries(notes).filter(([slide]) => Number(slide) <= deck.slideCount),
     ),
+    // A quiz that is off, or has no question, does not exist for the room.
+    ...(quiz.enabled && quiz.rounds.length > 0 && { quiz }),
   };
 }
 

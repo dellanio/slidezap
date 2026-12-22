@@ -2,6 +2,12 @@
  * Shared contract between the server, the panel, the screen, the remote and the audience.
  * Types and plain constants only: no platform import, no validation library.
  */
+import type {
+  QuizAudienceMessage,
+  QuizDeck,
+  QuizRemoteMessage,
+  QuizServerMessage,
+} from './quiz.js';
 
 export type Role = 'audience' | 'screen' | 'remote';
 
@@ -54,6 +60,8 @@ export interface RoomDeck {
   slides: SlideImage[];
   links: PublicLink[];
   notes: Record<string, string>;
+  /** Only when the presentation has the quiz on and a round to ask. Never part of a view. */
+  quiz?: QuizDeck;
 }
 
 export interface PollState {
@@ -149,6 +157,7 @@ export type AudienceMessage =
   | { type: 'react'; kind: ReactionKind; count?: number }
   | { type: 'vote'; choice: VoteChoice }
   | { type: 'clickLink'; linkId: string }
+  | QuizAudienceMessage
   | { type: 'sync' }
   | { type: 'ping' };
 
@@ -168,6 +177,7 @@ export type RemoteMessage =
   | { type: 'share'; on: boolean }
   | { type: 'poll'; open: boolean }
   | PointerMessage
+  | QuizRemoteMessage
   | { type: 'end' }
   | { type: 'sync' }
   | { type: 'ping' };
@@ -216,6 +226,7 @@ export type ServerMessage<V extends PublicState = PublicState> =
   | { type: 'myVote'; pollId: number; choice: VoteChoice | null }
   | PointerMessage
   | ({ type: 'metrics' } & Metrics)
+  | QuizServerMessage
   | { type: 'pong' };
 
 export const CLOSE = {
