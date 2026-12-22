@@ -102,7 +102,7 @@ test('the home page takes a code to its room and says what is wrong with others'
 }) => {
   const room = await openTestRoom(request);
   await page.goto('/');
-  await expect(heading(page, /Seu público acompanha tudo/)).toBeVisible();
+  await expect(heading(page, /O celular já está na mão/)).toBeVisible();
   // At the top and at the foot of the page.
   const create = page.getByRole('link', { name: 'Criar apresentação' });
   await expect(create).toHaveCount(2);
@@ -355,7 +355,7 @@ test('deleting the account through the panel leaves nothing behind', async ({
   expect(painel.errors).toEqual([]);
 
   await page.getByRole('link', { name: 'Ir para a página inicial' }).click();
-  await expect(heading(page, /Seu público acompanha tudo/)).toBeVisible();
+  await expect(heading(page, /O celular já está na mão/)).toBeVisible();
   await page.goto(`/j/${room.code}`);
   await expect(page.getByText('Esta palestra já saiu do ar.')).toBeVisible();
   await painel.close();
