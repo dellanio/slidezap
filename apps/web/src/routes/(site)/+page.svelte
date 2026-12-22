@@ -396,11 +396,12 @@
 
   /* The name rises from the foot of the page and stays cut by it, like a poster too big. */
   .marca {
-    align-self: center;
-    margin-bottom: -0.16em;
+    align-self: stretch;
+    margin: 0 calc(-1 * var(--margem)) -0.16em;
     color: var(--azul);
     font-size: 31.4vw;
     line-height: 0.74;
+    text-align: center;
     white-space: nowrap;
     transition: translate 420ms linear 200ms;
   }

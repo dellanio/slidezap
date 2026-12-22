@@ -77,7 +77,10 @@
 
   .minha,
   .resposta {
-    transition: translate 200ms linear calc(150ms + var(--ordem) * 420ms);
+    clip-path: inset(0);
+    transition:
+      clip-path 200ms linear calc(150ms + var(--ordem) * 420ms),
+      translate 200ms linear calc(150ms + var(--ordem) * 420ms);
   }
 
   .minha {
@@ -113,13 +116,10 @@
     font-weight: 700;
   }
 
-  section:global([data-espera]) .minha {
-    translate: 120% 0;
-    transition: none;
-  }
-
-  section:global([data-espera]) .resposta {
-    translate: -140% 0;
+  /* Messages come up from below, as in any chat. */
+  section:global([data-espera]) :is(.minha, .resposta) {
+    clip-path: inset(0 0 100% 0);
+    translate: 0 60px;
     transition: none;
   }
 

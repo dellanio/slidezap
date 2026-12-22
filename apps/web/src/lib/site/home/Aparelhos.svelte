@@ -422,13 +422,13 @@
 
   .elo {
     padding: calc(20 * var(--u)) calc(16 * var(--u)) 0;
-    translate: -100% 0;
+    clip-path: inset(0 100% 0 0);
   }
 
   .link .elo,
   .poll .elo {
-    translate: none;
-    transition: translate 200ms linear 700ms;
+    clip-path: inset(0);
+    transition: clip-path 200ms linear 700ms;
   }
 
   .elo p {

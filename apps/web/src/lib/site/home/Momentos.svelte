@@ -192,7 +192,8 @@
     padding: 14px var(--margem) 14px 20px;
     background: var(--papel);
     line-height: 1.25;
-    transition: translate 200ms linear calc(200ms + var(--ordem) * 260ms);
+    clip-path: inset(0);
+    transition: clip-path 200ms linear calc(200ms + var(--ordem) * 260ms);
   }
 
   .elos b {
@@ -203,8 +204,9 @@
     color: var(--violeta);
   }
 
+  /* Opens in its place, like a blind, so that nothing waits outside of the window. */
   li:global([data-espera]) .elos p {
-    translate: 100% 0;
+    clip-path: inset(0 0 0 100%);
     transition: none;
   }
 
@@ -265,7 +267,7 @@
     }
     100% {
       opacity: 0;
-      transform: translateY(-110px);
+      transform: translateY(-58px);
     }
   }
 
@@ -295,6 +297,7 @@
   }
 
   .respostas .titulo {
+    flex: none;
     font-size: 44px;
     line-height: 1;
   }
@@ -317,6 +320,15 @@
     color: var(--papel);
   }
 
+  @media (max-width: 1000px) {
+    .respostas p,
+    .respostas p:nth-child(even) {
+      gap: 8px;
+      padding-inline: 12px;
+      font-size: 17px;
+    }
+  }
+
   @media (max-width: 760px) {
     ul {
       grid-template-columns: minmax(0, 1fr);
@@ -324,16 +336,6 @@
 
     .votar .figura :global(p) {
       min-height: 128px;
-    }
-
-    .respostas p {
-      gap: 8px;
-      padding-inline: 12px;
-      font-size: 17px;
-    }
-
-    .respostas p:nth-child(even) {
-      padding-left: 12px;
     }
   }
 </style>
