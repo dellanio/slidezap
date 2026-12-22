@@ -40,7 +40,8 @@
     height: calc(844 * var(--u));
     overflow: hidden;
     border-radius: calc(54 * var(--u));
-    background: var(--tinta);
+    /* The status bar takes the colour of what is open. */
+    background: var(--tela, var(--tinta));
     color: var(--papel);
     font-size: calc(18 * var(--u));
     line-height: 1.25;

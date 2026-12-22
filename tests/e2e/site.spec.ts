@@ -132,6 +132,22 @@ test('the home page takes a code to its room and says what is wrong with others'
   await expect(heading(page, `Slide 1 ${room.titleOf(1)}`)).toBeVisible();
 });
 
+test('the link goes from the speaker to a phone of the audience, one scene at a time', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const scenes = page.getByRole('group', { name: 'O caminho do link' });
+  const picture = page.getByRole('img', { name: 'Um celular com o grupo da turma no WhatsApp' });
+  // Choosing a scene stops the clock, so each one stays for as long as the test looks at it.
+  for (const name of ['A pessoa toca', 'E assiste ao vivo', 'Você manda o link']) {
+    const scene = scenes.getByRole('button', { name });
+    await scene.click();
+    await expect(scene).toHaveAttribute('aria-pressed', 'true');
+    await expect(picture).toHaveAccessibleName(new RegExp(`${name}\\.$`));
+    await expect(scenes.getByRole('button', { name: 'Continuar' })).toBeVisible();
+  }
+});
+
 test('search engines and assistants find the public pages, and only them', async ({ request }) => {
   const home = await (await request.get('/')).text();
   expect(home.match(/<h1/g)).toHaveLength(1);
