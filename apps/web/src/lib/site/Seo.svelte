@@ -34,7 +34,7 @@
   <meta property="og:image" content="{origin}/og.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content={site().headline} />
+  <meta property="og:image:alt" content={site().pitch} />
   <meta name="twitter:card" content="summary_large_image" />
   {#if data}
     <svelte:element this={'script'} type="application/ld+json">{embedded(data)}</svelte:element>

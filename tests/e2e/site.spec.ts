@@ -18,7 +18,7 @@ const ADMIN = { authorization: 'Bearer owner' };
 const WIDTHS = [360, 390, 768, 1280, 1920];
 const LANGUAGES = ['pt-BR', 'en'] as const;
 const PUBLIC_PAGES = {
-  '/': ['Seu público acompanha tudo', 'Your audience follows everything'],
+  '/': ['O celular já está na mão', 'The audience already has a phone'],
   '/privacidade': ['Política de privacidade', 'Privacy policy'],
   '/termos': ['Termos de uso', 'Terms of use'],
   '/denunciar': ['Denunciar uma sala', 'Report a room'],
