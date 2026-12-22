@@ -2,58 +2,63 @@
 
 **English** · [Português](README.pt-BR.md)
 
-SlideZap is a free, open source tool for talks. The speaker uploads a PDF and runs the talk from a phone.
-The audience opens a link or scans a QR code, with no account, and follows the current slide, opens the
-links, reacts and votes.
+A free, open source tool for talks: run the slides from your phone while the audience follows, reacts and
+votes on theirs.
 
-> Under construction. This page lists only what already works.
+[![CI](https://github.com/dellanio/slidezap/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dellanio/slidezap/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-## What works today
+![The big screen: a slide, the QR code of the room, floating reactions and a poll with 86 votes against 31](docs/images/big-screen.png)
 
-- A live room: the phone changes the slide, and the big screen and the audience follow it.
-- Pairing without passwords: a one-time PIN for the big screen and a one-time link for the phone.
-- Audience page: current slide, links, reactions and voting. It reconnects by itself and falls back to
-  plain HTTP where WebSockets are blocked.
-- Big screen driven by keyboard or clicker, which goes on when the network drops.
-- Audience tools: enlarge the slide, look back at earlier ones, copy and share the links.
-- Presenter tools on the phone: laser pointer and spotlight on the big screen, notes, a timer that compares
-  the pace with the plan, black screen, large QR and pausing the slides on the phones.
-- A light and a dark theme.
-- An optional quiz, off by default: the question on the big screen, answers on the phones, the faster right
-  answers worth more, a podium at the end and the results in the talk report.
-- The big screen stores every slide, so it can even be reloaded without a network.
-- Accounts by e-mail and password, by invitation or open sign-up.
-- The panel: send a PDF, which is read in the browser, review the links it has, write notes, open a room,
-  pair the devices and see a summary at the end.
-- The full report of each talk, over time and by slide, with export to JSON. After a rehearsal the numbers can
-  be reset.
-- A home page, privacy and terms pages in both languages, a form to report a talk and account deletion.
-- For whoever runs the site: a daily clean-up of expired data, caps that keep it within the free plans, and
-  scripts to invite, block, take a talk down and back up.
+_The big screen. The slide is never covered: the code, the reactions and the poll have their own space._
 
-## Run it locally
+| ![The remote on a phone](docs/images/remote.png)                  | ![The audience page on a phone, with an open poll](docs/images/audience.png) |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| _The remote, on the speaker's phone: next slide, notes and pace._ | _The audience page, opened by the QR code, during a poll._                   |
+| ![A quiz question on the big screen](docs/images/quiz.png)        | ![The summary of a talk](docs/images/summary.png)                            |
+| _A quiz question, with the time left._                            | _The summary, ready when the talk ends._                                     |
 
-You need Node 22.19 or newer, pnpm 12 and Java 25 (the Firebase emulators need it).
+The interface comes in Portuguese and English. The pictures use made-up data.
 
-```sh
-pnpm install
-pnpm dev
+## The problem
+
+Links on a slide are hard to copy, people at the back cannot read it, and the speaker is tied to the computer.
+Tools that solve this often ask the audience for an account or an app, or charge for it.
+
+## What it does
+
+The speaker sends a PDF and opens a room. The audience scans a QR code, with no account and no app.
+
+- **Phone as the remote.** Slides, notes, a timer that compares the pace with the plan, laser pointer and
+  spotlight, black screen, large QR code, and pausing the slides on the phones.
+- **Audience page.** Current slide, enlarging it, looking back at earlier ones, links to open, copy and share,
+  reactions and polls. Slides not shown yet are not sent.
+- **Big screen that does not stop.** It stores every slide. When the network drops, the keyboard or a clicker
+  keeps driving it, and it can even be reloaded.
+- **Pairing without passwords.** A one-time PIN for the big screen and a one-time link for the phone.
+- **Quiz, optional.** Timed questions, points and a podium. The right answer leaves the server only when it is
+  revealed.
+- **Report.** Summary at the end, numbers over time and by slide, and export to JSON. After a rehearsal the
+  numbers can be reset.
+- **For whoever runs the site.** Invitations or open sign-up, reports of abuse, account deletion, a daily
+  clean-up, caps that keep it within the free plans, and scripts to block, take down and back up.
+
+## How it works
+
+```text
+ speaker's browser          Cloudflare                              Firebase
+ ┌───────────────┐   ┌─────────────────────────────┐   ┌─────────────────────────┐
+ │ reads the PDF │──▶│ Worker: site and API        │──▶│ Auth: speakers' sign-in │
+ └───────────────┘   │  ├ one object per live room │   │ Firestore: accounts,    │
+ big screen, remote ◀┼─▶│  (WebSocket, own storage)│   │ talks, notes, reports   │
+ and audience        │  └ one object per PDF:      │   └─────────────────────────┘
+                     │    the slide images         │
+                     └─────────────────────────────┘
 ```
 
-`pnpm dev` starts the Firebase emulators, the Worker on port 8787 and the site on port 5173. It uses the
-demo project `demo-slidezap`, which never reaches a real Firebase project.
-
-## Build and test
-
-```sh
-pnpm exec playwright install chromium webkit
-pnpm verify
-```
-
-`pnpm verify` runs formatting, lint, types, unit and Worker tests, the build, the size budgets and the
-browser tests.
-
-## Layout
+The PDF is turned into images in the speaker's browser and never uploaded. Each live room is one Durable
+Object that holds the state and tells every device what its role may know. Phones that cannot keep a WebSocket
+ask over plain HTTP.
 
 | Folder              | What it holds                                                  |
 | ------------------- | -------------------------------------------------------------- |
@@ -62,20 +67,65 @@ browser tests.
 | `packages/protocol` | Messages, schemas and the pure room logic, shared by both      |
 | `packages/ingest`   | PDF reading, which runs in the speaker's browser               |
 
-## Privacy
+## Run it locally
 
-The audience has no account: each device gets a random, temporary id, and IP addresses are not stored.
-The original PDF never leaves the speaker's computer. [docs/PRIVACY.md](docs/PRIVACY.md) lists what is stored
-and for how long.
+You need Node 22.19 or newer, pnpm 12 and Java 25 (the Firebase emulators need it).
 
-## Going live
+```sh
+git clone https://github.com/dellanio/slidezap.git
+cd slidezap
+pnpm install
+pnpm dev
+```
 
-[docs/DEPLOY.md](docs/DEPLOY.md) describes the setup on Firebase and Cloudflare. [docs/LOAD-TEST.md](docs/LOAD-TEST.md)
-has the measurements of a full room, taken on one computer and not on Cloudflare.
+Then open <http://localhost:5173>. `pnpm dev` starts the Firebase emulators, the Worker on port 8787 and the site
+on port 5173. It uses the demo project `demo-slidezap`, which never reaches a real Firebase project.
 
-## Security
+Accounts are by invitation until you say otherwise. With `pnpm dev` running, open the local sign-up from another
+terminal; it takes up to a minute to have effect:
 
-See [SECURITY.md](SECURITY.md).
+```sh
+FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 node scripts/admin.mjs signup open
+```
+
+No e-mail is sent locally: the link that confirms the address is printed in the terminal of `pnpm dev`.
+
+To put it online, see [docs/DEPLOY.md](docs/DEPLOY.md).
+
+## Limitations
+
+- Everything so far ran on one computer, with emulators. There was no test on real phones, a projector, a
+  clicker, event Wi-Fi or Cloudflare's network, and real quotas were not measured.
+- It takes PDF only, so animations and videos are lost.
+- A room takes 300 phones at once. The ones above that are told it is full.
+- [The load test](docs/LOAD-TEST.md) covers one room for a minute, not a whole talk or many rooms.
+- Anyone with the room code can spoil a big screen PIN by typing it wrong five times; the panel gives another.
+- Jumping ahead releases the skipped slides to the audience.
+- Phones on the plain HTTP fallback can follow, react and vote, but not play the quiz.
+- The database can be backed up by a script, but there is none to restore it.
+- The privacy and terms pages are a starting point: whoever runs a site must review them.
+
+## Security and privacy
+
+The audience has no account: each device gets a random, temporary id, and IP addresses are not stored. The
+original PDF never leaves the speaker's computer. [docs/PRIVACY.md](docs/PRIVACY.md) lists what is stored and
+for how long.
+
+To report a vulnerability, see [SECURITY.md](SECURITY.md).
+
+## Build and test
+
+```sh
+pnpm install --frozen-lockfile
+pnpm exec playwright install chromium webkit
+pnpm verify
+```
+
+`pnpm verify` runs formatting, lint, types, unit and Worker tests, the build, the size budgets and the
+browser tests. On Linux, WebKit may ask for system libraries:
+`pnpm exec playwright install-deps webkit`.
+
+What changed in each version is in [docs/releases](docs/releases/0.1.0.md).
 
 ## License
 

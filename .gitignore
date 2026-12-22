@@ -50,6 +50,11 @@ scratch/
 captures/
 tmp/
 *.png
+!docs/images/big-screen.png
+!docs/images/remote.png
+!docs/images/audience.png
+!docs/images/quiz.png
+!docs/images/summary.png
 
 # AI agent folders and transcripts
 .claude/
