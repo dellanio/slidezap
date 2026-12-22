@@ -1,34 +1,25 @@
 <script lang="ts">
-  import { LIMITS, parseCode, type SignupMode } from '@slidezap/protocol';
+  import { parseCode, type SignupMode } from '@slidezap/protocol';
   import { onMount } from 'svelte';
+  import { APP_ORIGIN } from '$app/env/public';
   import { resolve } from '$app/paths';
   import { common } from '#lib/i18n/common/index.ts';
   import { site } from '#lib/i18n/site/index.ts';
+  import { questionsOf, REPOSITORY, speakerLines, stepsOf } from '#lib/site/content.ts';
   import Illustration from '#lib/site/Illustration.svelte';
   import { publicApi } from '#lib/site/publicApi.ts';
+  import Seo from '#lib/site/Seo.svelte';
+  import { structuredData } from '#lib/site/structured.ts';
   import Aviso from '#lib/ui/Aviso.svelte';
   import Botao from '#lib/ui/Botao.svelte';
   import Campo from '#lib/ui/Campo.svelte';
   import Icone from '#lib/ui/Icone.svelte';
   import Topo from '#lib/ui/Topo.svelte';
 
-  const REPOSITORY = 'https://github.com/dellanio/slidezap';
   /** The slide the picture pretends to be on. */
   const EXAMPLE_SLIDE = 7;
 
   const t = $derived(site());
-  const speakers = $derived([
-    t.speakers.pdf,
-    t.speakers.notes,
-    t.speakers.offline,
-    t.speakers.summary,
-    t.speakers.limits(
-      LIMITS.decksPerAccount,
-      LIMITS.deckBytes / 2 ** 20,
-      LIMITS.slidesPerDeck,
-      LIMITS.audiencePerRoom,
-    ),
-  ]);
   const example = $derived(`${common().slide(EXAMPLE_SLIDE)}: ${t.example.title}`);
 
   // Unknown until the server answers: the page then reads as it was built.
@@ -42,7 +33,6 @@
   const createHref = $derived(
     signup === 'open' ? `${resolve('/entrar')}?modo=criar` : resolve('/entrar'),
   );
-  const steps = $derived([t.steps.upload, t.steps.open, t.steps.control]);
 
   let code = $state('');
   let submitted = $state(false);
@@ -62,16 +52,14 @@
   }
 </script>
 
-<svelte:head>
-  <title>{t.headTitle}</title>
-  <meta name="description" content={t.description} />
-  <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="SlideZap" />
-  <meta property="og:title" content={t.headTitle} />
-  <meta property="og:description" content={t.description} />
-  <meta property="og:locale" content={t.ogLocale} />
-  <meta name="twitter:card" content="summary" />
-</svelte:head>
+<Seo
+  title={t.headTitle}
+  description={t.description}
+  origin={APP_ORIGIN}
+  path="/"
+  markdown="/index.md"
+  data={structuredData(APP_ORIGIN, t)}
+/>
 
 <Topo href={resolve('/(site)')}>
   <nav class="menu" aria-label={common().mainMenu}>
@@ -133,7 +121,7 @@
   </div>
 
   <ol class="passos" id="passos">
-    {#each steps as step (step.title)}
+    {#each stepsOf(t) as step (step.title)}
       <li>
         <h2>{step.title}</h2>
         <p>{step.text}</p>
@@ -148,10 +136,22 @@
   <section class="apresentadores" aria-labelledby="apresentadores">
     <h2 id="apresentadores">{t.speakers.title}</h2>
     <ul>
-      {#each speakers as line (line)}
+      {#each speakerLines(t) as line (line)}
         <li>{line}</li>
       {/each}
     </ul>
+  </section>
+
+  <section class="perguntas" aria-labelledby="perguntas">
+    <h2 id="perguntas">{t.questions.title}</h2>
+    <div class="respostas">
+      {#each questionsOf(t) as item (item.question)}
+        <div>
+          <h3>{item.question}</h3>
+          <p>{item.answer}</p>
+        </div>
+      {/each}
+    </div>
   </section>
 </main>
 
@@ -328,7 +328,8 @@
     background: var(--leitura-leve);
   }
 
-  .apresentadores h2 {
+  .apresentadores h2,
+  .perguntas h2 {
     color: var(--destaque);
     font-size: clamp(44px, 6vw, 72px);
   }
@@ -338,10 +339,34 @@
     border-bottom: var(--linha) solid var(--leitura-texto);
   }
 
+  .perguntas {
+    display: grid;
+    gap: 20px;
+    padding: 32px var(--margem) 44px;
+  }
+
+  .respostas {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 40px;
+  }
+
+  .respostas h3 {
+    font-size: 21px;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  .respostas p {
+    max-width: 36em;
+    margin-top: 6px;
+  }
+
   @media (max-width: 760px) {
     .abertura,
     .passos,
-    .apresentadores {
+    .apresentadores,
+    .respostas {
       display: flex;
       flex-direction: column;
     }

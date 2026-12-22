@@ -17,9 +17,12 @@ export interface Messages {
   contact: string;
   contactMissing: string;
   report: string;
-  privacy: Document;
+  /** Takes where the server is, or nothing when the site runs at Cloudflare. */
+  privacy: (server: string) => Document;
   terms: Document;
 }
+
+const host = (server: string) => (server ? `No servidor do site, em ${server}` : 'Na Cloudflare');
 
 const ptBR: Messages = {
   contactTitle: 'Quem mantém este site',
@@ -28,7 +31,7 @@ const ptBR: Messages = {
   contactMissing:
     'Quem publicou esta instalação do SlideZap responde por ela. O e-mail de contato ainda não foi informado.',
   report: 'Denunciar uma sala',
-  privacy: {
+  privacy: (server) => ({
     title: 'Política de privacidade',
     description: 'O que o SlideZap guarda, onde, por quanto tempo e como apagar.',
     intro:
@@ -51,9 +54,9 @@ const ptBR: Messages = {
           'No Firebase Authentication, do Google: e-mail, nome, senha (guardada e protegida pelo Google; o servidor do SlideZap nunca a recebe) e, com login do Google, o perfil básico da conta Google.',
           'No Cloud Firestore, do Google, em São Paulo: situação da conta, datas e contagens de uso; apresentações (títulos, títulos dos slides, ajustes, links, notas, perguntas e respostas do quiz); palestras (código, título, datas, resumo e relatório, com contagens e os rótulos dos links e, depois de um quiz, as perguntas e os apelidos do pódio); denúncias sobre as suas palestras.',
           'Também no Firestore: convites, como um resumo criptográfico (SHA-256) do e-mail e a conta que o usou. O endereço em si não é guardado.',
-          'Na Cloudflare: as imagens dos slides. O PDF nunca sai do seu computador.',
-          'Na Cloudflare, enquanto a sala existe: uma cópia da apresentação (slides, links, notas, quiz e seu nome de exibição), o identificador da conta, os dados da plateia descritos acima e resumos criptográficos dos códigos de pareamento.',
-          'Na Cloudflare: contagem diária de requisições e o tamanho de cada apresentação.',
+          `${host(server)}: as imagens dos slides. O PDF nunca sai do seu computador.`,
+          `${host(server)}, enquanto a sala existe: uma cópia da apresentação (slides, links, notas, quiz e seu nome de exibição), o identificador da conta, os dados da plateia descritos acima e resumos criptográficos dos códigos de pareamento.`,
+          `${host(server)}: contagem diária de requisições e o tamanho de cada apresentação.`,
         ],
         text: [
           'As notas, os slides ainda não mostrados e a resposta certa de uma pergunta do quiz ainda não revelada nunca são enviados à plateia.',
@@ -62,7 +65,9 @@ const ptBR: Messages = {
       {
         title: 'Fornecedores e outros países',
         text: [
-          'O serviço usa Google Firebase (login e banco de dados) e Cloudflare (entrega do site, sala ao vivo e imagens). O banco de dados fica em São Paulo, mas o login do Firebase e a rede da Cloudflare funcionam no mundo todo, então dados podem ser processados fora do Brasil. Os dois também mantêm registros próprios, segundo as políticas deles.',
+          server
+            ? `O serviço usa Google Firebase (login e banco de dados) e um servidor em ${server} (entrega do site, sala ao vivo e imagens). O banco de dados fica em São Paulo, mas o login do Firebase funciona no mundo todo, então dados são processados também fora do Brasil. Os fornecedores mantêm registros próprios, segundo as políticas deles.`
+            : 'O serviço usa Google Firebase (login e banco de dados) e Cloudflare (entrega do site, sala ao vivo e imagens). O banco de dados fica em São Paulo, mas o login do Firebase e a rede da Cloudflare funcionam no mundo todo, então dados podem ser processados fora do Brasil. Os dois também mantêm registros próprios, segundo as políticas deles.',
           'Os e-mails de confirmação e de recuperação de senha são enviados pelo Firebase.',
         ],
       },
@@ -106,7 +111,7 @@ const ptBR: Messages = {
           'Uma conta bloqueada que é excluída deixa um registro com o identificador da conta e a palavra “bloqueada”.',
         ],
         text: [
-          'Apagar não alcança cópias que já estão em outros aparelhos. As imagens dos slides podem ficar no cache de navegadores que as viram, e da rede da Cloudflare, por até um ano.',
+          `Apagar não alcança cópias que já estão em outros aparelhos. As imagens dos slides podem ficar no cache de navegadores que as viram${server ? '' : ', e da rede da Cloudflare,'} por até um ano.`,
           'Cópias de segurança feitas por quem mantém o site ficam fora desse processo automático e precisam ser apagadas por essa pessoa.',
         ],
       },
@@ -123,7 +128,7 @@ const ptBR: Messages = {
         ],
       },
     ],
-  },
+  }),
   terms: {
     title: 'Termos de uso',
     description: 'As regras para usar o SlideZap, apresentando ou assistindo.',

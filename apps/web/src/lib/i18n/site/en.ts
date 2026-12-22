@@ -1,7 +1,7 @@
 import type { Messages } from './pt-BR.ts';
 
 const en: Messages = {
-  headTitle: 'SlideZap: your audience follows the slides',
+  headTitle: 'SlideZap: slides on the audience’s phones, with polls and a quiz',
   description:
     'Upload the PDF, open the room and run it from your phone. The audience follows the slide, reacts, votes and takes the links home, with no account. Free and open source.',
   ogLocale: 'en_US',
@@ -36,6 +36,44 @@ const en: Messages = {
     summary: 'At the end you get a summary, and the audience keeps the links for 7 days.',
     limits: (decks: number, megabytes: number, slides: number, phones: number) =>
       `Each account keeps up to ${decks} presentations, of up to ${megabytes} MB and ${slides} slides. A room holds up to ${phones} phones.`,
+  },
+  questions: {
+    title: 'Common questions',
+    what: {
+      question: 'What is SlideZap?',
+      answer:
+        'A free, open source tool for talks and classes. The speaker uploads a PDF and runs the slides from a phone. The audience follows on theirs, reacts, votes and opens the links.',
+    },
+    account: {
+      question: 'Does the audience need an account or an app?',
+      answer:
+        'No. They point the camera at the QR code on the big screen, or type the 4-character code, and the page opens in the browser. Only speakers have an account.',
+    },
+    remote: {
+      question: 'How do I run the slides from my phone?',
+      answer:
+        'Open the room in the panel and scan the control QR code with your phone. It moves the slides, shows your notes and the time, points at the big screen and opens polls.',
+    },
+    formats: {
+      question: 'Does it work with PowerPoint, Google Slides and Keynote?',
+      answer:
+        'Yes: export the presentation to PDF and upload the file. Animations and videos do not make it into the PDF.',
+    },
+    offline: {
+      question: 'What if the internet drops during the talk?',
+      answer:
+        'The big screen has already stored every slide and goes on with the keyboard or the clicker. When the network is back, the phones catch up by themselves.',
+    },
+    price: {
+      question: 'What does it cost, and what are the limits?',
+      answer: (decks: number, megabytes: number, slides: number, phones: number) =>
+        `It is free, with no ads. Each account keeps up to ${decks} presentations, of up to ${megabytes} MB and ${slides} slides, and a room takes up to ${phones} phones.`,
+    },
+    quiz: {
+      question: 'Can I run live polls and a quiz?',
+      answer:
+        'Yes. Each slide can have a quick poll, with the result on the big screen. The quiz is optional and has timed questions, points and a podium.',
+    },
   },
   report: {
     title: 'Report a room',

@@ -10,3 +10,8 @@ allowBuilds:
   protobufjs: false
   re2: false
   sharp: false
+
+# Fixed versions of packages that only the development tools bring in.
+overrides:
+  glob@10: 13.0.7
+  minimatch@9: 11.0.21

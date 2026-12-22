@@ -55,6 +55,9 @@ tmp/
 !docs/images/audience.png
 !docs/images/quiz.png
 !docs/images/summary.png
+!apps/web/static/og.png
+!apps/web/static/icon-512.png
+!apps/web/static/apple-touch-icon.png
 
 # AI agent folders and transcripts
 .claude/

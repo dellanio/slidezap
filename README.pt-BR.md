@@ -68,7 +68,7 @@ WebSocket consulta por HTTP comum.
 | `packages/protocol` | Mensagens, schemas e a lógica pura da sala, usados pelos dois lados |
 | `packages/ingest`   | Leitura do PDF, que roda no navegador de quem apresenta             |
 
-## Rodar na sua máquina
+## Instalação
 
 É preciso ter Node 22.19 ou mais novo, pnpm 12 e Java 25 (exigência dos emuladores do Firebase).
 
@@ -91,7 +91,8 @@ FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 node scripts/admin.mjs signup open
 
 Nenhum e-mail é enviado localmente: o link que confirma o endereço aparece no terminal do `pnpm dev`.
 
-Para colocar no ar, veja [docs/DEPLOY.md](docs/DEPLOY.md) (em inglês).
+Para colocar no ar, use a Cloudflare ([docs/DEPLOY.md](docs/DEPLOY.md)) ou um contêiner no seu servidor
+([docs/SELF-HOSTING.md](docs/SELF-HOSTING.md)); os dois guias estão em inglês.
 
 ## Limitações
 
@@ -130,4 +131,4 @@ O que mudou em cada versão está em [docs/releases](docs/releases/0.1.0.md) (em
 
 ## Licença
 
-[MIT](LICENSE). As fontes Sofia Sans seguem a SIL Open Font License 1.1.
+[MIT](LICENSE). Fontes e ícones de terceiros estão em [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

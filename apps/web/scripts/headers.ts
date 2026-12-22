@@ -7,6 +7,7 @@
  */
 import { createHash } from 'node:crypto';
 import type { Zone } from '../src/lib/zones.ts';
+import { INDEXED } from './discovery.ts';
 
 export const FIREBASE_AUTH_ORIGINS = [
   'https://identitytoolkit.googleapis.com',
@@ -23,6 +24,8 @@ export interface HeaderOptions {
   emulatorOrigin: string | null;
   googleLogin: boolean;
   authDomain: string;
+  /** Address of the site, with no trailing slash. */
+  origin: string;
 }
 
 /** `sha256-…` sources for the inline scripts the browser would run. */
@@ -47,8 +50,10 @@ interface Page {
   path: string;
   html: string;
   zone: Zone;
-  /** Kept out of search engines and never leaks its address as a referrer. */
+  /** Never leaks its address as a referrer. */
   private: boolean;
+  /** Its Markdown copy, on the pages for search engines. The others stay out of them. */
+  markdown?: string;
   /** Where its workers may come from: the PDF reader, or the service worker of the screen. */
   workers?: string[];
 }
@@ -92,10 +97,14 @@ function pages({ html }: HeaderOptions): Page[] {
     private: hidden,
     html: html.fallback,
   });
+  const texts = [html.home, html.privacy, html.terms];
   return [
-    { path: '/', html: html.home, zone: 'site', private: false },
-    { path: '/privacidade', html: html.privacy, zone: 'site', private: false },
-    { path: '/termos', html: html.terms, zone: 'site', private: false },
+    ...INDEXED.map((page, i): Page => ({
+      ...page,
+      html: texts[i] ?? '',
+      zone: 'site',
+      private: false,
+    })),
     spa('/denunciar', 'site', false),
     spa('/entrar', 'account', false),
     { ...spa('/app', 'account', true), workers: ["'self'", 'blob:'] },
@@ -137,9 +146,18 @@ export function buildHeaders(options: HeaderOptions): string {
       page.path,
       [
         `Content-Security-Policy: ${policy(page, options)}`,
-        ...(page.private
-          ? ['X-Robots-Tag: noindex', 'Referrer-Policy: no-referrer']
-          : ['Referrer-Policy: strict-origin-when-cross-origin']),
+        `Referrer-Policy: ${page.private ? 'no-referrer' : 'strict-origin-when-cross-origin'}`,
+        page.markdown
+          ? `Link: <${page.markdown}>; rel="alternate"; type="text/markdown", </llms.txt>; rel="describedby"; type="text/plain"`
+          : 'X-Robots-Tag: noindex',
+      ],
+    ]),
+    // The Markdown copies point search engines back to the page.
+    ...INDEXED.map(({ path, markdown }): [string, string[]] => [
+      markdown,
+      [
+        'Content-Type: text/markdown; charset=utf-8',
+        `Link: <${options.origin}${path}>; rel="canonical"`,
       ],
     ]),
   ];

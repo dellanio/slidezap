@@ -18,6 +18,8 @@ export interface Env {
   FIRESTORE_EMULATOR_HOST?: string;
   /** Local only. */
   FIREBASE_AUTH_EMULATOR_HOST?: string;
+  /** `off` serves every slide image from its Durable Object. For servers outside Cloudflare. */
+  IMAGE_CACHE?: string;
   /** Experimental, see `imagesOverSocket`. */
   IMAGES_OVER_WS?: string;
 }

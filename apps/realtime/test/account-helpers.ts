@@ -231,9 +231,13 @@ export async function storedObjects(): Promise<string[]> {
 export function roomTables(code: string) {
   return runInDurableObject(roomOf(code), (_room, state) =>
     JSON.stringify(
-      ['room', 'deck', 'tokens', 'pairing', 'timers'].map((table) =>
-        state.storage.sql.exec(`SELECT * FROM ${table}`).toArray(),
-      ),
+      [
+        'SELECT * FROM room',
+        'SELECT * FROM deck',
+        'SELECT * FROM tokens',
+        'SELECT * FROM pairing',
+        'SELECT * FROM timers',
+      ].map((query) => state.storage.sql.exec(query).toArray()),
     ),
   );
 }

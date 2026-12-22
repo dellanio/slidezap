@@ -22,6 +22,7 @@ const demo: HeaderOptions = {
   emulatorOrigin: 'http://127.0.0.1:9099',
   googleLogin: false,
   authDomain: 'localhost',
+  origin: 'https://slides.example',
 };
 const sha = (body: string) => `'sha256-${createHash('sha256').update(body).digest('base64')}'`;
 
@@ -146,12 +147,23 @@ describe('_headers', () => {
     expect(directive(on, '/j/*', 'script-src')).not.toContain('https://apis.google.com');
   });
 
-  it('hides rooms and panel from search engines and referrers', () => {
+  it('hides rooms and panel from referrers', () => {
     for (const path of [...live, '/app', '/app/*']) {
-      expect(rules.get(path)?.get('X-Robots-Tag'), path).toBe('noindex');
       expect(rules.get(path)?.get('Referrer-Policy'), path).toBe('no-referrer');
     }
-    expect(rules.get('/')?.has('X-Robots-Tag')).toBe(false);
+  });
+
+  it('shows search engines only the pages with text of their own, each with its Markdown', () => {
+    const shown = ['/', '/privacidade', '/termos'];
+    for (const path of pages) {
+      const hidden = rules.get(path)?.get('X-Robots-Tag');
+      expect(hidden, path).toBe(shown.includes(path) ? undefined : 'noindex');
+    }
+    expect(rules.get('/termos')?.get('Link')).toBe(
+      '</termos.md>; rel="alternate"; type="text/markdown", </llms.txt>; rel="describedby"; type="text/plain"',
+    );
+    expect(rules.get('/index.md')?.get('Link')).toBe('<https://slides.example/>; rel="canonical"');
+    expect(rules.get('/termos.md')?.get('Content-Type')).toBe('text/markdown; charset=utf-8');
   });
 });
 

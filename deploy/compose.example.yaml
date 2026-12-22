@@ -1,0 +1,32 @@
+# Copy it to the server as docker-compose.yml. See docs/SELF-HOSTING.md.
+services:
+  app:
+    image: slidezap:${SLIDEZAP_VERSION:?set it to the tag that was built}
+    container_name: slidezap
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    volumes:
+      # Live rooms and slide images.
+      - data:/data
+      # Secrets: owned by user 65532, mode 0600, outside the repository.
+      - /etc/slidezap/slidezap.env:/run/slidezap.env:ro
+    mem_limit: 1g
+    cpus: 2
+    # Long enough to finish requests; open rooms are cut off and reconnect.
+    stop_grace_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+    # No published port: only the reverse proxy, on the same network, reaches it.
+    networks: [proxy]
+
+volumes:
+  data:
+
+networks:
+  proxy:
+    external: true

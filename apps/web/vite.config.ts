@@ -57,6 +57,12 @@ export default defineConfig(({ mode }) => {
       sveltekit({
         adapter: adapter({ fallback: '200.html' }),
         env: { dir: '../..' },
+        prerender: {
+          // `scripts/postbuild.mjs` writes these after the pages that link to them.
+          handleHttpError: ({ path, message }) => {
+            if (!/\.(md|txt)$/.test(path)) throw new Error(message);
+          },
+        },
         // Without this a component that uses no rune pulls Svelte's legacy mode into the bundle.
         compilerOptions: {
           runes: ({ filename }) => (filename.includes('node_modules') ? undefined : true),

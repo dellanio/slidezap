@@ -130,6 +130,48 @@ test('the home page takes a code to its room and says what is wrong with others'
   await expect(heading(page, `Slide 1 ${room.titleOf(1)}`)).toBeVisible();
 });
 
+test('search engines and assistants find the public pages, and only them', async ({ request }) => {
+  const home = await (await request.get('/')).text();
+  expect(home.match(/<h1/g)).toHaveLength(1);
+  expect(home).toContain('<h3>O que é o SlideZap?</h3>');
+  const data = /<script type="application\/ld\+json">(.*?)<\/script>/.exec(home)?.[1] ?? '';
+  expect(JSON.parse(data)).toMatchObject({ '@context': 'https://schema.org' });
+
+  for (const [path, type] of [
+    ['/robots.txt', 'text/plain'],
+    ['/llms.txt', 'text/plain'],
+    ['/llms-full.txt', 'text/plain'],
+    ['/.well-known/security.txt', 'text/plain'],
+    ['/sitemap.xml', 'xml'],
+    ['/index.md', 'text/markdown; charset=utf-8'],
+    ['/privacidade.md', 'text/markdown; charset=utf-8'],
+    ['/og.png', 'image/png'],
+    ['/icon-512.png', 'image/png'],
+  ] as const) {
+    const response = await request.get(path);
+    expect(response.status(), path).toBe(200);
+    expect(response.headers()['content-type'], path).toContain(type);
+  }
+
+  const sitemap = await (await request.get('/sitemap.xml')).text();
+  const listed = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(([, url = '']) => url);
+  expect(listed).toHaveLength(3);
+  for (const url of listed) {
+    const { pathname } = new URL(url);
+    const response = await request.get(pathname);
+    expect(response.status(), pathname).toBe(200);
+    expect(response.headers()['x-robots-tag'], pathname).toBeUndefined();
+    expect(response.headers()['link'], pathname).toContain('rel="alternate"');
+    expect(await response.text(), pathname).toContain(`<link rel="canonical" href="${url}"`);
+  }
+  for (const path of ['/entrar', '/app', '/denunciar', '/j/ABCD', '/screen']) {
+    const response = await request.get(path);
+    expect(response.headers()['x-robots-tag'], path).toBe('noindex');
+  }
+  expect((await request.get('/nao-existe')).status()).toBe(404);
+  expect((await request.get('/nao-existe.md')).status()).toBe(404);
+});
+
 test('the home page offers to create an account when sign-up is open', async ({ page }) => {
   await page.route('**/api/config', (route) =>
     route.fulfill({ json: { signupMode: 'open', roomsOpen: true, uploadsOpen: true } }),

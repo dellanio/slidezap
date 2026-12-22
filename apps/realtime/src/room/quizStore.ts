@@ -119,9 +119,9 @@ export class QuizStore {
 
   /** Forgets players, answers and where the quiz stood. */
   clear(): void {
-    for (const table of ['quiz_state', 'quiz_players', 'quiz_answers']) {
-      this.#write(`DELETE FROM ${table}`);
-    }
+    this.#write('DELETE FROM quiz_state');
+    this.#write('DELETE FROM quiz_players');
+    this.#write('DELETE FROM quiz_answers');
     this.forget();
   }
 

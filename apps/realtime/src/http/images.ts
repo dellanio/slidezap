@@ -10,9 +10,10 @@ export const getImage: Handler = async ({ url, env, ctx, params }) => {
   const hash = params['hash'] ?? '';
   if (!DECK_ID.test(deckId) || !HASH.test(hash)) return errorResponse('not_found');
 
-  // Without the query string, so it cannot be used to skip the cache.
-  const key = new Request(url.origin + url.pathname);
-  const cached = await caches.default.match(key);
+  // Without the query string, so it cannot be used to skip the cache. Off Cloudflare the cache is
+  // the same disk that holds the images: a second copy, and one that outlives a deletion.
+  const key = env.IMAGE_CACHE === 'off' ? null : new Request(url.origin + url.pathname);
+  const cached = key && (await caches.default.match(key));
   if (cached) return cached;
 
   const data = await env.DECK.get(env.DECK.idFromName(deckId)).get(hash);
@@ -25,6 +26,6 @@ export const getImage: Handler = async ({ url, env, ctx, params }) => {
       'X-Content-Type-Options': 'nosniff',
     },
   });
-  ctx.waitUntil(caches.default.put(key, response.clone()));
+  if (key) ctx.waitUntil(caches.default.put(key, response.clone()));
   return response;
 };

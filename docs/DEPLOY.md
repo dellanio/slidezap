@@ -8,6 +8,8 @@ no payment card.
 the Firebase emulators and `wrangler deploy --dry-run`. Treat each step as something to verify,
 and expect console screens to have moved.
 
+To run it on a server of your own instead, see [SELF-HOSTING.md](SELF-HOSTING.md).
+
 Below, `<project-id>` is your Firebase project id and `example.com` your domain.
 
 ## 0. Before you start
@@ -103,6 +105,7 @@ or add it as a custom domain of the Worker in the Cloudflare dashboard.
 Put them in a `.env` file at the repository root, which git ignores:
 
 ```sh
+APP_ORIGIN=https://example.com
 PUBLIC_FIREBASE_PROJECT_ID=<project-id>
 PUBLIC_FIREBASE_API_KEY=<apiKey of the web app>
 PUBLIC_FIREBASE_AUTH_DOMAIN=example.com
@@ -110,6 +113,9 @@ PUBLIC_FIREBASE_APP_ID=<appId of the web app>
 PUBLIC_GOOGLE_LOGIN=off
 CONTACT_EMAIL=<address shown on the privacy page>
 ```
+
+`APP_ORIGIN` is the same value as the Worker's. The canonical addresses, the link previews,
+`sitemap.xml` and `llms.txt` are written with it.
 
 A variable left empty falls back to the demo value of the emulators, so check them all. Leave
 `CONTACT_EMAIL` empty and the site says the contact is still to be defined: do not open the

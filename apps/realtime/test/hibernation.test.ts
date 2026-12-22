@@ -22,19 +22,23 @@ import { openRoom } from '../src/room/open.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 
-function sql<T extends Record<string, SqlStorageValue>>(room: TestRoom, query: string) {
+function sql<T extends Record<string, SqlStorageValue>>(
+  room: TestRoom,
+  query: string,
+  ...bindings: SqlStorageValue[]
+) {
   return runInDurableObject(room.stub, (_room, state) =>
-    state.storage.sql.exec<T>(query).toArray(),
+    state.storage.sql.exec<T>(query, ...bindings).toArray(),
   );
 }
 
 const timer = async (room: TestRoom, kind: string) =>
-  (await sql<{ due_at: number }>(room, `SELECT due_at FROM timers WHERE kind = '${kind}'`))[0]
+  (await sql<{ due_at: number }>(room, 'SELECT due_at FROM timers WHERE kind = ?', kind))[0]
     ?.due_at;
 
 /** Brings a deadline to the past and fires the alarm, as time passing would. */
 async function expire(room: TestRoom, kind: string): Promise<void> {
-  await sql(room, `UPDATE timers SET due_at = 0 WHERE kind = '${kind}'`);
+  await sql(room, 'UPDATE timers SET due_at = 0 WHERE kind = ?', kind);
   expect(await runDurableObjectAlarm(room.stub)).toBe(true);
 }
 
@@ -105,7 +109,7 @@ describe('hibernation', () => {
     await remote.settle();
     const phone = await join(room.code, 1);
     // A vote that reached the table but not the stored score.
-    await sql(room, `INSERT INTO votes (poll_id, pid, choice) VALUES (1, '${pid(7)}', 'up')`);
+    await sql(room, "INSERT INTO votes (poll_id, pid, choice) VALUES (1, ?, 'up')", pid(7));
 
     await evictDurableObject(room.stub);
     phone.send({ type: 'sync' });

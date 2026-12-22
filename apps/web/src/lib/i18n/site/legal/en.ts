@@ -1,5 +1,8 @@
 import type { Messages } from './pt-BR.ts';
 
+const host = (server: string) =>
+  server ? `On the server of the site, at ${server}` : 'At Cloudflare';
+
 const en: Messages = {
   contactTitle: 'Who runs this site',
   contact:
@@ -7,7 +10,7 @@ const en: Messages = {
   contactMissing:
     'Whoever published this installation of SlideZap is responsible for it. A contact e-mail has not been given yet.',
   report: 'Report a room',
-  privacy: {
+  privacy: (server) => ({
     title: 'Privacy policy',
     description: 'What SlideZap stores, where, for how long and how to delete it.',
     intro:
@@ -30,9 +33,9 @@ const en: Messages = {
           'In Firebase Authentication, by Google: e-mail, name, password (kept and protected by Google; the SlideZap server never receives it) and, with Google sign-in, the basic Google profile.',
           'In Cloud Firestore, by Google, in São Paulo: account status, dates and usage counts; presentations (titles, slide titles, settings, links, notes, quiz questions and answers); talks (code, title, dates, summary and report, with counts and link labels and, after a quiz, its questions and the nicknames on the podium); reports about your talks.',
           'Also in Firestore: invitations, as a cryptographic digest (SHA-256) of the e-mail and the account that used it. The address itself is not stored.',
-          'At Cloudflare: the slide images. The PDF never leaves your computer.',
-          'At Cloudflare, while the room exists: a copy of the presentation (slides, links, notes, quiz and your display name), your account identifier, the audience data above and digests of the pairing codes.',
-          'At Cloudflare: daily request counts and the size of each presentation.',
+          `${host(server)}: the slide images. The PDF never leaves your computer.`,
+          `${host(server)}, while the room exists: a copy of the presentation (slides, links, notes, quiz and your display name), your account identifier, the audience data above and digests of the pairing codes.`,
+          `${host(server)}: daily request counts and the size of each presentation.`,
         ],
         text: [
           'Notes, slides not yet shown and the right answer of a quiz question not yet revealed are never sent to the audience.',
@@ -41,7 +44,9 @@ const en: Messages = {
       {
         title: 'Providers and other countries',
         text: [
-          'The service uses Google Firebase (sign-in and database) and Cloudflare (site delivery, live room and images). The database is in São Paulo, but Firebase sign-in and Cloudflare’s network operate worldwide, so data may be processed outside Brazil. Both also keep their own records, under their own policies.',
+          server
+            ? `The service uses Google Firebase (sign-in and database) and a server at ${server} (site delivery, live room and images). The database is in São Paulo, but Firebase sign-in operates worldwide, so data is also processed outside Brazil. The providers keep their own records, under their own policies.`
+            : 'The service uses Google Firebase (sign-in and database) and Cloudflare (site delivery, live room and images). The database is in São Paulo, but Firebase sign-in and Cloudflare’s network operate worldwide, so data may be processed outside Brazil. Both also keep their own records, under their own policies.',
           'Confirmation and password reset e-mails are sent by Firebase.',
         ],
       },
@@ -85,7 +90,7 @@ const en: Messages = {
           'A blocked account that is deleted leaves a record with the account identifier and the word “blocked”.',
         ],
         text: [
-          'Deleting cannot reach copies already on other devices. Slide images may stay in the caches of browsers that saw them, and of Cloudflare’s network, for up to a year.',
+          `Deleting cannot reach copies already on other devices. Slide images may stay in the caches of browsers that saw them${server ? '' : ', and of Cloudflare’s network,'} for up to a year.`,
           'Backups made by whoever runs the site are outside this automatic process and must be deleted by them.',
         ],
       },
@@ -102,7 +107,7 @@ const en: Messages = {
         ],
       },
     ],
-  },
+  }),
   terms: {
     title: 'Terms of use',
     description: 'The rules for using SlideZap, as a speaker or in the audience.',

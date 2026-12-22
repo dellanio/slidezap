@@ -571,9 +571,9 @@ describe('a room without a quiz', () => {
     expect(await publicState(table.room.code)).not.toContain('quiz');
     expect(last(phone, 'delta')?.patch.poll).toMatchObject({ open: true });
     expect(await deadline(table.room)).toBeUndefined();
-    for (const name of ['quiz_state', 'quiz_players', 'quiz_answers']) {
-      expect(await rows(table.room, `SELECT * FROM ${name}`)).toEqual([]);
-    }
+    expect(await rows(table.room, 'SELECT * FROM quiz_state')).toEqual([]);
+    expect(await rows(table.room, 'SELECT * FROM quiz_players')).toEqual([]);
+    expect(await rows(table.room, 'SELECT * FROM quiz_answers')).toEqual([]);
     value(await table.room.stub.end(table.room.roomId));
     expect(value(await table.room.stub.outcome(table.room.roomId))?.full).not.toHaveProperty(
       'quiz',
@@ -702,9 +702,8 @@ describe('leaving and starting over', () => {
     for (const socket of everyone(table)) {
       expect(status(socket)).toEqual({ type: 'quizStatus', phase: 'off', round: 0, rounds: 3 });
     }
-    for (const name of ['quiz_players', 'quiz_answers']) {
-      expect(await rows(room, `SELECT * FROM ${name}`)).toEqual([]);
-    }
+    expect(await rows(room, 'SELECT * FROM quiz_players')).toEqual([]);
+    expect(await rows(room, 'SELECT * FROM quiz_answers')).toEqual([]);
     await send(table, table.remote, { type: 'quizStart' });
     expect(status(table.remote)).toMatchObject({ phase: 'lobby', players: 0 });
     // The nickname is free again, and the first round is asked again.
