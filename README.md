@@ -19,6 +19,8 @@ links, reacts and votes.
 - Presenter tools on the phone: laser pointer and spotlight on the big screen, notes, a timer that compares
   the pace with the plan, black screen, large QR and pausing the slides on the phones.
 - A light and a dark theme.
+- An optional quiz, off by default: the question on the big screen, answers on the phones, the faster right
+  answers worth more, a podium at the end and the results in the talk report.
 - The big screen stores every slide, so it can even be reloaded without a network.
 - Accounts by e-mail and password, by invitation or open sign-up.
 - The panel: send a PDF, which is read in the browser, review the links it has, write notes, open a room,

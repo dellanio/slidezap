@@ -17,7 +17,7 @@ presenter runs one, asks for a nickname.
   nickname. The live room stores it next to the random identifier, with the answers, the time each
   took and the points. Nicknames are **shown to the whole room** in the ranking and the podium, so
   do not use your real name if you would rather not be recognised. Devices that only watch are
-  asked for nothing.
+  asked for nothing. The ranking is just for fun and is worth no prize of value.
 - All of it is erased with the room (see below). What remains for the presenter are numbers and,
   after a quiz, the nicknames on its podium.
 - **IP addresses are not stored** by SlideZap. An address is used in passing to limit two things:
@@ -47,14 +47,14 @@ quiz question before it is revealed.
 
 When a talk ends, its numbers are kept as a report that only the presenter's account can read:
 time on each slide, reactions and link clicks per slide and per link, and every 10 seconds the
-reactions sent and the people connected (longer windows past 8 hours). It holds counts only, with
-no identifier of anyone in the audience. The presenter can export it as a JSON file, which is made
-in the browser; that copy is theirs to keep or delete.
+reactions sent and the people connected (longer windows past 8 hours). Apart from the quiz below, it
+holds counts only, and it has no identifier of anyone in the audience. The presenter can export it as
+a JSON file, which is made in the browser; that copy is theirs to keep or delete.
 
 After a quiz the report also has each question asked, its options and right answer, how many chose
 each one, the median time to answer, how many played and the podium. The podium carries the
 **nicknames** people chose, with their scores; nothing links a nickname to a device or to the
-random identifier.
+random identifier. The exported file of such a talk carries these nicknames too.
 
 ## How long
 

@@ -8,6 +8,8 @@ import {
   type DeckImagesResponse,
   type DeckListResponse,
   type DeckPatchRequest,
+  type DeckQuizRequest,
+  type DeckQuizResponse,
   type DeckResponse,
   type DeleteAccountResponse,
   type EndRoomResponse,
@@ -120,6 +122,9 @@ export function createApi(options: ApiOptions) {
     patchDeck: (id: string, patch: DeckPatchRequest) =>
       call<DeckResponse>('PATCH', deck(id), { body: patch }),
     deleteDeck: (id: string) => call<void>('DELETE', deck(id)),
+    getQuiz: (id: string) => call<DeckQuizResponse>('GET', `${deck(id)}/quiz`),
+    putQuiz: (id: string, quiz: DeckQuizRequest) =>
+      call<DeckQuizResponse>('PUT', `${deck(id)}/quiz`, { body: quiz }),
 
     listImages: (id: string) => call<DeckImagesResponse>('GET', `${deck(id)}/images`),
     putImage: (

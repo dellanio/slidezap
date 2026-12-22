@@ -1,6 +1,6 @@
 <!--
   The detailed report of a finished talk, under its summary: along the talk, slide by slide,
-  by kind of reaction, by poll and by link.
+  by kind of reaction, by poll, by link and, when one was played, its quiz.
 -->
 <script lang="ts">
   import { REACTION_KINDS, type ReportResponse, type RoomReport } from '@slidezap/protocol';
@@ -11,6 +11,7 @@
   import Columns from './Columns.svelte';
   import { downloadJson } from './download.ts';
   import NumberTable from './NumberTable.svelte';
+  import QuizResult from './QuizResult.svelte';
   import { barsOf, coarsen, duration, exportName, exportOf, moment } from './report.ts';
 
   interface Props {
@@ -61,7 +62,7 @@
   <div class="topo">
     <h2>{t.title}</h2>
     <Botao onclick={save}>{t.export}</Botao>
-    <p>{t.exportHint}</p>
+    <p>{full.quiz ? t.quizExportHint : t.exportHint}</p>
   </div>
 
   <section aria-labelledby="ao-longo">
@@ -190,6 +191,10 @@
       <p>{t.noPolls}</p>
     {/if}
   </section>
+
+  {#if full.quiz}
+    <QuizResult quiz={full.quiz} />
+  {/if}
 </div>
 
 <style>
