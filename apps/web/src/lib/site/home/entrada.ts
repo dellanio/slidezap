@@ -28,6 +28,22 @@ export function entrada(shown?: () => void, waiting?: () => void) {
   };
 }
 
+/** Calls back once, when the block is less than a window away. */
+export function aproxima(near: () => void) {
+  return (node: HTMLElement) => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        observer.disconnect();
+        near();
+      },
+      { rootMargin: '100% 0px' },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  };
+}
+
 /** The votes as they come in, up to the final count. */
 export const COUNTING = [
   [4, 1],

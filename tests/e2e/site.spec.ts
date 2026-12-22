@@ -137,6 +137,9 @@ test('the link goes from the speaker to a phone of the audience, one scene at a 
 }) => {
   await page.goto('/');
   const scenes = page.getByRole('group', { name: 'O caminho do link' });
+  // The phone is only fetched when the reader gets near it.
+  await expect(scenes).toHaveCount(0);
+  await page.getByRole('heading', { name: 'Manda no zap' }).scrollIntoViewIfNeeded();
   const picture = page.getByRole('img', { name: 'Um celular com o grupo da turma no WhatsApp' });
   // Choosing a scene stops the clock, so each one stays for as long as the test looks at it.
   for (const name of ['A pessoa toca', 'E assiste ao vivo', 'Você manda o link']) {
