@@ -1,6 +1,6 @@
 import { exportPKCS8, generateKeyPair, jwtVerify } from 'jose';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { clearTokenCache, Firestore, TOKEN_URL } from '../src/db/client.js';
+import { backoff, clearTokenCache, Firestore, TOKEN_URL } from '../src/db/client.js';
 import { brasiliaDay } from '../src/db/users.js';
 import { decodeFields, encodeFields } from '../src/db/values.js';
 import type { Env } from '../src/env.js';
@@ -106,6 +106,12 @@ describe('Firestore on a real project', () => {
       tx.set('users/a', { n: runs });
     });
     expect([runs, commits]).toEqual([3, 3]);
+  });
+
+  it('spreads the tries of a contended transaction further apart each time, up to 2 s', () => {
+    const longest = Array.from({ length: 7 }, (_, i) => backoff(i + 1, () => 1));
+    expect(longest).toEqual([200, 400, 800, 1600, 2000, 2000, 2000]);
+    expect(backoff(3, () => 0.25)).toBe(200);
   });
 
   it('answers unavailable without a service account and never claims to be the owner', async () => {

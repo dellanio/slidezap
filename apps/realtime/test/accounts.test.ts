@@ -14,6 +14,7 @@ import {
   write,
 } from './account-helpers.js';
 import { call, errorCode } from './helpers.js';
+import { steadyMinute } from './room-helpers.js';
 
 const me = async (user: Parameters<typeof api>[0]) => {
   const response = await api(user, 'GET', '/api/me');
@@ -119,6 +120,7 @@ describe('GET /api/me', () => {
   it('limits an account to 120 calls a minute, not counting image uploads', async () => {
     const user = await newUser({ invited: false });
     const statuses = new Set<number>();
+    await steadyMinute();
     for (let i = 0; i < 120; i += 1) statuses.add((await api(user, 'GET', '/api/me')).status);
     expect([...statuses]).toEqual([200]);
     const response = await api(user, 'GET', '/api/me');

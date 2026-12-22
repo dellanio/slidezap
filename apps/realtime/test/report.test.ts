@@ -349,6 +349,26 @@ describe('the report of a talk', () => {
     await createDb(env).rooms.takeDown('uid-1', test.roomId, outcome, now);
     expect(await read(`rooms/${test.roomId}/report/full`)).toEqual(outcome?.full);
   });
+
+  it('arriving after a takedown is kept, and does not bring the links page back', async () => {
+    const test = await openTestRoom(makeDeck(1));
+    value(await test.stub.end(test.roomId));
+    const outcome = value(await test.stub.outcome(test.roomId));
+    // Of another account than the live room, whose own late summary then stays out of the way.
+    await write({
+      kind: 'set',
+      path: `rooms/${test.roomId}`,
+      data: { ownerUid: 'uid-2', code: test.code, status: 'live', rev: 1 },
+    });
+    const { rooms } = createDb(env);
+    await rooms.takeDown('uid-2', test.roomId, null, now);
+    await rooms.end('uid-2', test.roomId, outcome, now);
+    expect(await read(`rooms/${test.roomId}`)).toMatchObject({
+      status: 'ended',
+      linksUntil: null,
+      summary: outcome?.summary,
+    });
+  });
 });
 
 describe('after a rehearsal', () => {
