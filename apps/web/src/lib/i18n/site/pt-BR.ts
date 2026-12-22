@@ -5,9 +5,12 @@ const ptBR = {
   ogLocale: 'pt_BR',
   howItWorks: 'Como funciona',
   signIn: 'Entrar',
-  headline: 'Seu público acompanha tudo pelo celular.',
-  /** The end of the headline, in another colour. */
-  headlineMark: 'pelo celular.',
+  headline: {
+    lead: 'O celular já está na mão da plateia.',
+    punch: 'Ponha a sua palestra dentro dele.',
+    /** The end of the headline, in another colour. */
+    mark: 'dentro dele.',
+  },
   lead: 'A plateia lê o QR do telão ou abre o link que você mandou no WhatsApp. Reage, vota e recebe os links que você cita, em tempo real. E você passa os slides pelo celular, com o roteiro e o cronômetro na mão.',
   create: 'Criar apresentação',
   inviteOnly: 'Por enquanto, o cadastro de quem apresenta é por convite.',
@@ -43,11 +46,9 @@ const ptBR = {
     picture: (scene: string) =>
       `Um notebook com o telão e um celular com a tela da plateia, lado a lado. ${scene}.`,
   },
-  pitch: {
-    lead: 'O celular já está na mão da plateia.',
-    punch: 'Ponha a sua palestra dentro dele.',
-    mark: 'dentro dele.',
-  },
+  /** Also what the picture of the link previews says. */
+  pitch: 'Seu público acompanha tudo pelo celular.',
+  pitchMark: 'pelo celular.',
   moments: {
     title: 'Toda palestra tem esses momentos',
     poll: {

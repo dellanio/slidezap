@@ -60,11 +60,11 @@ function sitemap(origin: string): string {
 
 function homePage(origin: string, t: Messages): string {
   return lines(
-    `# ${t.headline}`,
+    `# ${t.headline.lead} ${t.headline.punch}`,
     '',
     t.lead,
     '',
-    `${t.pitch.lead} ${t.pitch.punch}`,
+    t.pitch,
     '',
     `## ${t.moments.title}`,
     momentsOf(t).flatMap(({ before, title, text }) => [

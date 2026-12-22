@@ -23,8 +23,8 @@
   /** A sentence cut in two where its last words get a colour of their own. */
   const split = (text: string, mark: string) =>
     text.endsWith(mark) ? [text.slice(0, -mark.length), mark] : [text, ''];
-  const headline = $derived(split(t.headline, t.headlineMark));
-  const punch = $derived(split(t.pitch.punch, t.pitch.mark));
+  const punch = $derived(split(t.headline.punch, t.headline.mark));
+  const pitch = $derived(split(t.pitch, t.pitchMark));
 
   // Unknown until the server answers: the page then reads as it was built.
   let signup = $state<SignupMode | null>(null);
@@ -75,7 +75,10 @@
 
 <main>
   <div class="abertura">
-    <h1>{headline[0]}<span>{headline[1]}</span></h1>
+    <h1>
+      <span class="frase">{t.headline.lead}</span>
+      <span class="frase">{punch[0]}<span class="fim">{punch[1]}</span></span>
+    </h1>
     <div class="entrada">
       <p class="chamada">{t.lead}</p>
       <div class="acoes">
@@ -109,7 +112,7 @@
   </div>
 
   <section class="virada" {@attach entrada()}>
-    <h2>{t.pitch.lead} <span class="frase">{punch[0]}<mark>{punch[1]}</mark></span></h2>
+    <h2>{pitch[0]}<mark>{pitch[1]}</mark></h2>
   </section>
 
   <Momentos />
@@ -183,12 +186,17 @@
     padding: 32px var(--margem) 28px;
     background: var(--violeta);
     color: var(--papel);
-    font-size: min(10.2vw, 131px);
-    line-height: 0.82;
+    font-size: min(7vw, 131px);
+    line-height: 0.92;
+  }
+
+  /* One sentence to a line; where it does not fit, the sentence breaks in even lines. */
+  .frase {
+    display: block;
     text-wrap: balance;
   }
 
-  h1 span {
+  .fim {
     color: var(--azul);
   }
 
@@ -258,14 +266,8 @@
   }
 
   .virada h2 {
-    font-size: clamp(56px, 8.4vw, 131px);
+    font-size: clamp(44px, 8.4vw, 131px);
     line-height: 0.88;
-    text-wrap: balance;
-  }
-
-  .frase {
-    display: block;
-    color: var(--destaque);
     text-wrap: balance;
   }
 
@@ -428,7 +430,7 @@
     }
 
     h1 {
-      font-size: clamp(42px, 15.4vw, 64px);
+      font-size: clamp(38px, 11.8vw, 80px);
     }
 
     .celular {

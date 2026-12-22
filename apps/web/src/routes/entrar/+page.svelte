@@ -25,6 +25,7 @@
   import Aviso from '#lib/ui/Aviso.svelte';
   import Botao from '#lib/ui/Botao.svelte';
   import Campo from '#lib/ui/Campo.svelte';
+  import MarcaGoogle from '#lib/ui/MarcaGoogle.svelte';
   import Slide from '#lib/ui/Slide.svelte';
 
   type Mode = 'signin' | 'signup' | 'reset' | 'verify';
@@ -182,6 +183,7 @@
       {:else}
         {#if google && mode !== 'reset'}
           <Botao variante="claro" class="largo" disabled={busy} onclick={withGoogle}>
+            <MarcaGoogle />
             {t.google}
           </Botao>
           <p>{t.orEmail}</p>

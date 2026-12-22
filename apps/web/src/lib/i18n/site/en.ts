@@ -7,8 +7,11 @@ const en: Messages = {
   ogLocale: 'en_US',
   howItWorks: 'How it works',
   signIn: 'Sign in',
-  headline: 'Your audience follows everything on their phones.',
-  headlineMark: 'on their phones.',
+  headline: {
+    lead: 'The audience already has a phone in hand.',
+    punch: 'Put your talk inside it.',
+    mark: 'inside it.',
+  },
   lead: 'The audience scans the QR code on the big screen or opens the link you sent on WhatsApp. They react, vote and get the links you mention, in real time. And you run the slides from your phone, with your notes and the timer in hand.',
   create: 'Create a presentation',
   inviteOnly: 'For now, speakers need an invitation to sign up.',
@@ -43,11 +46,8 @@ const en: Messages = {
     picture: (scene: string) =>
       `A laptop with the big screen and a phone with the audience page, side by side. ${scene}.`,
   },
-  pitch: {
-    lead: 'The audience already has a phone in hand.',
-    punch: 'Put your talk inside it.',
-    mark: 'inside it.',
-  },
+  pitch: 'Your audience follows everything on their phones.',
+  pitchMark: 'on their phones.',
   moments: {
     title: 'Every talk has these moments',
     poll: {
