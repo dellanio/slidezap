@@ -18,6 +18,7 @@ import type { Room } from '../db/rooms.js';
 import { assertActive, roomsToday } from '../db/users.js';
 import type { Env } from '../env.js';
 import { codeOfRoomId, roomIdFor, roomIdForLog } from '../lib/ids.js';
+import { quotaStatus } from '../quota/client.js';
 import { openRoom, roomStub } from '../room/open.js';
 import type { Result } from '../room/rpc.js';
 import { settleRoom } from '../room/settle.js';
@@ -72,6 +73,7 @@ export const createRoom: Handler = async (context) => {
   // Cheap checks first; the database repeats the limits where simultaneous calls cannot pass.
   if (!user.emailVerified) throw new HttpError('email_not_verified');
   if (!(await db.config.get()).roomsOpen) throw new HttpError('unavailable', 'rooms are closed');
+  if ((await quotaStatus(env)).roomsFull) throw new HttpError('quota_reached');
   const detail = await db.decks.detail(user.uid, deckId);
   if (detail.deck.imagesState !== 'ready') throw new HttpError('images_missing');
   let current = account;

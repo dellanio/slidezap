@@ -13,6 +13,19 @@ const MIGRATIONS: Migrations = [
   ],
 ];
 
+/** Mark of a deck that was deleted: nothing may be stored under its id again. */
+const RETIRED = 'retired';
+/** A growing deck reports its size each time it passes another step. */
+const REPORT_STEP = 5 * 1024 * 1024;
+
+export interface PutResult {
+  existed: boolean;
+  full?: true;
+  retired?: true;
+  /** Set when the deck passed another reporting step: its size now. */
+  grownTo?: number;
+}
+
 export interface SlideUpload {
   n: number;
   size: ImageSize;
@@ -38,12 +51,15 @@ export class DeckDO extends SqliteObject {
    * Sending the same image to the same slot again writes nothing. An image that would take the
    * deck past its byte limit is not stored, which is checked here so uploads in parallel count.
    */
-  async put({ n, size, hash, data }: SlideUpload): Promise<{ existed: boolean; full?: true }> {
+  async put({ n, size, hash, data }: SlideUpload): Promise<PutResult> {
+    // An upload still in flight when its deck was deleted must not leave anything behind.
+    if (this.ctx.storage.kv.get(RETIRED)) return { existed: false, retired: true };
     this.ensureSchema();
     const current = this.#slot(n, size);
     if (current?.hash === hash) return { existed: true };
-    const others = this.#total() - (current?.bytes ?? 0);
-    if (others + data.byteLength > LIMITS.deckBytes) return { existed: false, full: true };
+    const before = this.#total();
+    const after = before - (current?.bytes ?? 0) + data.byteLength;
+    if (after > LIMITS.deckBytes) return { existed: false, full: true };
     this.ctx.storage.sql.exec(
       'INSERT OR REPLACE INTO images (n, size, hash, bytes, data) VALUES (?, ?, ?, ?, ?)',
       n,
@@ -52,7 +68,8 @@ export class DeckDO extends SqliteObject {
       data.byteLength,
       data,
     );
-    return { existed: false };
+    const grew = Math.floor(after / REPORT_STEP) > Math.floor(before / REPORT_STEP);
+    return grew ? { existed: false, grownTo: after } : { existed: false };
   }
 
   async slot(n: number, size: ImageSize): Promise<{ hash: string; bytes: number } | null> {
@@ -80,8 +97,15 @@ export class DeckDO extends SqliteObject {
     return this.#exists() ? this.#total() : 0;
   }
 
+  /** Erases the images of a deck that lives on and may be uploaded again. */
   async destroy(): Promise<void> {
     await this.ctx.storage.deleteAll();
+  }
+
+  /** Erases the images of a deleted deck, for good. */
+  async retire(): Promise<void> {
+    await this.ctx.storage.deleteAll();
+    this.ctx.storage.kv.put(RETIRED, true);
   }
 
   #slot(n: number, size: ImageSize): { hash: string; bytes: number } | null {

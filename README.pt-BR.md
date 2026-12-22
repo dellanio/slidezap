@@ -23,6 +23,9 @@ abre os links, reage e vota.
 - Contas com e-mail e senha, por convite ou com cadastro aberto.
 - O painel: enviar um PDF, lido no próprio navegador, revisar os links dele, escrever notas, abrir a sala,
   parear os aparelhos e ver um resumo no fim.
+- Página inicial, privacidade e termos nos dois idiomas, formulário de denúncia e exclusão de conta.
+- Para quem mantém o site: limpeza diária do que venceu, tetos que o mantêm nos planos grátis e scripts
+  para convidar, bloquear, tirar uma palestra do ar e fazer backup.
 
 ## Rodar na sua máquina
 
@@ -58,7 +61,14 @@ testes de tela.
 ## Privacidade
 
 A plateia não tem conta: cada aparelho recebe um id aleatório e temporário, e o IP não é guardado. O PDF
-original nunca sai do computador de quem apresenta.
+original nunca sai do computador de quem apresenta. O [docs/PRIVACY.md](docs/PRIVACY.md) (em inglês) lista o
+que é guardado e por quanto tempo.
+
+## Colocar no ar
+
+O [docs/DEPLOY.md](docs/DEPLOY.md) descreve a configuração no Firebase e na Cloudflare. O
+[docs/LOAD-TEST.md](docs/LOAD-TEST.md) traz as medidas de uma sala cheia, feitas em um computador e não na
+Cloudflare. Os dois estão em inglês.
 
 ## Segurança
 

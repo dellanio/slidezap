@@ -4,12 +4,12 @@
  */
 export type Store = Pick<Storage, 'getItem' | 'setItem'>;
 
-const KEY = 'slidezap.uploads';
+export const UPLOADS_KEY = 'slidezap.uploads';
 const LIMIT = 20;
 
 function read(store: Store): [fingerprint: string, deckId: string][] {
   try {
-    const value: unknown = JSON.parse(store.getItem(KEY) ?? '[]');
+    const value: unknown = JSON.parse(store.getItem(UPLOADS_KEY) ?? '[]');
     if (!Array.isArray(value)) return [];
     return value.filter(
       (entry): entry is [string, string] =>
@@ -22,7 +22,7 @@ function read(store: Store): [fingerprint: string, deckId: string][] {
 
 function write(store: Store, entries: [string, string][]): void {
   try {
-    store.setItem(KEY, JSON.stringify(entries.slice(-LIMIT)));
+    store.setItem(UPLOADS_KEY, JSON.stringify(entries.slice(-LIMIT)));
   } catch {
     // Without storage an interrupted upload sends everything again.
   }

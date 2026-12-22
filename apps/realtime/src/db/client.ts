@@ -24,10 +24,20 @@ export type Write =
   | { kind: 'update'; path: string; data: object }
   | { kind: 'delete'; path: string };
 
+export interface Filter {
+  field: string;
+  /** `EQUAL` when not given. */
+  op?: 'EQUAL' | 'LESS_THAN';
+  value: string | Date;
+}
+
 export interface Query {
   collection: string;
-  where: { field: string; value: string };
-  orderBy: string;
+  /** All must hold. A range together with another field needs an index in the repository. */
+  where: Filter | readonly Filter[];
+  /** Newest first, unless `ascending`. */
+  orderBy?: string;
+  ascending?: boolean;
   limit: number;
 }
 
@@ -49,8 +59,9 @@ const unavailable = () => new HttpError('unavailable', 'database is unreachable'
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** `fetch` with two more tries on network trouble, 5xx and 429. */
-async function fetchRetrying(url: string, init: RequestInit): Promise<Response> {
+async function fetchRetrying(url: string, init: RequestInit, sent: () => void): Promise<Response> {
   for (let attempt = 0; ; attempt += 1) {
+    sent();
     // A network failure or timeout is the same as no response.
     const response = await fetch(url, {
       ...init,
@@ -70,7 +81,7 @@ export function clearTokenCache(): void {
   cachedToken = null;
 }
 
-async function accessToken(env: Env): Promise<string> {
+async function accessToken(env: Env, sent: () => void): Promise<string> {
   // The emulator accepts this in place of a service account, and nothing else does.
   if (isEmulated(env)) return 'owner';
 
@@ -98,14 +109,18 @@ async function accessToken(env: Env): Promise<string> {
     throw new HttpError('internal', 'service account is not usable');
   }
 
-  const response = await fetchRetrying(TOKEN_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
-      assertion,
-    }).toString(),
-  });
+  const response = await fetchRetrying(
+    TOKEN_URL,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+        assertion,
+      }).toString(),
+    },
+    sent,
+  );
   if (!response.ok) throw unavailable();
   const { access_token } = await response.json<{ access_token: string }>();
   cachedToken = { account, value: access_token, until: now + TOKEN_TTL_MS };
@@ -116,6 +131,12 @@ export class Firestore {
   readonly #env: Env;
   readonly #root: string;
   readonly #url: string;
+  #requests = 0;
+
+  /** Calls sent out so far, retries included. The platform caps them per invocation. */
+  get requests(): number {
+    return this.#requests;
+  }
 
   constructor(env: Env) {
     this.#env = env;
@@ -127,14 +148,21 @@ export class Firestore {
   }
 
   async #post<T>(suffix: string, body: object): Promise<T> {
-    const response = await fetchRetrying(`${this.#url}${suffix}`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${await accessToken(this.#env)}`,
-        'Content-Type': 'application/json',
+    const sent = () => {
+      this.#requests += 1;
+    };
+    const response = await fetchRetrying(
+      `${this.#url}${suffix}`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${await accessToken(this.#env, sent)}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(body),
       },
-      body: JSON.stringify(body),
-    });
+      sent,
+    );
     if (response.ok) return response.json<T>();
     // A token refused before its time: the next call asks for another.
     if (response.status === 401) clearTokenCache();
@@ -159,18 +187,20 @@ export class Firestore {
     return names.map((name) => found.get(name) ?? null);
   }
 
-  async query({ collection, where, orderBy, limit }: Query): Promise<StoredDoc[]> {
+  async query({ collection, where, orderBy, ascending, limit }: Query): Promise<StoredDoc[]> {
+    const filters = [where].flat().map(({ field, op = 'EQUAL', value }) => ({
+      fieldFilter: { field: { fieldPath: field }, op, value: encodeValue(value) },
+    }));
     const results = await this.#post<{ document?: RestDocument }[]>(':runQuery', {
       structuredQuery: {
         from: [{ collectionId: collection }],
-        where: {
-          fieldFilter: {
-            field: { fieldPath: where.field },
-            op: 'EQUAL',
-            value: encodeValue(where.value),
-          },
-        },
-        orderBy: [{ field: { fieldPath: orderBy }, direction: 'DESCENDING' }],
+        ...(filters.length === 1 && { where: filters[0] }),
+        ...(filters.length > 1 && { where: { compositeFilter: { op: 'AND', filters } } }),
+        ...(orderBy && {
+          orderBy: [
+            { field: { fieldPath: orderBy }, direction: ascending ? 'ASCENDING' : 'DESCENDING' },
+          ],
+        }),
         limit,
       },
     });

@@ -29,6 +29,44 @@ export const LIMITS = {
   idleRoomMs: 7 * DAY,
   linksPageMs: 7 * DAY,
   pointersPerSecond: 20,
+  flagDetails: 500,
+} as const;
+
+/**
+ * What keeps one room within the free plan. Past a ceiling people still follow the slides; what
+ * is over it is not counted and writes nothing. Kept apart from `LIMITS` so that only the server
+ * carries it.
+ */
+export const ROOM_CEILINGS = {
+  /** Messages an audience socket may send: a burst, then one more every refill. */
+  audienceMessageBurst: 30,
+  audienceMessageRefillMs: 333,
+  /** Messages over that allowance after which the socket is closed. */
+  droppedMessagesBeforeClose: 60,
+  /** An audience socket that has not said `hello` by then gives up its place in a full room. */
+  helloTimeoutMs: 10_000,
+  /** Votes one device may write: a burst to change its mind, then one more every refill. */
+  voteBurst: 3,
+  voteRefillMs: 1000,
+  /** Changes of mind recorded in one poll, all devices together. A first vote is not one. */
+  voteChangesPerPoll: 3000,
+  participantsPerRoom: 3000,
+  newParticipantsPerMinute: 600,
+  /** Abuse reports recorded per room; past these they are accepted and dropped. */
+  flagsPerReasonPerDay: 10,
+  flagsPerRoom: 200,
+} as const;
+
+/**
+ * Ceilings of the free plan the service runs on: requests and rows are per UTC day, storage is
+ * the total. At `stopAtPercent` of any of them nothing new is started.
+ */
+export const FREE_TIER = {
+  workerRequestsPerDay: 100_000,
+  doRequestsPerDay: 100_000,
+  rowsWrittenPerDay: 100_000,
+  storageBytes: 5 * 1000 ** 3,
+  stopAtPercent: 80,
 } as const;
 
 export const IMAGE_SIZES = [1280, 1920] as const;

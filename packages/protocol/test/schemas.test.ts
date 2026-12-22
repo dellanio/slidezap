@@ -2,6 +2,7 @@ import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
 import { LIMITS } from '../src/limits.js';
 import {
+  adminTakedownSchema,
   audienceMessageSchema,
   deckCreateSchema,
   deckFinishSchema,
@@ -248,5 +249,12 @@ describe('room and account bodies', () => {
     expect(ok(flagSchema, { reason: 'spam' })).toBe(false);
     expect(ok(deleteAccountSchema, { confirm: 'EXCLUIR' })).toBe(true);
     expect(ok(deleteAccountSchema, { confirm: 'excluir' })).toBe(false);
+  });
+
+  it('validates the takedown of a room', () => {
+    expect(ok(adminTakedownSchema, { roomId: 'ABCDef123' })).toBe(true);
+    expect(ok(adminTakedownSchema, { roomId: 'a/b' })).toBe(false);
+    expect(ok(adminTakedownSchema, { roomId: 'abc', code: 'ABCD' })).toBe(false);
+    expect(ok(adminTakedownSchema, {})).toBe(false);
   });
 });

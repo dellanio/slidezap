@@ -58,9 +58,12 @@ export interface TestRoom {
   stub: ReturnType<typeof roomStub>;
 }
 
-export async function openTestRoom(deck: RoomDeck = makeDeck()): Promise<TestRoom> {
+export async function openTestRoom(
+  deck: RoomDeck = makeDeck(),
+  ownerUid = 'uid-1',
+): Promise<TestRoom> {
   const roomId = crypto.randomUUID();
-  const { code } = value(await openRoom(env, { roomId, ownerUid: 'uid-1', deck }));
+  const { code } = value(await openRoom(env, { roomId, ownerUid, deck }));
   return { roomId, code, stub: roomStub(env, code) };
 }
 

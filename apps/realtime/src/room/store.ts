@@ -1,12 +1,15 @@
-import type {
-  PairKind,
-  ReactionKind,
-  Role,
-  RoomDeck,
-  RoomState,
-  RoomSummary,
-  VoteChoice,
+import {
+  ROOM_CEILINGS,
+  type FlagReason,
+  type PairKind,
+  type ReactionKind,
+  type Role,
+  type RoomDeck,
+  type RoomState,
+  type RoomSummary,
+  type VoteChoice,
 } from '@slidezap/protocol';
+import type { Usage } from '../quota/QuotaDO.js';
 import { schemaVersion } from '../lib/migrate.js';
 
 /** The one row of the `room` table. */
@@ -18,6 +21,8 @@ export interface RoomRecord {
   sent: Partial<Record<Role, RoomState>>;
   /** One counter per role: a change a role cannot see must not leave a gap in its sequence. */
   seq: Record<Role, number>;
+  /** Changes of mind written in the current poll. */
+  voteChanges?: number;
 }
 
 export interface SummaryRecord {
@@ -27,6 +32,12 @@ export interface SummaryRecord {
 }
 
 export type TimerKind = 'idle' | 'links' | 'summary';
+
+export interface StoredUsage {
+  /** Spent and not reported yet. */
+  pending: Usage;
+  reportedAt: number;
+}
 
 export interface PairingRow {
   secretHash: string;
@@ -50,10 +61,20 @@ export interface PollResult {
 /** Key of the mark left behind by an erased room. */
 const GONE = 'gone';
 const SUMMARY = 'summary';
+const USAGE = 'usage';
+const FLAGS = 'flags';
+const FLAG_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+interface FlagLog {
+  total: number;
+  windows: Partial<Record<FlagReason, { since: number; count: number }>>;
+}
 
 /** All the SQL of a room. Every method is synchronous, so a sequence of them is atomic. */
 export class RoomStore {
   readonly #storage: DurableObjectStorage;
+  /** Rows written since the last `takeRows()`, for the quota estimate. */
+  #rows = 0;
 
   constructor(storage: DurableObjectStorage) {
     this.#storage = storage;
@@ -61,6 +82,22 @@ export class RoomStore {
 
   get #sql(): SqlStorage {
     return this.#storage.sql;
+  }
+
+  /** A statement that writes. */
+  #write(query: string, ...bindings: SqlStorageValue[]): void {
+    this.#rows += this.#sql.exec(query, ...bindings).rowsWritten;
+  }
+
+  takeRows(): number {
+    const rows = this.#rows;
+    this.#rows = 0;
+    return rows;
+  }
+
+  /** For writes made elsewhere, such as the alarm. */
+  countRow(): void {
+    this.#rows += 1;
   }
 
   /** False for a code never used or erased. Asking writes nothing. */
@@ -75,7 +112,7 @@ export class RoomStore {
   }
 
   saveRecord(record: RoomRecord): void {
-    this.#sql.exec(
+    this.#write(
       'INSERT OR REPLACE INTO room (id, json, seq) VALUES (1, ?, ?)',
       JSON.stringify(record),
       record.seq.audience,
@@ -87,7 +124,7 @@ export class RoomStore {
   }
 
   saveDeck(deck: RoomDeck): void {
-    this.#sql.exec('INSERT OR REPLACE INTO deck (id, json) VALUES (1, ?)', JSON.stringify(deck));
+    this.#write('INSERT OR REPLACE INTO deck (id, json) VALUES (1, ?)', JSON.stringify(deck));
   }
 
   #json<T>(query: string): T | null {
@@ -113,7 +150,7 @@ export class RoomStore {
   // ------------------------------------------------------------ credentials
 
   putPairing(kind: PairKind, secretHash: string, expiresAt: number): void {
-    this.#sql.exec(
+    this.#write(
       'INSERT OR REPLACE INTO pairing (kind, secret_hash, expires_at, errors) VALUES (?, ?, ?, 0)',
       kind,
       secretHash,
@@ -134,17 +171,17 @@ export class RoomStore {
   }
 
   addPairingError(kind: PairKind): void {
-    this.#sql.exec('UPDATE pairing SET errors = errors + 1 WHERE kind = ?', kind);
+    this.#write('UPDATE pairing SET errors = errors + 1 WHERE kind = ?', kind);
   }
 
   deletePairing(kind: PairKind): void {
-    this.#sql.exec('DELETE FROM pairing WHERE kind = ?', kind);
+    this.#write('DELETE FROM pairing WHERE kind = ?', kind);
   }
 
   /** One token per role: the new one replaces whatever was there. */
   replaceToken(kind: PairKind, hash: string, now: number): void {
     this.deleteTokens(kind);
-    this.#sql.exec(
+    this.#write(
       'INSERT INTO tokens (hash, role, created_at, revoked) VALUES (?, ?, ?, 0)',
       hash,
       kind,
@@ -160,18 +197,19 @@ export class RoomStore {
   }
 
   deleteTokens(kind: PairKind): void {
-    this.#sql.exec('DELETE FROM tokens WHERE role = ?', kind);
+    this.#write('DELETE FROM tokens WHERE role = ?', kind);
   }
 
   clearCredentials(): void {
-    this.#sql.exec('DELETE FROM tokens');
-    this.#sql.exec('DELETE FROM pairing');
+    this.#write('DELETE FROM tokens');
+    this.#write('DELETE FROM pairing');
   }
 
   // ------------------------------------------------------------ audience
 
+  /** Writes a new device, and then its last visit at most once a minute. */
   seeParticipant(pid: string, now: number): void {
-    this.#sql.exec(
+    this.#write(
       `INSERT INTO participants (pid, first_at, last_at) VALUES (?, ?, ?)
        ON CONFLICT (pid) DO UPDATE SET last_at = excluded.last_at
        WHERE excluded.last_at - participants.last_at >= 60000`,
@@ -181,12 +219,20 @@ export class RoomStore {
     );
   }
 
+  participants(): { pid: string; firstAt: number }[] {
+    return this.#sql
+      .exec<{ pid: string; firstAt: number }>(
+        'SELECT pid, first_at AS firstAt FROM participants ORDER BY first_at',
+      )
+      .toArray();
+  }
+
   participantCount(): number {
     return this.#count('SELECT COUNT(*) AS n FROM participants');
   }
 
   openPoll(id: number, slide: number, now: number): void {
-    this.#sql.exec(
+    this.#write(
       'INSERT OR REPLACE INTO polls (id, slide, opened_at, closed_at) VALUES (?, ?, ?, NULL)',
       id,
       slide,
@@ -195,7 +241,7 @@ export class RoomStore {
   }
 
   closePoll(id: number, now: number): void {
-    this.#sql.exec('UPDATE polls SET closed_at = ? WHERE id = ?', now, id);
+    this.#write('UPDATE polls SET closed_at = ? WHERE id = ?', now, id);
   }
 
   vote(pollId: number, pid: string): VoteChoice | null {
@@ -210,7 +256,7 @@ export class RoomStore {
   }
 
   putVote(pollId: number, pid: string, choice: VoteChoice): void {
-    this.#sql.exec(
+    this.#write(
       'INSERT OR REPLACE INTO votes (poll_id, pid, choice) VALUES (?, ?, ?)',
       pollId,
       pid,
@@ -242,7 +288,7 @@ export class RoomStore {
 
   addReactions(entries: readonly ReactionEntry[]): void {
     for (const { bucket, slide, kind, count } of entries) {
-      this.#sql.exec(
+      this.#write(
         'INSERT INTO reactions (bucket, slide, kind, count) VALUES (?, ?, ?, ?) ON CONFLICT (bucket, slide, kind) DO UPDATE SET count = count + excluded.count',
         bucket,
         slide,
@@ -261,7 +307,7 @@ export class RoomStore {
   }
 
   addClick(linkId: string, pid: string): void {
-    this.#sql.exec('INSERT OR IGNORE INTO clicks (link_id, pid) VALUES (?, ?)', linkId, pid);
+    this.#write('INSERT OR IGNORE INTO clicks (link_id, pid) VALUES (?, ?)', linkId, pid);
   }
 
   clickerCount(): number {
@@ -278,7 +324,7 @@ export class RoomStore {
 
   /** Keeps the highest count of each window. */
   putPresence(bucket: number, connected: number): void {
-    this.#sql.exec(
+    this.#write(
       'INSERT INTO presence (bucket, connected) VALUES (?, ?) ON CONFLICT (bucket) DO UPDATE SET connected = MAX(connected, excluded.connected)',
       bucket,
       connected,
@@ -303,11 +349,11 @@ export class RoomStore {
   }
 
   setTimer(kind: TimerKind, dueAt: number): void {
-    this.#sql.exec('INSERT OR REPLACE INTO timers (kind, due_at) VALUES (?, ?)', kind, dueAt);
+    this.#write('INSERT OR REPLACE INTO timers (kind, due_at) VALUES (?, ?)', kind, dueAt);
   }
 
   deleteTimer(kind: TimerKind): void {
-    this.#sql.exec('DELETE FROM timers WHERE kind = ?', kind);
+    this.#write('DELETE FROM timers WHERE kind = ?', kind);
   }
 
   dueTimers(now: number): TimerKind[] {
@@ -328,5 +374,39 @@ export class RoomStore {
 
   saveSummary(record: SummaryRecord): void {
     this.#storage.kv.put(SUMMARY, record);
+    this.countRow();
+  }
+
+  // ------------------------------------------------------------ usage and reports
+
+  usage(): StoredUsage | null {
+    return this.#storage.kv.get<StoredUsage>(USAGE) ?? null;
+  }
+
+  /** Not counted here: the meter includes this row in what it saves. */
+  saveUsage(usage: StoredUsage): void {
+    this.#storage.kv.put(USAGE, usage);
+  }
+
+  /**
+   * False when this room has been reported as often as is worth recording: per reason in 24
+   * hours, so that one kind of report cannot crowd out the others, and in all.
+   */
+  takeFlag(reason: FlagReason, now: number): boolean {
+    const log = this.#storage.kv.get<FlagLog>(FLAGS) ?? { total: 0, windows: {} };
+    const last = log.windows[reason];
+    const window = last && now - last.since < FLAG_WINDOW_MS ? last : { since: now, count: 0 };
+    if (
+      log.total >= ROOM_CEILINGS.flagsPerRoom ||
+      window.count >= ROOM_CEILINGS.flagsPerReasonPerDay
+    ) {
+      return false;
+    }
+    this.#storage.kv.put<FlagLog>(FLAGS, {
+      total: log.total + 1,
+      windows: { ...log.windows, [reason]: { ...window, count: window.count + 1 } },
+    });
+    this.countRow();
+    return true;
   }
 }

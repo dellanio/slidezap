@@ -1,9 +1,9 @@
 // Writes `_headers`, `_redirects` and the service worker of the big screen next to the built site.
-import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { build as bundle, loadEnv } from 'vite';
 import { authEmulatorOrigin, setting } from '../src/lib/config.ts';
-import { buildHeaders, buildRedirects, inlineHandlers } from './headers.ts';
+import { buildHeaders, buildRedirects, inlineHandlers, notFoundPage } from './headers.ts';
 import { screenShell } from './shell.ts';
 
 const build = new URL('../build/', import.meta.url);
@@ -19,7 +19,7 @@ function page(file) {
   return html;
 }
 
-const headers = buildHeaders({
+const options = {
   html: {
     home: page('index.html'),
     privacy: page('privacidade.html'),
@@ -33,10 +33,11 @@ const headers = buildHeaders({
   ),
   googleLogin: value('PUBLIC_GOOGLE_LOGIN') === 'on',
   authDomain: value('PUBLIC_FIREBASE_AUTH_DOMAIN'),
-});
+};
+const headers = buildHeaders(options);
 
 // Unknown addresses get the app shell, which shows its own not-found page, with status 404.
-copyFileSync(new URL('200.html', build), new URL('404.html', build));
+writeFileSync(new URL('404.html', build), notFoundPage(page('200.html'), options));
 writeFileSync(new URL('_headers', build), headers);
 writeFileSync(new URL('_redirects', build), buildRedirects());
 console.log('Wrote build/_headers and build/_redirects');

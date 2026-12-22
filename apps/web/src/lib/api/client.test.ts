@@ -71,6 +71,17 @@ describe('API client', () => {
     expect(unauthenticated).toHaveBeenCalledOnce();
   });
 
+  it('reports an account that is being deleted', async () => {
+    const accountDeleting = vi.fn();
+    const api = createApi({
+      token: async () => 'T',
+      accountDeleting,
+      fetch: (async () => json({ error: { code: 'account_deleting' } }, 410)) as typeof fetch,
+    });
+    await expect(api.listDecks()).rejects.toMatchObject({ code: 'account_deleting' });
+    expect(accountDeleting).toHaveBeenCalledOnce();
+  });
+
   it('copes with answers that are not ours', async () => {
     const page = setup(() => new Response('<html>', { status: 502 }));
     await expect(page.api.me()).rejects.toMatchObject({ code: 'unavailable' });

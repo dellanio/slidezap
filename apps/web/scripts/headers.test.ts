@@ -5,6 +5,7 @@ import {
   buildHeaders,
   buildRedirects,
   inlineHandlers,
+  notFoundPage,
   scriptHashes,
   type HeaderOptions,
 } from './headers.ts';
@@ -159,9 +160,34 @@ describe('_redirects', () => {
     const lines = buildRedirects().trim().split('\n');
     expect(lines).toContain('/j/* /audience 200');
     expect(lines).toContain('/app /200 200');
-    const others = lines.filter((line) => !line.startsWith('/j/'));
+    const others = lines.filter((line) => !line.startsWith('/j/') && !line.endsWith(' 301'));
     expect(others.every((line) => line.endsWith(' /200 200'))).toBe(true);
     expect(lines.some((line) => /^\/(privacidade|termos)? /.test(line))).toBe(false);
+  });
+});
+
+describe('addresses no header rule reaches', () => {
+  it('sends a trailing slash to the address that has a policy, without a loop', () => {
+    const lines = buildRedirects().trim().split('\n');
+    const moved = lines.filter((line) => line.endsWith(' 301'));
+    expect(moved).toEqual(['/denunciar/ /denunciar 301', '/entrar/ /entrar 301']);
+    // Every other browser-rendered route either has a splat, which covers the slash, or is here.
+    for (const path of ['/denunciar', '/entrar', '/app', '/screen']) {
+      const covered = lines.some(
+        (line) => line.startsWith(`${path}/* `) || line === `${path}/ ${path} 301`,
+      );
+      expect(covered, path).toBe(true);
+    }
+  });
+
+  it('puts the strictest policy inside the page of unknown addresses, before any script', () => {
+    const html = notFoundPage(page('d()'), demo);
+    const meta = /<head><meta http-equiv="Content-Security-Policy" content="([^"]*)"><script>/.exec(
+      html,
+    )?.[1];
+    const header = rules.get('/200')?.get('Content-Security-Policy');
+    expect(`${meta}; frame-ancestors 'none'`).toBe(header);
+    expect(() => notFoundPage('<p></p>', demo)).toThrow('head');
   });
 });
 

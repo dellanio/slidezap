@@ -8,6 +8,8 @@ const PROBLEMS: Record<string, AuthProblem> = {
   'auth/invalid-login-credentials': 'credentials',
   'auth/user-not-found': 'credentials',
   'auth/wrong-password': 'credentials',
+  // Another Google account was picked when asked to prove it is them.
+  'auth/user-mismatch': 'credentials',
   'auth/user-disabled': 'credentials',
   'auth/email-already-in-use': 'emailInUse',
   'auth/weak-password': 'weakPassword',

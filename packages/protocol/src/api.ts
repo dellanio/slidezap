@@ -162,7 +162,12 @@ export interface DeleteAccountRequest {
   confirm: 'EXCLUIR';
 }
 export interface DeleteAccountResponse {
+  /** False when there is more to delete than one request can take: call again. */
   done: boolean;
+}
+/** Operator only: takes a talk off the air. */
+export interface AdminTakedownRequest {
+  roomId: string;
 }
 
 export type { RoomDeck };
