@@ -314,6 +314,25 @@ describe('a full room', () => {
 describe('a talk that is over', () => {
   it('keeps no speaker notes in the room', async () => {
     const room = await openTestRoom();
+    // Read every table, but never turn a schema identifier into executable SQL.
+    const queries = [
+      'SELECT * FROM clicks',
+      'SELECT * FROM deck',
+      'SELECT * FROM meta',
+      'SELECT * FROM pairing',
+      'SELECT * FROM participants',
+      'SELECT * FROM polls',
+      'SELECT * FROM presence',
+      'SELECT * FROM quiz_answers',
+      'SELECT * FROM quiz_players',
+      'SELECT * FROM quiz_state',
+      'SELECT * FROM reactions',
+      'SELECT * FROM room',
+      'SELECT * FROM slide_time',
+      'SELECT * FROM timers',
+      'SELECT * FROM tokens',
+      'SELECT * FROM votes',
+    ];
     const dump = () =>
       runInDurableObject(room.stub, (_room, state) => {
         const { sql: db, kv } = state.storage;
@@ -322,10 +341,11 @@ describe('a talk that is over', () => {
             "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '\\_%' ESCAPE '\\'",
           )
           .toArray();
-        return JSON.stringify([
-          tables.map(({ name }) => db.exec(`SELECT * FROM "${name}"`).toArray()),
-          [...kv.list()],
-        ]);
+        // Fail if a migration adds storage that the privacy check would miss.
+        expect(tables.map(({ name }) => name).sort()).toEqual(
+          queries.map((query) => query.slice('SELECT * FROM '.length)),
+        );
+        return JSON.stringify([queries.map((query) => db.exec(query).toArray()), [...kv.list()]]);
       });
     expect(await dump()).toContain('SECRET-NOTE');
 

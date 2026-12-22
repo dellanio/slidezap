@@ -1,1 +1,40 @@
 visibility: public
+
+# Review each location on changes. No directory or validator is excluded.
+waivers:
+  - id: personal-data.real-data-in-fixture
+    file: packages/ingest/test/linksFromPage.test.ts
+    line: 93
+    reason: Historical fixture at 1c12a832 uses reserved example.com to test non-links.
+    author: slidezap-maintainers
+    expires_on: 2027-03-01
+  - id: personal-data.email
+    file: apps/realtime/src/auth/idToken.ts
+    line: 7
+    reason: Public Google service identity in the Firebase signing key URL.
+    author: slidezap-maintainers
+    expires_on: 2027-03-01
+  - id: sast.weak-hash
+    file: scripts/make-test-pdf.mjs
+    line: 105
+    reason: Legacy PDF fixture generation only. The compatibility test needs the original PDF format.
+    author: slidezap-maintainers
+    expires_on: 2027-03-01
+  - id: sast.weak-hash
+    file: scripts/make-test-pdf.mjs
+    line: 136
+    reason: Legacy PDF fixture generation only. The compatibility test needs the original PDF format.
+    author: slidezap-maintainers
+    expires_on: 2027-03-01
+  - id: sast.weak-hash
+    file: scripts/make-test-pdf.mjs
+    line: 137
+    reason: Legacy PDF fixture generation only. The compatibility test needs the original PDF format.
+    author: slidezap-maintainers
+    expires_on: 2027-03-01
+  - id: sast.weak-hash
+    file: scripts/make-test-pdf.mjs
+    line: 140
+    reason: Legacy PDF fixture generation only. The compatibility test needs the original PDF format.
+    author: slidezap-maintainers
+    expires_on: 2027-03-01
