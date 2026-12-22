@@ -46,7 +46,10 @@ function alive<T>(result: Result<T>): T {
 const listItem = ({ rev: _rev, ...item }: Room): RoomListItem => item;
 
 /** The frozen copy the live room works from: it never reads the database during the talk. */
-function liveDeck(detail: Awaited<ReturnType<Db['decks']['detail']>>, user: IdTokenUser): RoomDeck {
+function liveDeck(
+  detail: Awaited<ReturnType<Db['decks']['forRoom']>>,
+  user: IdTokenUser,
+): RoomDeck {
   const { deck, links, notes, quiz } = detail;
   return {
     deckId: deck.id,
@@ -76,7 +79,7 @@ export const createRoom: Handler = async (context) => {
   if (!user.emailVerified) throw new HttpError('email_not_verified');
   if (!(await db.config.get()).roomsOpen) throw new HttpError('unavailable', 'rooms are closed');
   if ((await quotaStatus(env)).roomsFull) throw new HttpError('quota_reached');
-  const detail = await db.decks.detail(user.uid, deckId);
+  const detail = await db.decks.forRoom(user.uid, deckId);
   if (detail.deck.imagesState !== 'ready') throw new HttpError('images_missing');
   let current = account;
   if (current.liveRoomId) {

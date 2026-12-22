@@ -96,6 +96,11 @@ describe('messages', () => {
     refuses(screenMessageSchema, audience, ['hello', 'react', 'vote', 'clickLink']);
     refuses(remoteMessageSchema, audience, ['hello', 'react', 'vote', 'clickLink']);
     refuses(remoteMessageSchema, screen, ['ready']);
+    const host = ['quizStart', 'quizPause', 'quizReveal', 'quizNext', 'quizEnd'];
+    refuses(audienceMessageSchema, remote, host);
+    refuses(screenMessageSchema, remote, host);
+    refuses(screenMessageSchema, audience, ['quizJoin', 'quizAnswer']);
+    refuses(remoteMessageSchema, audience, ['quizJoin', 'quizAnswer']);
   });
 
   it.each([

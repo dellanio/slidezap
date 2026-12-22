@@ -1,7 +1,8 @@
 /*
  * The only part of the quiz that every live page carries. It waits for the first message of the
  * quiz, then fetches the screens of the module and hands them what was said meanwhile. A room
- * without a quiz never sends one, so nothing else is ever downloaded.
+ * without a quiz never sends one, so nothing else is ever downloaded. Neither is it by a screen or
+ * a phone that arrives after the quiz; the remote (`offered`) can start one, so it always needs it.
  */
 import type { QuizServerMessage, Role } from '@slidezap/protocol';
 import type { RoomClient } from '#lib/rt/types.ts';
@@ -33,6 +34,7 @@ export interface QuizFeed<M extends QuizModule> {
 export function lazyQuiz<M extends QuizModule>(
   client: Pick<RoomClient<Role>, 'on'>,
   load: () => Promise<M>,
+  { offered = false } = {},
 ): QuizFeed<M> {
   let ready = $state.raw<Ready<M> | null>(null);
   const waiting: [QuizServerMessage, number][] = [];
@@ -62,6 +64,11 @@ export function lazyQuiz<M extends QuizModule>(
       // Stamped here: a countdown starts when the message arrives, not when the code does.
       const at = performance.now();
       if (ready) return ready.store.receive(message, at);
+      if (!loading && !offered && message.type === 'quizStatus' && message.phase === 'off') {
+        clearTimeout(retry);
+        waiting.length = 0;
+        return;
+      }
       waiting.push([message, at]);
       void fetchModule();
     }),

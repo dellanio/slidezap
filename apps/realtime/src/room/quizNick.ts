@@ -7,6 +7,8 @@ import { FRAGMENTS, WHOLE_WORDS } from './quizWords.js';
  * ones, which would get around both the filter and the uniqueness, and some are invisible.
  */
 const ALLOWED = /^(?:(?=\p{L})\p{Script=Latin}|[0-9 _.-])+$/u;
+/** What is left of a nickname once folded. Anything else is a look-alike, as in small capitals. */
+const PLAIN = /^[a-z0-9 _.-]+$/;
 const VISIBLE = /[\p{L}0-9]/u;
 const SEPARATORS = /[ _.-]+/;
 const SWAPS: Record<string, string> = {
@@ -23,7 +25,27 @@ export type NickCheck =
   /** `key` is what must be unique in the room: the nickname without case and accents. */
   { ok: true; nick: string; key: string } | { ok: false; reason: 'invalid' | 'blocked' };
 
-const fold = (text: string) => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+/** Letters with a stroke or joined, which do not come apart into a letter and an accent. */
+const STROKES: Record<string, string> = {
+  ø: 'o',
+  ł: 'l',
+  đ: 'd',
+  ð: 'd',
+  ħ: 'h',
+  ŧ: 't',
+  ı: 'i',
+  ß: 'ss',
+  æ: 'ae',
+  œ: 'oe',
+  þ: 'th',
+};
+
+const fold = (text: string) =>
+  text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[øłđðħŧıßæœþ]/g, (char) => STROKES[char] as string);
 
 const unswap = (word: string) => word.replace(/[01345@$]/g, (char) => SWAPS[char] as string);
 
@@ -50,6 +72,8 @@ export function checkNick(raw: string): NickCheck {
   const length = [...nick].length;
   const fits = length >= QUIZ_LIMITS.minNick && length <= QUIZ_LIMITS.maxNick;
   if (!fits || !ALLOWED.test(nick) || !VISIBLE.test(nick)) return { ok: false, reason: 'invalid' };
+  const key = fold(nick);
+  if (!PLAIN.test(key)) return { ok: false, reason: 'invalid' };
   if (isOffensive(nick)) return { ok: false, reason: 'blocked' };
-  return { ok: true, nick, key: fold(nick) };
+  return { ok: true, nick, key };
 }

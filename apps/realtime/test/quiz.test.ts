@@ -714,23 +714,68 @@ describe('leaving and starting over', () => {
     expect(full?.quiz).toMatchObject({ players: 1, podium: [], rounds: [] });
   });
 
+  /** Fills the quiz with devices that are not connected, before it starts. */
+  const fill = (table: Table, answered: boolean) =>
+    runInDurableObject(table.room.stub, (_room, { storage: { sql } }) => {
+      for (let i = 0; i < 2 * LIMITS.audiencePerRoom; i += 1) {
+        sql.exec(
+          'INSERT INTO quiz_players (pid, nick, nick_key, score) VALUES (?, ?, ?, 0)',
+          `gone-${i}`,
+          `Gone ${i}`,
+          `gone ${i}`,
+        );
+        if (answered) {
+          sql.exec(
+            'INSERT INTO quiz_answers (round_id, pid, choice, at, ms, points) VALUES (?, ?, 0, 0, 0, 0)',
+            'r0',
+            `gone-${i}`,
+          );
+        }
+      }
+    });
+
   it('says that it is full to whoever does not fit', async () => {
     const table = await seat(1);
     const [phone] = table.phones as [TestSocket];
+    await fill(table, true);
     await send(table, table.remote, { type: 'quizStart' });
-    await runInDurableObject(table.room.stub, (_room, state) => {
-      for (let i = 0; i < 2 * LIMITS.audiencePerRoom; i += 1) {
-        state.storage.sql.exec(
-          'INSERT INTO quiz_players (pid, nick, nick_key) VALUES (?, ?, ?)',
-          `filler-${i}`,
-          `Filler ${i}`,
-          `filler ${i}`,
-        );
-      }
-    });
     await send(table, phone, { type: 'quizJoin', nick: 'Ana' });
     expect(last(phone, 'quizRefused')).toEqual({ type: 'quizRefused', reason: 'full' });
     expect(me(phone)).toBeUndefined();
+  });
+
+  it('gives the place of someone who left without answering to whoever arrives', async () => {
+    const table = await seat(2);
+    const [ana, bia] = table.phones as [TestSocket, TestSocket];
+    await fill(table, false);
+    await send(table, table.remote, { type: 'quizStart' });
+    await send(table, ana, { type: 'quizJoin', nick: 'Ana' });
+    await send(table, bia, { type: 'quizJoin', nick: 'Bia' });
+    expect(me(ana)).toMatchObject({ nick: 'Ana' });
+    expect(me(bia)).toMatchObject({ nick: 'Bia' });
+    expect(await rows(table.room, 'SELECT pid FROM quiz_players')).toHaveLength(
+      2 * LIMITS.audiencePerRoom,
+    );
+  });
+
+  it('reads no player or answer again for a phone that keeps asking', async () => {
+    const table = await seat(1);
+    const [phone] = table.phones as [TestSocket];
+    await lobby(table);
+    await remote(table, 'quizNext');
+    await answer(table, 0, 'r1', 1);
+    await remote(table, 'quizReveal');
+    const queries: string[] = [];
+    await runInDurableObject(table.room.stub, (_room, { storage: { sql } }) => {
+      const exec = sql.exec.bind(sql);
+      vi.spyOn(sql, 'exec').mockImplementation((query: string, ...bindings: unknown[]) => {
+        queries.push(query);
+        return exec(query, ...bindings) as never;
+      });
+    });
+    for (let i = 0; i < 5; i += 1) await send(table, phone, { type: 'sync' });
+    await send(table, phone, { type: 'quizJoin', nick: 'Outra' });
+    expect(queries.filter((query) => /quiz_(players|answers)/.test(query))).toEqual([]);
   });
 
   it('does not let a device on the HTTP fallback play', async () => {

@@ -83,6 +83,17 @@ export function deckStore(db: Firestore) {
     },
 
     async detail(uid: string, deckId: string) {
+      const [doc = null, links = null, notes = null] = await db.get([
+        deckPath(deckId),
+        linksPath(deckId),
+        notesPath(deckId),
+      ]);
+      const deck = ownedDeck(doc, uid);
+      return { deck, links: linksOf(links), notes: notesOf(notes) };
+    },
+
+    /** All that a room takes a copy of. */
+    async forRoom(uid: string, deckId: string) {
       const [doc = null, links = null, notes = null, quiz = null] = await db.get([
         deckPath(deckId),
         linksPath(deckId),

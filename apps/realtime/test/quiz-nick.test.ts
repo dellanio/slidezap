@@ -13,6 +13,8 @@ describe('nickname', () => {
     expect(nickOf('João')).toBe('João');
     expect(nickOf('dr. Zé_2-b')).toBe('dr. Zé_2-b');
     expect(nickOf('abc')).toBe('abc');
+    expect(nickOf('Łukasz Bjørn')).toBe('Łukasz Bjørn');
+    expect(nickOf('Đặng Weiß')).toBe('Đặng Weiß');
     expect(nickOf('a'.repeat(16))).toBe('a'.repeat(16));
   });
 
@@ -24,6 +26,10 @@ describe('nickname', () => {
       ' a b'.trim().slice(0, 2),
       'a'.repeat(17),
       '<b>Ana</b>',
+      'ᴘᴜᴛᴀ',
+      'ꜱʜɪᴛ',
+      'Aɴa',
+      'ƿuta',
       'Ana&Bia',
       'Ana!',
       'p@ulo',
@@ -54,6 +60,7 @@ describe('nickname', () => {
       'Pútá',
       'p.u.t.a',
       'P U T A',
+      'pørra',
       'P0rra',
       'c4r4lh0',
       'Seu Merda',

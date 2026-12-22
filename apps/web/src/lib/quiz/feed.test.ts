@@ -46,6 +46,20 @@ describe('the module of the quiz', () => {
     expect(feed.ready).toBeNull();
   });
 
+  it('is not asked for after the quiz is over, except by the remote', async () => {
+    const client = fakeClient();
+    const load = vi.fn(async () => module);
+    const feed = lazyQuiz(client, load);
+    client.emit('quiz', off);
+    expect(load).not.toHaveBeenCalled();
+    feed.stop();
+
+    const remote = lazyQuiz(client, load, { offered: true });
+    client.emit('quiz', off);
+    await vi.waitFor(() => expect(remote.ready?.store.view.rounds).toBe(3));
+    remote.stop();
+  });
+
   it('is loaded once, and gets what was said meanwhile', async () => {
     const client = fakeClient();
     let arrive = (_: typeof module) => {};

@@ -77,7 +77,7 @@
     if (gone) return;
     const next = createRoomClient('remote', code);
     client = next;
-    quiz = lazyQuiz(next, () => import('#lib/quiz/remote.ts'));
+    quiz = lazyQuiz(next, () => import('#lib/quiz/remote.ts'), { offered: true });
     next.start();
   }
 

@@ -43,6 +43,8 @@ export interface QuizHost {
   readonly timers: Timers;
   readonly outbox: Outbox;
   record(): RoomRecord | null;
+  /** False for a device left out at a ceiling of the room. */
+  counts(pid: string, now: number): boolean;
   deck(): RoomDeck;
 }
 
@@ -77,6 +79,7 @@ export class RoomQuiz {
   /** Drops what is held in memory. */
   forget(): void {
     this.#state = null;
+    this.#store.forget();
   }
 
   // ------------------------------------------------------------ from the sockets
@@ -210,12 +213,23 @@ export class RoomQuiz {
     if (this.#store.nickTaken(checked.key)) {
       return send(ws, { type: 'quizRefused', reason: 'taken' });
     }
-    if (this.#store.playerCount() >= PLAYERS_MAX) {
+    if (!this.#room.counts(pid, now) || !this.#hasPlace()) {
       return send(ws, { type: 'quizRefused', reason: 'full' });
     }
     this.#store.addPlayer(pid, checked.nick, checked.key);
     this.greet(ws, 'audience', pid, now);
     this.#countsChanged();
+  }
+
+  /** One script joining under many ids must not keep people out: those that left go first. */
+  #hasPlace(): boolean {
+    if (this.#store.playerCount() < PLAYERS_MAX) return true;
+    const here = new Set<string>();
+    for (const ws of openSockets(this.#ctx, 'audience')) {
+      const { pid } = attachmentOf(ws);
+      if (pid) here.add(pid);
+    }
+    return this.#store.dropIdlePlayer(here);
   }
 
   async #answer(
@@ -305,8 +319,8 @@ export class RoomQuiz {
   }
 
   /**
-   * What each socket is told about a phase. The tables are read here once, however many phones
-   * there are; `only` narrows the reading to one phone.
+   * What each socket is told about a phase, worked out once however many phones there are;
+   * `only` narrows it to one phone.
    */
   #messages(quiz: QuizDeck, state: QuizState, now: number, only?: string): Messages {
     const { phase } = state;
