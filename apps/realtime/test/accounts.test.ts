@@ -39,7 +39,7 @@ describe('GET /api/me', () => {
     expect(await me(user)).toEqual({
       status: 'active',
       emailVerified: true,
-      limits: { decks: 3, deckBytes: 25 * 1024 * 1024, roomsPerDay: 10, audience: 300 },
+      limits: { decks: 10, deckBytes: 25 * 1024 * 1024, roomsPerDay: 10, audience: 300 },
       usage: { decks: 0, roomsToday: 0, liveRoomId: null },
     });
     expect(await read(`users/${user.uid}`)).toMatchObject({

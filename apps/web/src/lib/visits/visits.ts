@@ -1,6 +1,9 @@
 /**
  * Counts visits to the public pages with Google Analytics, only after a yes. It is a script of its
  * own (`main.ts`), because some of those pages run no other. `Visitas.svelte` draws what it asks.
+ *
+ * Consent goes the way Google calls "basic consent mode": everything is denied from the start, and
+ * its script is only loaded after the yes, so before it nothing at all is sent.
  */
 export const CHOICE_KEY = 'slidezap.visits';
 
@@ -25,22 +28,24 @@ export function startVisits(id: string, view: Window = window): void {
     if (element) element.hidden = !visible;
   };
 
+  const queue = (page.dataLayer ??= []);
+  // Google's script only reads `arguments` objects, not arrays.
+  const send: (...entry: unknown[]) => void = function () {
+    // eslint-disable-next-line prefer-rest-params
+    queue.push(arguments);
+  };
+  send('consent', 'default', {
+    ad_storage: 'denied',
+    ad_user_data: 'denied',
+    ad_personalization: 'denied',
+    analytics_storage: 'denied',
+  });
+
   function count() {
     page[`ga-disable-${id}`] = false;
+    send('consent', 'update', { analytics_storage: 'granted' });
     if (loaded) return;
     loaded = true;
-    const queue = (page.dataLayer ??= []);
-    // Google's script only reads `arguments` objects, not arrays.
-    const send: (...entry: unknown[]) => void = function () {
-      // eslint-disable-next-line prefer-rest-params
-      queue.push(arguments);
-    };
-    send('consent', 'default', {
-      ad_storage: 'denied',
-      ad_user_data: 'denied',
-      ad_personalization: 'denied',
-      analytics_storage: 'granted',
-    });
     send('js', new Date());
     send('config', id, {
       allow_google_signals: false,
@@ -57,6 +62,7 @@ export function startVisits(id: string, view: Window = window): void {
 
   function forget() {
     page[`ga-disable-${id}`] = true;
+    if (loaded) send('consent', 'update', { analytics_storage: 'denied' });
     for (const cookie of document.cookie.split('; ')) {
       const [name = ''] = cookie.split('=');
       if (!name.startsWith('_ga')) continue;

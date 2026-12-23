@@ -1,7 +1,7 @@
 const DAY = 24 * 60 * 60 * 1000;
 
 export const LIMITS = {
-  decksPerAccount: 3,
+  decksPerAccount: 10,
   deckBytes: 25 * 1024 * 1024,
   imageBytes: 1_500_000,
   slidesPerDeck: 120,
@@ -24,7 +24,7 @@ export const LIMITS = {
   reactionBurst: 5,
   reactionRefillMs: 300,
   flushMs: 250,
-  pinTtlMs: 10 * 60 * 1000,
+  pinTtlMs: 20 * 60 * 1000,
   pinErrors: 5,
   idleRoomMs: 7 * DAY,
   linksPageMs: 7 * DAY,

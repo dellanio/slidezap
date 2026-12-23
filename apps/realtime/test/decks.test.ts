@@ -109,9 +109,10 @@ describe('presentations', () => {
     expect((await detail(user, deck.id)).deck.rev).toBe(2);
   });
 
-  it('[T6] never passes 3, even when created all at once', async () => {
+  it('[T6] never passes 10, even when created all at once', async () => {
     const user = await newUser();
     const create = () => api(user, 'POST', '/api/decks', { title: 'x', slideCount: 1 });
+    for (let i = 0; i < 7; i += 1) expect((await create()).status).toBe(201);
     const answers = await Promise.all(Array.from({ length: 7 }, create));
     const results = await Promise.all(answers.map(outcome));
     expect(results.sort()).toEqual([
@@ -124,8 +125,8 @@ describe('presentations', () => {
       'deck_limit',
     ]);
     const list = await (await api(user, 'GET', '/api/decks')).json<DeckListResponse>();
-    expect(list.decks).toHaveLength(3);
-    expect(await read(`users/${user.uid}`)).toMatchObject({ deckCount: 3 });
+    expect(list.decks).toHaveLength(10);
+    expect(await read(`users/${user.uid}`)).toMatchObject({ deckCount: 10 });
   });
 
   it.each([

@@ -107,7 +107,7 @@ export class Painel {
       .filter({ has: this.page.getByRole('heading', { level: 2, name: title, exact: true }) });
   }
 
-  region(name: 'Telão' | 'Seu celular' | 'Plateia'): Locator {
+  region(name: 'Telão' | 'Seu celular - Controlar Apresentação' | 'Plateia'): Locator {
     return this.page.getByRole('region', { name, exact: true });
   }
 

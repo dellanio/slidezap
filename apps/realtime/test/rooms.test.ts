@@ -233,7 +233,7 @@ describe('opening a room', () => {
 });
 
 describe('pairing through the HTTP API', () => {
-  it('[T4] gives a PIN that 5 errors void, and that works once within 10 minutes', async () => {
+  it('[T4] gives a PIN that 5 errors void, and that works once within 20 minutes', async () => {
     const { user, deck } = await host();
     const room = await openApiRoom(user, deck.id);
     const trade = async (secret: string, kind = 'screen') =>
@@ -241,7 +241,7 @@ describe('pairing through the HTTP API', () => {
 
     const first = await pair(user, room, 'screen');
     expect(first.pin).toMatch(/^\d{6}$/);
-    expect(first.expiresAt - Date.now()).toBeLessThanOrEqual(10 * 60_000);
+    expect(first.expiresAt - Date.now()).toBeLessThanOrEqual(20 * 60_000);
     const wrong = first.pin === '000000' ? '000001' : '000000';
     const tries = [];
     for (let i = 0; i < 5; i += 1) tries.push(await trade(wrong));
@@ -254,7 +254,7 @@ describe('pairing through the HTTP API', () => {
 
     const third = await pair(user, room, 'screen');
     vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(Date.now() + 10 * 60_000 + 1000);
+    vi.setSystemTime(Date.now() + 20 * 60_000 + 1000);
     expect(await trade(third.pin)).toBe('pin_expired');
     vi.useRealTimers();
 

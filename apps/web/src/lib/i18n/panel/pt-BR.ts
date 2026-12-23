@@ -367,7 +367,7 @@ const ptBR = {
     allSet: 'Tudo conectado.',
     code: 'Código da sala',
     screen: 'Telão',
-    phone: 'Seu celular',
+    phone: 'Seu celular - Controlar Apresentação',
     audience: 'Plateia',
     status: { offline: 'desligado', waiting: 'esperando', online: 'conectado' },
     screenBefore: 'No computador do evento, abra',

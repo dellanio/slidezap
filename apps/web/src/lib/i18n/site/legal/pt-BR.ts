@@ -163,7 +163,7 @@ const ptBR: Messages = {
           'É oferecido como está, sem cobrança e sem garantia de funcionar sempre. Pode ficar fora do ar, mudar, limitar o uso ou ser encerrado. Guarde o seu PDF e não dependa só dele para algo que não pode falhar.',
         ],
         list: [
-          'Cada conta guarda até 3 apresentações, de até 25 MB e 120 slides.',
+          'Cada conta guarda até 10 apresentações, de até 25 MB e 120 slides.',
           'Uma sala no ar por vez e até 10 salas por dia, com até 300 celulares cada.',
           'Quando o limite gratuito do dia chega perto do fim, salas novas param de abrir até as 21h de Brasília.',
           'Imagens sem uso por 90 dias são apagadas.',
