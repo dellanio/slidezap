@@ -12,6 +12,10 @@ const COPIED = [
 
 /** Optional. workerd only takes from the environment what the configuration names. */
 const FROM_ENVIRONMENT = {
+  IMAGE_BUCKET_URL: '',
+  IMAGE_BUCKET_KEY_ID: '',
+  IMAGE_BUCKET_SECRET: '',
+  IMAGE_BUCKET_REGION: '',
   TURNSTILE_SITE_KEY: '',
   TURNSTILE_SECRET: '',
 };

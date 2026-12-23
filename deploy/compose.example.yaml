@@ -8,7 +8,7 @@ services:
     cap_drop: [ALL]
     security_opt: ['no-new-privileges:true']
     volumes:
-      # Live rooms and slide images.
+      # Live rooms, and the slide images unless they are in a bucket.
       - data:/data
       # Secrets: owned by user 65532, mode 0600, outside the repository.
       - /etc/slidezap/slidezap.env:/run/slidezap.env:ro

@@ -8,6 +8,10 @@ Where this text says Cloudflare, an installation on a [server of its own](SELF-H
 same data on that server, for the same time. The policy on the site is written for the people who use
 it: it says what is kept and for how long, and leaves out the providers and the technical parts below.
 
+Such an installation may keep the slide images in a private bucket of a storage provider instead.
+They are erased from it at the same moments as below, and the server holds the ones on screen in
+memory only.
+
 ## Audience
 
 The audience has no account and is never asked for a name or an e-mail. A quiz, when the

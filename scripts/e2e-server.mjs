@@ -1,12 +1,14 @@
 // Runs the built site and the Worker for the browser tests, with empty storage every time.
-// `E2E_SERVER=workerd` runs them as on a server of your own (docs/SELF-HOSTING.md). workerd does not
-// let a Worker reach private addresses, the emulators' among them, so it goes through one reserved
-// for documentation. The machine needs it first: `sudo ip addr add 203.0.113.1/32 dev lo`.
+// `E2E_SERVER=workerd` runs them as on a server of your own (docs/SELF-HOSTING.md), with the slide
+// images in a bucket. workerd does not let a Worker reach private addresses, the emulators' among
+// them, so it goes through one reserved for documentation. The machine needs it first:
+// `sudo ip addr add 203.0.113.1/32 dev lo`.
 import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { connect, createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { serveBucket } from './lib/bucket.mjs';
 import { buildServer } from './lib/build-server.mjs';
 
 const port = process.env.E2E_PORT ?? '8790';
@@ -52,6 +54,9 @@ async function command() {
   for (const name of ['FIRESTORE_EMULATOR_HOST', 'FIREBASE_AUTH_EMULATOR_HOST']) {
     vars[name] = await reachable(vars[name]);
   }
+  vars.IMAGE_BUCKET_KEY_ID = 'test';
+  vars.IMAGE_BUCKET_SECRET = 'test';
+  vars.IMAGE_BUCKET_URL = await serveBucket(OWN_ADDRESS, vars.IMAGE_BUCKET_SECRET);
   const app = join(directory, 'app');
   buildServer(app, { vars });
   return ['workerd', 'serve', '--experimental', app, `-s=http=*:${port}`, `--data-dir=${state}`];

@@ -70,6 +70,8 @@ export const FREE_TIER = {
   doRequestsPerDay: 100_000,
   rowsWrittenPerDay: 100_000,
   storageBytes: 5 * 1000 ** 3,
+  /** In place of `storageBytes` when the slide images are in a bucket (Cloudflare R2). */
+  bucketBytes: 10 * 1000 ** 3,
   stopAtPercent: 80,
 } as const;
 
