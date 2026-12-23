@@ -200,6 +200,15 @@ describe('what a room reports', () => {
     expect(sent[0]?.worker).toBe(1 + 6 + 1);
   });
 
+  it('counts the page of a room on air, which asks for its title', async () => {
+    const room = await openTestRoom();
+    const { sent, flush } = await watch(room.stub);
+    await call(`/j/${room.code}`);
+    await flush(Date.now());
+    expect(sent[0]?.worker).toBe(1);
+    expect(sent[0]?.doRequests).toBe(1);
+  });
+
   it('keeps what was not sent through hibernation and through a failed report', async () => {
     const room = await openTestRoom();
     const first = await watch(room.stub);

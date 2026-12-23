@@ -5,11 +5,12 @@ for it and publishes their own policy on the site. The contact address shown the
 site is built (`CONTACT_EMAIL`); this repository holds none.
 
 Where this text says Cloudflare, an installation on a [server of its own](SELF-HOSTING.md) keeps the
-same data on that server, for the same time. The policy on the site then names the server
-(`SERVER_PLACE`), and there is no copy of the images in Cloudflare's network. Such an installation
-may keep the slide images in a private bucket of a storage provider instead, which the policy then
-names (`IMAGES_PLACE`). They are erased from it at the same moments as below, and the server holds
-the ones on screen in memory only.
+same data on that server, for the same time. The policy on the site is written for the people who use
+it: it says what is kept and for how long, and leaves out the providers and the technical parts below.
+
+Such an installation may keep the slide images in a private bucket of a storage provider instead.
+They are erased from it at the same moments as below, and the server holds the ones on screen in
+memory only.
 
 ## Audience
 
@@ -49,6 +50,11 @@ worldwide, even with the database located in São Paulo.
 
 Notes and slides not yet shown are never sent to the audience. Neither is the right answer of a
 quiz question before it is revealed.
+
+When someone pastes the link of an open room into an app like WhatsApp, the app reads the page and
+gets the **title of the talk** for the card it shows, with the general image of the site. It gets no
+slide and no name. That copy stays in the conversation, out of reach of any deletion here. A room
+that ended, was deleted or never existed gives the same general card.
 
 ## Talk report
 

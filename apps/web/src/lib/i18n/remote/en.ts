@@ -25,6 +25,7 @@ const en: Messages = {
   back: 'Back',
   forward: 'Next',
   screenOffline: 'The big screen is offline. Use the keyboard or the clicker.',
+  noScreen: 'No big screen. The audience follows on their phones.',
   emptyRoom: 'Nobody in the room yet. Enlarge the QR to call the audience.',
 
   pointer: 'Pointer',

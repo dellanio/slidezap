@@ -144,7 +144,7 @@
         view={game.store.view}
         pollOpen={room.poll?.open === true}
         live={phase === 'live'}
-        screenOffline={client.metrics?.screenOnline === false}
+        screenOffline={Boolean(client.metrics?.screenPaired && !client.metrics.screenOnline)}
         send={(message) => client?.send(message) ?? false}
         onclose={() => (onQuiz = false)}
       />

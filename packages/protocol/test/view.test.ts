@@ -9,9 +9,11 @@ const run = (...commands: RoomCommand[]): RoomState =>
   commands.reduce((s, c) => applyCommand(s, c, { now: 2_000 }).state, makeState(deck));
 const goto = (slide: number): RoomCommand => ({ type: 'goto', slide });
 const share = (on: boolean): RoomCommand => ({ type: 'share', on });
+const blackout = (on: boolean): RoomCommand => ({ type: 'blackout', on });
 
 const PUBLIC_KEYS = [
   'author',
+  'blackout',
   'code',
   'deckId',
   'links',
@@ -28,7 +30,6 @@ const PUBLIC_KEYS = [
 ];
 const STAGE_KEYS = [
   ...PUBLIC_KEYS,
-  'blackout',
   'deckImages',
   'plannedMinutes',
   'publicUrl',
@@ -83,6 +84,32 @@ describe('viewFor', () => {
   it('keeps withheld slides without images', () => {
     const view = viewFor('audience', run(share(false), goto(4), share(true)), deck);
     expect(view.slides.map((s) => s.h1280 !== null)).toEqual([true, false, false, true]);
+  });
+
+  it('gives the audience no image while the screen is black, and all of them again after', () => {
+    const dark = viewFor('audience', run(goto(3), blackout(true), goto(4)), deck);
+    expect(dark).toMatchObject({ blackout: true, slide: 4 });
+    expect(dark.slides.map((s) => s.title)).toEqual(['Slide 1', 'Slide 2', 'Slide 3', 'Slide 4']);
+    expect(dark.slides.flatMap((s) => [s.h1280, s.h1920])).toEqual(Array(8).fill(null));
+    expect(dark.links).toHaveLength(4);
+
+    const lit = viewFor('audience', run(goto(3), blackout(true), goto(4), blackout(false)), deck);
+    expect(lit).toEqual(viewFor('audience', run(goto(4)), deck));
+  });
+
+  it('lights up only what sharing allows', () => {
+    const paused = run(goto(2), blackout(true), share(false), goto(3), blackout(false));
+    expect(viewFor('audience', paused, deck).slides.map((s) => s.h1280 !== null)).toEqual([
+      true,
+      true,
+      false,
+    ]);
+  });
+
+  it('keeps the images of the remote and the screen while the screen is black', () => {
+    for (const role of ['screen', 'remote'] as const) {
+      expect(viewFor(role, run(goto(2), blackout(true)), deck).deckImages).toEqual(deck.slides);
+    }
   });
 
   it('gives the screen the whole deck and no notes', () => {

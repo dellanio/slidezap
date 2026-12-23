@@ -67,6 +67,7 @@ function assertNoLeak(state: RoomState, exposable: Set<number>) {
       n > state.maxSlideReached ||
       state.withheld.includes(n) ||
       !exposable.has(n) ||
+      state.blackout ||
       (!state.shareOn && n === state.slide);
     if (hidden) {
       expect(json).not.toContain(fakeHash(n, 1280));

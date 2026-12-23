@@ -358,6 +358,11 @@ export class Plateia extends Screen {
     await expect(this.heading(n, room)).toBeVisible(timeout ? { timeout } : undefined);
   }
 
+  async expectBlack(black: boolean): Promise<void> {
+    await expect(this.page.getByText('O apresentador apagou a tela.')).toHaveCount(black ? 1 : 0);
+    if (black) await expect(this.page.locator('main img')).toHaveCount(0);
+  }
+
   async react(label: 'Palmas' | 'Amei' | 'Boa ideia'): Promise<void> {
     await this.page.getByRole('button', { name: label, exact: true }).click();
   }

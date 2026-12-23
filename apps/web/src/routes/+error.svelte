@@ -1,7 +1,10 @@
 <script lang="ts">
   import { page } from '$app/state';
   import { common } from '#lib/i18n/common/index.ts';
+  import { locale } from '#lib/i18n/locale.svelte.ts';
+  import { PAGES } from '#lib/site/addresses.ts';
   import Botao from '#lib/ui/Botao.svelte';
+  import Rodape from '#lib/ui/Rodape.svelte';
   import Topo from '#lib/ui/Topo.svelte';
 
   const t = $derived(common().page);
@@ -24,11 +27,17 @@
       <Botao onclick={() => location.reload()}>{t.reload}</Botao>
     {/if}
     <!-- A full load: whatever failed is left behind. -->
-    <Botao variante={missing ? 'principal' : 'claro'} href="/" data-sveltekit-reload>
+    <Botao
+      variante={missing ? 'principal' : 'claro'}
+      href={PAGES.home[locale.current]}
+      data-sveltekit-reload
+    >
       {t.home}
     </Botao>
   </div>
 </main>
+
+<Rodape />
 
 <style>
   main {

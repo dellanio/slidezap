@@ -17,7 +17,10 @@ import type {
  */
 
 function publicSlide(slide: SlideImage, state: RoomState): PublicSlide {
-  const hidden = state.withheld.includes(slide.n) || (!state.shareOn && slide.n === state.slide);
+  const hidden =
+    state.blackout ||
+    state.withheld.includes(slide.n) ||
+    (!state.shareOn && slide.n === state.slide);
   return {
     n: slide.n,
     title: slide.title,
@@ -50,6 +53,7 @@ function publicView(state: RoomState, deck: RoomDeck): PublicState {
     slide: state.slide,
     maxSlideReached: state.maxSlideReached,
     shareOn: state.shareOn,
+    blackout: state.blackout,
     slides: deck.slides.filter((s) => released(s.n)).map((s) => publicSlide(s, state)),
     links: deck.links.filter((l) => released(l.slide)).map(publicLink),
     poll: poll && {
@@ -66,7 +70,6 @@ function publicView(state: RoomState, deck: RoomDeck): PublicState {
 function stageView(state: RoomState, deck: RoomDeck): StageState {
   return {
     ...publicView(state, deck),
-    blackout: state.blackout,
     qrExpanded: state.qrExpanded,
     startedAt: state.startedAt,
     timerStartedAt: state.timerStartedAt,

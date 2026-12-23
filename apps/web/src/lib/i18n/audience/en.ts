@@ -18,6 +18,7 @@ const en: Messages = {
   refused: 'Reload the page to try again.',
   reload: 'Reload the page',
   paused: 'The presenter paused the image.',
+  blackout: 'The presenter turned the screen black.',
   previous: 'Previous slide',
   next: 'Next slide',
   backToLive: 'Back to live',

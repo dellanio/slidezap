@@ -35,6 +35,7 @@
       largura={slide.w}
       altura={slide.h}
       src={slideImage(room, slide, pushed)}
+      preto={room.blackout ? t.blackout : null}
     />
   </div>
   <h1><span>{t.pollOpen}</span> {t.question}</h1>

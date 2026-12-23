@@ -58,7 +58,14 @@
 <div class="ao-vivo">
   <div class="palco">
     <div class="imagem">
-      <Slide numero={slide.n} titulo={slide.title} largura={slide.w} altura={slide.h} {src} />
+      <Slide
+        numero={slide.n}
+        titulo={slide.title}
+        largura={slide.w}
+        altura={slide.h}
+        {src}
+        preto={room.blackout ? t.blackout : null}
+      />
       {#if src}
         <!-- A second way in, for the finger; the button by the title is the accessible one. -->
         <button type="button" class="toque" tabindex="-1" aria-hidden="true" onclick={touched}
@@ -74,7 +81,7 @@
         </button>
       {/if}
     </div>
-    {#if !room.shareOn && slide.n === room.slide}
+    {#if !room.shareOn && !room.blackout && slide.n === room.slide}
       <p class="pausado">{t.paused}</p>
     {/if}
     {#if behind}

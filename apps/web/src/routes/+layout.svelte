@@ -2,21 +2,19 @@
   import '#lib/styles/tokens.css';
   import '#lib/styles/fonts.css';
   import '#lib/styles/base.css';
-  import { onMount, type Snippet } from 'svelte';
+  import { untrack, type Snippet } from 'svelte';
   import { beforeNavigate } from '$app/navigation';
   import { page } from '$app/state';
   import { initLocale } from '#lib/i18n/locale.svelte.ts';
-  import Rodape from '#lib/ui/Rodape.svelte';
+  import { languageOf } from '#lib/site/addresses.ts';
   import { zoneOf } from '#lib/zones.ts';
 
   let { children }: { children: Snippet } = $props();
 
-  // Full-screen controls have no room for a footer.
-  const fullScreen = $derived(
-    page.route.id === '/remote/[code]' || page.route.id === '/screen/[code]',
-  );
-
-  onMount(initLocale);
+  const address = $derived(languageOf(page.url.pathname));
+  // While the site is built no effect runs, and the page has to come out in its language.
+  untrack(() => address && initLocale(address));
+  $effect.pre(() => initLocale(address));
 
   beforeNavigate((navigation) => {
     const from = navigation.from?.url;
@@ -28,7 +26,5 @@
   });
 </script>
 
+<!-- Each page that has room for a footer draws its own: the live screens never load it. -->
 {@render children()}
-{#if !fullScreen}
-  <Rodape />
-{/if}

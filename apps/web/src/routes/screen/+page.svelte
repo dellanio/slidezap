@@ -22,6 +22,7 @@
   import Bloco from '#lib/ui/Bloco.svelte';
   import Botao from '#lib/ui/Botao.svelte';
   import Campo from '#lib/ui/Campo.svelte';
+  import Rodape from '#lib/ui/Rodape.svelte';
   import Topo from '#lib/ui/Topo.svelte';
 
   const t = $derived(screen());
@@ -138,6 +139,8 @@
     {/if}
   </main>
 </div>
+
+<Rodape />
 
 <style>
   .pareamento {

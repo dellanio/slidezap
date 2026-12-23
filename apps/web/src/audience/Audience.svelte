@@ -3,8 +3,10 @@
   import type { PublicLink, PublicSlide, ReactionKind, VoteChoice } from '@slidezap/protocol';
   import { audience } from '#lib/i18n/audience/index.ts';
   import { common } from '#lib/i18n/common/index.ts';
+  import { locale } from '#lib/i18n/locale.svelte.ts';
   import type { QuizFeed } from '#lib/quiz/feed.svelte.ts';
   import type { RoomClient } from '#lib/rt/types.ts';
+  import { PAGES } from '#lib/site/addresses.ts';
   import Aviso from '#lib/ui/Aviso.svelte';
   import Rodape from '#lib/ui/Rodape.svelte';
   import Selo from '#lib/ui/Selo.svelte';
@@ -259,7 +261,7 @@
     {:else if screen === 'notFound'}
       <MessageScreen title={t.notFoundTitle} text={t.notFound}>
         <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- no router here -->
-        <a class="acao" href="/">{t.otherCode}</a>
+        <a class="acao" href={PAGES.home[locale.current]}>{t.otherCode}</a>
       </MessageScreen>
     {:else if screen === 'gone'}
       <MessageScreen title={t.goneTitle} text={t.gone} />

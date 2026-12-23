@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { build as bundle, loadEnv } from 'vite';
 import { authEmulatorOrigin, setting } from '../src/lib/config.ts';
-import { discoveryFiles } from './discovery.ts';
+import { discoveryFiles, INDEXED } from './discovery.ts';
 import { buildHeaders, buildRedirects, inlineHandlers, notFoundPage } from './headers.ts';
 import { screenShell } from './shell.ts';
 
@@ -23,9 +23,9 @@ function page(file) {
 
 const options = {
   html: {
-    home: page('index.html'),
-    privacy: page('privacidade.html'),
-    terms: page('termos.html'),
+    pages: Object.fromEntries(
+      INDEXED.map(({ path }) => [path, page(path === '/' ? 'index.html' : `.${path}.html`)]),
+    ),
     fallback: page('200.html'),
     audience: page('audience.html'),
   },
@@ -47,8 +47,6 @@ console.log('Wrote build/_headers and build/_redirects');
 
 const files = discoveryFiles({
   origin: options.origin,
-  server: value('SERVER_PLACE'),
-  images: value('IMAGES_PLACE'),
   contact: value('CONTACT_EMAIL'),
   now: new Date(),
 });

@@ -102,6 +102,7 @@ prompt*.txt
 
 # Local project documents
 .docs/
+/marketing/
 
 # Copied from pdf.js by apps/web/scripts/copy-pdf-assets.mjs
 apps/web/static/pdfjs/

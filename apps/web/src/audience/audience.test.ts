@@ -44,6 +44,7 @@ function room(patch: Partial<PublicState> = {}): PublicState {
     slide: 3,
     maxSlideReached: 3,
     shareOn: true,
+    blackout: false,
     slides: [slide(1, 'Capa'), slide(2, 'Calor'), slide(3, 'Sombra')],
     links: [link('mapa', 2, 'Mapa de calor'), link('manual', 3, 'Manual de arborização')],
     poll: null,
@@ -234,6 +235,27 @@ describe('audience screens', () => {
     expect(body).not.toContain('<img');
     expect(body).toContain('O apresentador pausou a imagem.');
     expect(body).toContain('Sombra');
+  });
+
+  it('shows black, and says why, while the presenter blacks out the screen', () => {
+    const dark = { blackout: true, slides: [slide(3, 'Sombra', null)] };
+    const poll = { id: 4, slide: 3, open: true, up: 0, down: 0 };
+    for (const body of [
+      page(fake('live', room(dark))),
+      page(fake('live', room({ ...dark, shareOn: false }))),
+      page(fake('live', room({ ...dark, poll }))),
+    ]) {
+      expect(body).toContain('class="slide preto');
+      expect(body).not.toContain('<img');
+      expect(body).toContain('O apresentador apagou a tela.');
+      expect(body).not.toContain('O apresentador pausou a imagem.');
+    }
+    // Everything else goes on.
+    const live = page(fake('live', room(dark)));
+    expect(live).toContain('Sombra');
+    expect(live).toContain('Manual de arborização');
+    expect(live).not.toContain('disabled');
+    expect(page(fake('live', room()))).not.toContain('preto');
   });
 
   it('keeps the content and says so while reconnecting or on the slow path', () => {

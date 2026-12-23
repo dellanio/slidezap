@@ -115,12 +115,18 @@ test('going back, reaching the end, black screen and large QR from the remote', 
   await expect(remoto.blackout).toHaveAttribute('aria-pressed', 'true');
   await expect(remoto.blackout).toContainText('Ligada');
   await telao.expectBlack(true);
-  // Only the wall goes dark: the phones keep the slide.
-  await plateia.expectSlide(3, room);
-  await plateia.expectSlideImage(3, room.titleOf(3));
+  // The phones go dark with the wall, and the slides passed in the dark come with the light.
+  await plateia.expectBlack(true);
+  await expect(plateia.page.getByRole('button', { name: 'Palmas', exact: true })).toBeEnabled();
+  await remoto.previous();
+  await plateia.expectSlide(2, room);
+  await plateia.expectBlack(true);
+  await remoto.next();
   await remoto.tap(remoto.blackout);
   await expect(remoto.blackout).toHaveAttribute('aria-pressed', 'false');
   await telao.expectBlack(false);
+  await plateia.expectBlack(false);
+  await plateia.expectSlideImage(3, room.titleOf(3));
 
   await expect.poll(() => telao.largestQr()).toBeLessThan(200);
   await remoto.tap(remoto.expandQr);
@@ -821,6 +827,8 @@ test('[S6] axe finds nothing serious or critical on the live screens', async ({
   await remoto.tap(remoto.blackout);
   await telao.expectBlack(true);
   await expectAccessible(telao.page, 'screen black');
+  await plateia.expectBlack(true);
+  await expectAccessible(plateia.page, 'audience with black screen');
   await expectAccessible(remoto.page, 'remote with black screen');
   await remoto.tap(remoto.blackout);
   await remoto.tap(remoto.expandQr);

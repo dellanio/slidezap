@@ -1,6 +1,8 @@
 <!-- One screen, one giant sentence: loading, errors and the full room. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { locale } from '#lib/i18n/locale.svelte.ts';
+  import { PAGES } from '#lib/site/addresses.ts';
   import Logo from '#lib/ui/Logo.svelte';
 
   let { title, text, children }: { title: string; text: string; children?: Snippet } = $props();
@@ -8,7 +10,7 @@
 
 <header>
   <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- no router here -->
-  <a href="/"><Logo /></a>
+  <a href={PAGES.home[locale.current]}><Logo /></a>
 </header>
 <div class="aviso-cheio">
   <h1>{title}</h1>

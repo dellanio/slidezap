@@ -1,7 +1,5 @@
 <!-- The privacy policy and the terms: the same layout for two texts. -->
 <script lang="ts">
-  import type { Locale } from '#lib/i18n/detect.ts';
-  import { locale } from '#lib/i18n/locale.svelte.ts';
   import { legal } from '#lib/i18n/site/legal/index.ts';
   import Topo from '#lib/ui/Topo.svelte';
   import Seo from './Seo.svelte';
@@ -12,29 +10,14 @@
     contact: string;
     /** Address of the site, with no trailing slash. */
     origin: string;
-    /** Where the server is, by language; empty when the site runs at Cloudflare. */
-    server: Record<Locale, string>;
-    /** Where the bucket of the slide images is, by language; empty when there is none. */
-    images: Record<Locale, string>;
   }
 
-  let { document: which, contact, origin, server, images }: Props = $props();
+  let { document: which, contact, origin }: Props = $props();
   const t = $derived(legal());
-  const page = $derived(
-    which === 'privacy'
-      ? t.privacy({ server: server[locale.current], images: images[locale.current] })
-      : t.terms,
-  );
-  const path = $derived(which === 'privacy' ? '/privacidade' : '/termos');
+  const page = $derived(t[which]);
 </script>
 
-<Seo
-  title="{page.title} · SlideZap"
-  description={page.description}
-  {origin}
-  {path}
-  markdown="{path}.md"
-/>
+<Seo page={which} title="{page.title} · SlideZap" description={page.description} {origin} />
 
 <Topo />
 
