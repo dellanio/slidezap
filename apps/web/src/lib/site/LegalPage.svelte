@@ -1,7 +1,5 @@
 <!-- The privacy policy and the terms: the same layout for two texts. -->
 <script lang="ts">
-  import type { Locale } from '#lib/i18n/detect.ts';
-  import { locale } from '#lib/i18n/locale.svelte.ts';
   import { legal } from '#lib/i18n/site/legal/index.ts';
   import Topo from '#lib/ui/Topo.svelte';
   import Seo from './Seo.svelte';
@@ -12,13 +10,11 @@
     contact: string;
     /** Address of the site, with no trailing slash. */
     origin: string;
-    /** Where the server is, by language; empty when the site runs at Cloudflare. */
-    server: Record<Locale, string>;
   }
 
-  let { document: which, contact, origin, server }: Props = $props();
+  let { document: which, contact, origin }: Props = $props();
   const t = $derived(legal());
-  const page = $derived(which === 'privacy' ? t.privacy(server[locale.current]) : t.terms);
+  const page = $derived(t[which]);
   const path = $derived(which === 'privacy' ? '/privacidade' : '/termos');
 </script>
 

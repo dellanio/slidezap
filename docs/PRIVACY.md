@@ -5,8 +5,8 @@ for it and publishes their own policy on the site. The contact address shown the
 site is built (`CONTACT_EMAIL`); this repository holds none.
 
 Where this text says Cloudflare, an installation on a [server of its own](SELF-HOSTING.md) keeps the
-same data on that server, for the same time. The policy on the site then names the server
-(`SERVER_PLACE`), and there is no copy of the images in Cloudflare's network.
+same data on that server, for the same time. The policy on the site is written for the people who use
+it: it says what is kept and for how long, and leaves out the providers and the technical parts below.
 
 ## Audience
 

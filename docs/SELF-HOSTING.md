@@ -34,13 +34,12 @@ docker build -f deploy/Dockerfile -t slidezap:$VERSION \
   --build-arg PUBLIC_FIREBASE_AUTH_DOMAIN=example.com \
   --build-arg PUBLIC_FIREBASE_APP_ID=<appId of the web app> \
   --build-arg CONTACT_EMAIL=<address shown on the privacy page> \
-  --build-arg SERVER_PLACE="<provider, city and country, in Portuguese>" \
-  --build-arg SERVER_PLACE_EN="<the same, in English>" \
   .
 ```
 
-These values are public: they end up in the pages. `SERVER_PLACE` goes into the privacy policy,
-which has to say where the data is. Review that page and the terms before opening the site.
+These values are public: they end up in the pages. The privacy policy says that other companies take
+part and that data leaves Brazil, without naming them, and tells people to ask you which they are.
+Review that page and the terms before opening the site.
 
 ## 3. Secrets
 

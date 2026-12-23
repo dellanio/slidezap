@@ -17,8 +17,6 @@ import {
 export interface DiscoveryOptions {
   /** Address of the site, with no trailing slash. */
   origin: string;
-  /** Where the server is; empty at Cloudflare. */
-  server: string;
   contact: string;
   /** When the site was built. */
   now: Date;
@@ -116,7 +114,7 @@ function legalPage({ origin, contact }: DiscoveryOptions, page: Document): strin
 }
 
 /** The index for assistants, in the format of llmstxt.org. */
-function llms(origin: string, privacy: Document): string {
+function llms(origin: string): string {
   const link = (name: string, url: string, note: string) => `- [${name}](${url}): ${note}`;
   return lines(
     '# SlideZap',
@@ -130,7 +128,7 @@ function llms(origin: string, privacy: Document): string {
     '## Páginas',
     '',
     link('Página inicial', `${origin}/index.md`, 'como funciona, limites e perguntas frequentes'),
-    link(privacy.title, `${origin}/privacidade.md`, privacy.description),
+    link(legal.privacy.title, `${origin}/privacidade.md`, legal.privacy.description),
     link(legal.terms.title, `${origin}/termos.md`, legal.terms.description),
     '',
     '## Usar',
@@ -168,17 +166,16 @@ function security(origin: string, now: Date): string {
 
 /** Contents by path. */
 export function discoveryFiles(options: DiscoveryOptions): Map<string, string> {
-  const { origin, server, now } = options;
-  const privacy = legal.privacy(server);
+  const { origin, now } = options;
   const pages = [
     ['/index.md', homePage(origin, site)],
-    ['/privacidade.md', legalPage(options, privacy)],
+    ['/privacidade.md', legalPage(options, legal.privacy)],
     ['/termos.md', legalPage(options, legal.terms)],
   ] as const;
   return new Map([
     ['/robots.txt', robots(origin)],
     ['/sitemap.xml', sitemap(origin)],
-    ['/llms.txt', llms(origin, privacy)],
+    ['/llms.txt', llms(origin)],
     ['/llms-full.txt', pages.map(([, text]) => text).join('\n---\n\n')],
     ...pages,
     ['/.well-known/security.txt', security(origin, now)],
