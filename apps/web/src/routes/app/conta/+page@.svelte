@@ -5,7 +5,6 @@
 <script lang="ts">
   import '#lib/styles/fonts-500.css';
   import { onMount, tick, untrack } from 'svelte';
-  import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { authProblem } from '#lib/auth/problems.ts';
   import {
@@ -32,6 +31,7 @@
   } from '#lib/panel/deletion.ts';
   import PanelTop from '#lib/panel/PanelTop.svelte';
   import { signOutAndLeave } from '#lib/panel/signOut.ts';
+  import { toSignIn } from '#lib/panel/toSignIn.ts';
   import { PAGES } from '#lib/site/addresses.ts';
   import Aviso from '#lib/ui/Aviso.svelte';
   import Bloco from '#lib/ui/Bloco.svelte';
@@ -126,9 +126,7 @@
       if (leaving) return;
       phase = 'signedOut';
       clearAccount();
-      const next = encodeURIComponent(resolve('/app/conta'));
-      // eslint-disable-next-line svelte/no-navigation-without-resolve -- the path is resolved
-      goto(`${resolve('/entrar')}?next=${next}`, { replaceState: true });
+      toSignIn();
     });
   });
 
@@ -306,6 +304,8 @@
         <Aviso>{t.blocked}</Aviso>
       {:else if me.status === 'waitlist'}
         <Aviso>{t.waitlist}</Aviso>
+      {:else if me.status === 'check'}
+        <Aviso>{t.check}</Aviso>
       {/if}
       <dl>
         <dt>{t.name}</dt>

@@ -81,6 +81,7 @@ export class Painel {
     await expect(this.heading('Crie sua conta')).toBeVisible();
     await this.field('Nome').fill(name);
     await this.fillCredentials(email, password);
+    await this.field('Repita a senha').fill(password);
     await this.button('Criar conta').click();
     await expect(this.heading('Confirme seu e-mail')).toBeVisible();
   }

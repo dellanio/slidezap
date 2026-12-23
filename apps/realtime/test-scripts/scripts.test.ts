@@ -202,6 +202,7 @@ describe('admin.mjs', () => {
     await startWorker();
     expect((await api(null, 'GET', '/api/config')).body).toEqual({
       signupMode: 'open',
+      signupCheck: null,
       roomsOpen: false,
       uploadsOpen: false,
     });

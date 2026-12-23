@@ -6,13 +6,16 @@ import type { QuizDeck, QuizReport } from './quiz.js';
 /** Request and response bodies of the HTTP API. Dates are epoch milliseconds. */
 
 export type SignupMode = 'invite' | 'open';
-export type AccountStatus = 'active' | 'waitlist' | 'blocked' | 'deleting';
+/** `check`: there is no account yet, and the person has to pass the sign-up check to open one. */
+export type AccountStatus = 'active' | 'waitlist' | 'check' | 'blocked' | 'deleting';
 export type ImagesState = 'uploading' | 'ready' | 'purged';
 export type DeviceStatus = 'offline' | 'waiting' | 'online';
 export type PairKind = 'screen' | 'remote';
 
 export interface ConfigResponse {
   signupMode: SignupMode;
+  /** Public key of the Turnstile widget that sign-up asks for, or null when it asks for none. */
+  signupCheck: string | null;
   roomsOpen: boolean;
   uploadsOpen: boolean;
 }
@@ -215,6 +218,14 @@ export interface FlagRequest {
   reason: FlagReason;
   details?: string;
 }
+/** Opens the account of who is signed in. */
+export interface JoinRequest {
+  /** What the widget gave. Good for one request, for five minutes. */
+  token: string;
+}
+/** Names the sign-up form in the token, so that one made for another form is refused. */
+export const SIGNUP_ACTION = 'signup';
+
 export interface DeleteAccountRequest {
   confirm: 'EXCLUIR';
 }

@@ -14,6 +14,9 @@ export const FIREBASE_AUTH_ORIGINS = [
   'https://securetoken.googleapis.com',
 ];
 
+/** The check that whoever signs up is a person: its script, and the frame it draws. */
+const TURNSTILE_ORIGIN = 'https://challenges.cloudflare.com';
+
 /** Longest line the static assets host accepts. */
 const MAX_LINE = 2000;
 
@@ -56,32 +59,35 @@ interface Page {
   markdown?: string;
   /** Where its workers may come from: the PDF reader, or the service worker of the screen. */
   workers?: string[];
+  /** Sign-up is here, with its check. */
+  signup?: true;
 }
 
 function policy(page: Page, options: HeaderOptions): string {
   const account = page.zone === 'account';
   const google = account && options.googleLogin;
+  const check = page.signup ? [TURNSTILE_ORIGIN] : [];
   const emulator = account && options.emulatorOrigin ? [options.emulatorOrigin] : [];
+
+  const frames = [...(google ? [`https://${options.authDomain}`, ...emulator] : []), ...check];
 
   const directives: [string, string[]][] = [
     ['default-src', ["'self'"]],
     [
       'script-src',
-      ["'self'", ...scriptHashes(page.html), ...(google ? ['https://apis.google.com'] : [])],
+      [
+        "'self'",
+        ...scriptHashes(page.html),
+        ...(google ? ['https://apis.google.com'] : []),
+        ...check,
+      ],
     ],
     ['style-src', ["'self'", "'unsafe-inline'"]],
     ['img-src', ["'self'", 'blob:', 'data:']],
     ['font-src', ["'self'"]],
     ['connect-src', ["'self'", ...(account ? FIREBASE_AUTH_ORIGINS : []), ...emulator]],
     ...(page.workers ? [['worker-src', page.workers] as [string, string[]]] : []),
-    ...(google
-      ? [
-          ['frame-src', ["'self'", `https://${options.authDomain}`, ...emulator]] as [
-            string,
-            string[],
-          ],
-        ]
-      : []),
+    ...(frames.length > 0 ? [['frame-src', ["'self'", ...frames]] as [string, string[]]] : []),
     ['object-src', ["'none'"]],
     ['base-uri', ["'none'"]],
     ['form-action', ["'self'"]],
@@ -104,7 +110,7 @@ function pages({ html }: HeaderOptions): Page[] {
       return { path, markdown, html: own, zone: 'site', private: false };
     }),
     spa('/denunciar', 'site', false),
-    spa('/entrar', 'account', false),
+    { ...spa('/entrar', 'account', false), signup: true },
     { ...spa('/app', 'account', true), workers: ["'self'", 'blob:'] },
     { ...spa('/app/*', 'account', true), workers: ["'self'", 'blob:'] },
     { ...spa('/screen', 'live', true), workers: ["'self'"] },

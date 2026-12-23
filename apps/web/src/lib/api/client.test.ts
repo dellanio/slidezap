@@ -52,6 +52,13 @@ describe('API client', () => {
     expect(headers(calls[0]!.init)).toEqual({});
   });
 
+  it('opens the account with what the sign-up check gave', async () => {
+    const { api, calls } = setup(() => json({ status: 'active' }));
+    await expect(api.join('a-token')).resolves.toMatchObject({ status: 'active' });
+    expect(calls[0]?.url).toBe('/api/me');
+    expect(calls[0]?.init).toMatchObject({ method: 'POST', body: '{"token":"a-token"}' });
+  });
+
   it('uploads an image with its hash', async () => {
     const { api, calls } = setup(() => json({ hash: 'h', bytes: 1 }));
     const blob = new Blob(['x']);

@@ -104,15 +104,21 @@ export function userStore(db: Firestore, config: ReturnType<typeof configStore>)
 
     /**
      * A visit to the panel. The first one creates the account when there is an invite or sign-up
-     * is open, and marks the invite in the same step. Otherwise nothing at all is written.
+     * is open, and marks the invite in the same step. Otherwise nothing at all is written, and the
+     * answer is what is missing: `check` when only the sign-up check is, which `checked` waives.
      */
-    async visit(uid: string, email: string | null, now: number): Promise<Account | null> {
+    async visit(
+      uid: string,
+      email: string | null,
+      now: number,
+      checked: boolean,
+    ): Promise<Account | 'waitlist' | 'check'> {
       const existing = await get(uid);
       if (existing) {
         if (existing.status !== 'active' || now - existing.lastSeenAt < DAY) return existing;
         return db.transaction(async (tx) => {
           const [doc] = await tx.get(userPath(uid));
-          if (!doc) return null;
+          if (!doc) return 'waitlist';
           const account = toAccount(doc);
           if (now - account.lastSeenAt < DAY) return account;
           const rev = account.rev + 1;
@@ -123,13 +129,14 @@ export function userStore(db: Firestore, config: ReturnType<typeof configStore>)
 
       const open = (await config.get()).signupMode === 'open';
       const path = email ? await invitePath(email) : null;
-      if (!path && !open) return null;
+      if (!path && !open) return 'waitlist';
 
       return db.transaction(async (tx) => {
         const [doc, invite = null] = await tx.get(userPath(uid), ...(path ? [path] : []));
         if (doc) return toAccount(doc);
         const invited = canUse(invite, uid);
-        if (!open && !invited) return null;
+        if (!open && !invited) return 'waitlist';
+        if (!checked) return 'check';
 
         const account: Account = {
           status: 'active',

@@ -4,6 +4,7 @@ export const ERROR_STATUS = {
   unauthenticated: 401,
   email_not_verified: 403,
   waitlist: 403,
+  check_failed: 403,
   blocked: 403,
   forbidden: 403,
   not_found: 404,
