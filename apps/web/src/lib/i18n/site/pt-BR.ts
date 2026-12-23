@@ -1,12 +1,12 @@
 const ptBR = {
-  headTitle: 'Apresentação interativa no celular da plateia | SlideZap',
+  headTitle: 'Sua apresentação ao vivo no celular da plateia | SlideZap',
   description:
     'Suba o PDF e a plateia acompanha os slides no celular, reage e responde à enquete ao vivo. Entra por QR ou pelo WhatsApp, sem app e sem conta. Grátis.',
   ogLocale: 'pt_BR',
   howItWorks: 'Como funciona',
   signIn: 'Entrar',
   headline: {
-    lead: 'Apresentação interativa',
+    lead: 'Sua apresentação ao vivo',
     punch: 'no celular da plateia',
     /** The end of the headline, in another colour. */
     mark: 'da plateia',
