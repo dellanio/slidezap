@@ -27,7 +27,7 @@
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.66.1",
     "@types/node": "22.20.8",
-    "@types/ws": "8.18.1",
+    "@types/ws": "8.18.2",
     "eslint": "10.17.0",
     "eslint-plugin-svelte": "3.24.1",
     "firebase-tools": "16.0.1",
