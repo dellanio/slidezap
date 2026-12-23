@@ -129,8 +129,13 @@ deleted by the operator.
   being deleted, a mark that it is under way (`localStorage`). Deleting the account clears what
   the panel kept, except the language.
 
-There are no advertising or analytics trackers. With Google sign-in, Google's window may keep its
-own cookies.
+There are no advertising trackers. With Google sign-in, Google's window may keep its own cookies.
+
+**Visit count** (optional, off unless the site was built with a measurement ID): the public pages ask,
+and only after a yes load Google Analytics, with its advertising features off. It sets cookies whose
+names begin with `_ga`, for up to 6 months after the last visit. The answer is kept in
+`localStorage`; a later no erases those cookies. A browser that sends Global Privacy Control is never
+asked nor counted. No other page can load it: their content security policy does not allow it.
 
 ## Logs
 

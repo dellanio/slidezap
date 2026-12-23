@@ -11,7 +11,8 @@ import { discoveryFiles, INDEXED } from './discovery.ts';
 
 const origin = 'https://slides.example';
 const now = new Date('2027-01-01T00:00:00Z');
-const files = discoveryFiles({ origin, contact: 'contato@example.com', now });
+const options = { origin, contact: 'contato@example.com', now, countsVisits: false };
+const files = discoveryFiles(options);
 const text = (path: string) => files.get(path) ?? '';
 
 describe('files for crawlers', () => {
@@ -112,5 +113,26 @@ describe('files for crawlers', () => {
     const days = (Date.parse(expires) - now.getTime()) / (24 * 60 * 60 * 1000);
     expect(days).toBeGreaterThan(300);
     expect(days).toBeLessThan(365);
+  });
+
+  it('tells in the copies too when the site counts visits', () => {
+    const counted = discoveryFiles({ ...options, countsVisits: true });
+    for (const [path, t] of [
+      ['/privacidade.md', legal],
+      ['/en/privacy.md', legalEn],
+    ] as const) {
+      const { section, noOtherCookies } = t.visits;
+      expect(text(path)).not.toContain(section.title);
+      expect(counted.get(path)).toContain(`## ${section.title}\n`);
+      expect(counted.get(path)).toContain('(https://www.google.com/policies/privacy/partners/)');
+      expect(counted.get(path)).not.toContain(noOtherCookies);
+    }
+  });
+
+  it('counts the visits without naming the service that does it', () => {
+    const counted = [...discoveryFiles({ ...options, countsVisits: true }).values()];
+    for (const words of [...counted, JSON.stringify(site), JSON.stringify(en)]) {
+      expect(words).not.toMatch(/google analytics/i);
+    }
   });
 });

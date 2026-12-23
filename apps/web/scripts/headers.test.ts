@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { authEmulatorOrigin, setting } from '../src/lib/config.ts';
+import { zoneOf } from '../src/lib/zones.ts';
 import { GUIDES } from '../src/lib/site/guides/addresses.ts';
 import {
   buildHeaders,
@@ -8,6 +9,7 @@ import {
   inlineHandlers,
   notFoundPage,
   scriptHashes,
+  withVisits,
   type HeaderOptions,
 } from './headers.ts';
 
@@ -30,6 +32,7 @@ const demo: HeaderOptions = {
   googleLogin: false,
   authDomain: 'localhost',
   origin: 'https://slides.example',
+  countsVisits: false,
 };
 const sha = (body: string) => `'sha256-${createHash('sha256').update(body).digest('base64')}'`;
 
@@ -251,5 +254,37 @@ describe('site configuration', () => {
       'http://127.0.0.1:9099',
     );
     expect(authEmulatorOrigin('slidezap-example', 'http://127.0.0.1:9099')).toBeNull();
+  });
+});
+
+describe('counting visits', () => {
+  it('adds the script to a page at the end, where no component looks', () => {
+    const html = '<html><head></head><body><div>x</div></body></html>';
+    expect(withVisits(html)).toBe(
+      '<html><head></head><body><div>x</div><script defer src="/visits.js"></script></body></html>',
+    );
+    expect(() => withVisits('<p>')).toThrow('body');
+  });
+
+  it('loads a new document between the report of abuse and the pages that may count', () => {
+    expect(zoneOf('/denunciar')).not.toBe(zoneOf('/privacidade'));
+    expect(zoneOf('/')).toBe(zoneOf('/privacidade'));
+  });
+
+  const counted = parse(buildHeaders({ ...demo, countsVisits: true }));
+  const google = /google/;
+
+  it('opens only the pages for search engines to Google Analytics, and only when it is on', () => {
+    for (const path of indexed) {
+      expect(directive(counted, path, 'script-src')).toContain('https://www.googletagmanager.com');
+      expect(directive(counted, path, 'connect-src')).toContain('https://*.google-analytics.com');
+      expect(directive(counted, path, 'img-src')).toContain('https://*.google-analytics.com');
+    }
+    for (const path of [...live, ...account, '/denunciar']) {
+      expect(counted.get(path), path).toEqual(rules.get(path));
+    }
+    for (const path of indexed) {
+      expect(rules.get(path)?.get('Content-Security-Policy')).not.toMatch(google);
+    }
   });
 });

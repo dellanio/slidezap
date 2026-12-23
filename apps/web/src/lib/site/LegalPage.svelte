@@ -2,6 +2,7 @@
 <script lang="ts">
   import { legal } from '#lib/i18n/site/legal/index.ts';
   import Topo from '#lib/ui/Topo.svelte';
+  import { privacyOf } from './privacy.ts';
   import Seo from './Seo.svelte';
 
   interface Props {
@@ -10,11 +11,13 @@
     contact: string;
     /** Address of the site, with no trailing slash. */
     origin: string;
+    /** Whether the site counts visits. */
+    countsVisits?: boolean;
   }
 
-  let { document: which, contact, origin }: Props = $props();
+  let { document: which, contact, origin, countsVisits = false }: Props = $props();
   const t = $derived(legal());
-  const page = $derived(t[which]);
+  const page = $derived(which === 'privacy' ? privacyOf(t, countsVisits) : t.terms);
 </script>
 
 <Seo page={which} title="{page.title} · SlideZap" description={page.description} {origin} />
@@ -50,6 +53,9 @@
         {#each section.text ?? [] as paragraph (paragraph)}
           <p>{paragraph}</p>
         {/each}
+        {#if section.link}
+          <p><a href={section.link.href} rel="external">{section.link.text}</a></p>
+        {/if}
       </section>
     {/each}
 

@@ -14,6 +14,17 @@ export const FIREBASE_AUTH_ORIGINS = [
   'https://securetoken.googleapis.com',
 ];
 
+/** What counting visits needs, by Google's own list for a site without ads. */
+const ANALYTICS = {
+  scripts: ['https://www.googletagmanager.com'],
+  images: ['https://www.googletagmanager.com', 'https://*.google-analytics.com'],
+  connections: [
+    'https://www.googletagmanager.com',
+    'https://*.google-analytics.com',
+    'https://*.google.com',
+  ],
+};
+
 /** The check that whoever signs up is a person: its script, and the frame it draws. */
 const TURNSTILE_ORIGIN = 'https://challenges.cloudflare.com';
 
@@ -29,6 +40,8 @@ export interface HeaderOptions {
   authDomain: string;
   /** Address of the site, with no trailing slash. */
   origin: string;
+  /** Whether the pages for search engines count visits. No other page ever does. */
+  countsVisits: boolean;
 }
 
 /** `sha256-…` sources for the inline scripts the browser would run. */
@@ -66,6 +79,7 @@ interface Page {
 function policy(page: Page, options: HeaderOptions): string {
   const account = page.zone === 'account';
   const google = account && options.googleLogin;
+  const visits = page.markdown && options.countsVisits ? ANALYTICS : null;
   const check = page.signup ? [TURNSTILE_ORIGIN] : [];
   const emulator = account && options.emulatorOrigin ? [options.emulatorOrigin] : [];
 
@@ -79,13 +93,22 @@ function policy(page: Page, options: HeaderOptions): string {
         "'self'",
         ...scriptHashes(page.html),
         ...(google ? ['https://apis.google.com'] : []),
+        ...(visits?.scripts ?? []),
         ...check,
       ],
     ],
     ['style-src', ["'self'", "'unsafe-inline'"]],
-    ['img-src', ["'self'", 'blob:', 'data:']],
+    ['img-src', ["'self'", 'blob:', 'data:', ...(visits?.images ?? [])]],
     ['font-src', ["'self'"]],
-    ['connect-src', ["'self'", ...(account ? FIREBASE_AUTH_ORIGINS : []), ...emulator]],
+    [
+      'connect-src',
+      [
+        "'self'",
+        ...(account ? FIREBASE_AUTH_ORIGINS : []),
+        ...emulator,
+        ...(visits?.connections ?? []),
+      ],
+    ],
     ...(page.workers ? [['worker-src', page.workers] as [string, string[]]] : []),
     ...(frames.length > 0 ? [['frame-src', ["'self'", ...frames]] as [string, string[]]] : []),
     ['object-src', ["'none'"]],
@@ -109,7 +132,7 @@ function pages({ html }: HeaderOptions): Page[] {
       if (!own) throw new Error(`No HTML for ${path}`);
       return { path, markdown, html: own, zone: 'site', private: false };
     }),
-    spa('/denunciar', 'site', false),
+    spa('/denunciar', 'report', false),
     { ...spa('/entrar', 'account', false), signup: true },
     { ...spa('/app', 'account', true), workers: ["'self'", 'blob:'] },
     { ...spa('/app/*', 'account', true), workers: ["'self'", 'blob:'] },
@@ -188,6 +211,16 @@ export function buildRedirects(): string {
     ...spa.map((path) => `${path} /200 200\n`),
     '/j/* /audience 200\n',
   ].join('');
+}
+
+/**
+ * A page with the script that counts visits (`src/lib/visits`). It is added here and not by a
+ * component, which would cost every page of the site what Svelte needs to handle a script.
+ */
+export function withVisits(html: string): string {
+  const counted = html.replace('</body>', '<script defer src="/visits.js"></script></body>');
+  if (counted === html) throw new Error('No </body> to put the script before');
+  return counted;
 }
 
 /**

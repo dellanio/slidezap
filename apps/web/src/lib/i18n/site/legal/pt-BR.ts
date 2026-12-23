@@ -2,6 +2,7 @@ export interface Section {
   title: string;
   text?: string[];
   list?: string[];
+  link?: { text: string; href: string };
 }
 
 export interface Document {
@@ -19,6 +20,8 @@ export interface Messages {
   report: string;
   /** Says what is kept and for how long, never what the site is built with. */
   privacy: Document;
+  /** What changes in the policy of a site that counts visits (`site/privacy.ts`). */
+  visits: { intro: string; noOtherCookies: string; otherCookies: string; section: Section };
   terms: Document;
 }
 
@@ -127,6 +130,25 @@ const ptBR: Messages = {
         ],
       },
     ],
+  },
+  visits: {
+    intro:
+      'O SlideZap guarda o mínimo para a palestra funcionar. Não há anúncios. As visitas às páginas públicas são contadas, e só as de quem aceita.',
+    noOtherCookies: 'O SlideZap não usa outros cookies.',
+    otherCookies: 'Os únicos outros cookies são os da contagem de visitas, explicada abaixo.',
+    section: {
+      title: 'Contagem de visitas',
+      text: [
+        'Nas páginas públicas, como a inicial, contamos quantas visitas o site recebe, quais páginas são vistas, de onde a pessoa chegou, o tipo de aparelho e a região aproximada. A contagem só começa se você aceitar. Se recusar, nada é enviado.',
+        'Se você aceitar, um serviço de estatística de outra empresa recebe esses dados junto com o endereço IP e guarda no seu navegador cookies que distinguem um visitante do outro, por até 6 meses depois da última visita. Os recursos de publicidade ficam desligados.',
+        'Ficam sempre de fora: a plateia, o telão, o controle no celular, o cadastro, o painel e as denúncias.',
+        'Para mudar de ideia, use Contagem de visitas no fim de qualquer página pública. Ao recusar, esses cookies são apagados na hora. A sua resposta fica guardada neste navegador.',
+      ],
+      link: {
+        text: 'Como esse serviço usa os dados',
+        href: 'https://www.google.com/policies/privacy/partners/',
+      },
+    },
   },
   terms: {
     title: 'Termos de uso',
