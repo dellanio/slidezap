@@ -100,6 +100,7 @@ const ptBR = {
     chooseFile: 'Escolher arquivo',
     staysHere:
       'O PDF não sai do seu computador: só vão as imagens dos slides, o texto deles e os links.',
+    download: 'A plateia pode baixar os slides no fim da palestra',
     full: (limit: number) =>
       `Você já usou os ${limit} espaços. Apague uma apresentação para enviar outra.`,
     uploadsClosed: 'O envio de apresentações está desligado no momento. Volte mais tarde.',
@@ -221,6 +222,10 @@ const ptBR = {
     reactions: 'Reações que a plateia pode mandar',
     reactionsHint: 'Escolha de 1 a 6.',
     reactionsMissing: 'Deixe pelo menos uma reação.',
+    afterTalk: 'Depois da palestra',
+    download: 'A plateia pode baixar os slides',
+    downloadHint:
+      'Quando você encerra a sala, cada pessoa pode levar um PDF com os slides que já podia ver no celular. Vale para as próximas salas.',
     dangerTitle: 'Apagar apresentação',
     save: 'Salvar',
     saving: 'Salvando…',

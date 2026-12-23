@@ -70,6 +70,7 @@ function liveDeck(
     // A quiz that is off, or has no question, does not exist for the room.
     ...(quiz.enabled && quiz.rounds.length > 0 && { quiz }),
     ...(phone && { phone }),
+    ...(deck.settings.download && { download: true }),
   };
 }
 

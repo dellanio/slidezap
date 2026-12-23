@@ -11,6 +11,7 @@ import {
   linksAsText,
   screenFor,
   slideImage,
+  slidesToTake,
   step,
   viewedSlide,
   zoomNews,
@@ -123,6 +124,14 @@ describe('audience decisions', () => {
     expect(slideImage(state, current, { urls: new Map(), awaited: 'h3' })).toBeNull();
     expect(slideImage(state, slide(2, 'Calor'), { urls, awaited: 'h3' })).toBe('/img/deck1/h2');
     expect(slideImage(state, slide(3, 'Sombra', null), { urls, awaited: null })).toBeNull();
+  });
+
+  it('lets go of the slides that were shown, and only when the presenter allows it', () => {
+    const slides = [slide(1, 'Capa'), slide(2, 'Calor', null), slide(3, 'Sombra')];
+    const over = room({ status: 'ended', download: true, slides });
+    // Slide 2 went by while the presenter kept the image from the phones.
+    expect(slidesToTake(over).map(({ n }) => n)).toEqual([1, 3]);
+    expect(slidesToTake(room({ status: 'ended', slides }))).toEqual([]);
   });
 
   it('writes the date short and the links as plain text', () => {
@@ -307,6 +316,21 @@ describe('audience screens', () => {
     const body = page(fake('ended', room({ status: 'ended', links: [] })));
     expect(body).toContain('Esta palestra não teve links.');
     expect(body).not.toContain('Copiar todos');
+  });
+
+  it('ended with the permission of the presenter: the slides can be taken, links or not', () => {
+    const over = { status: 'ended', download: true } as const;
+    for (const links of [room().links, []]) {
+      expect(page(fake('ended', room({ ...over, links })))).toContain('Baixar os slides em PDF');
+    }
+    const hidden = [slide(1, 'Capa', null)];
+    for (const body of [
+      page(fake('ended', room({ status: 'ended' }))),
+      page(fake('ended', room({ ...over, slides: hidden }))),
+      page(fake('live', room())),
+    ]) {
+      expect(body).not.toContain('Baixar');
+    }
   });
 
   it('full: the links released so far, without reactions or vote', () => {

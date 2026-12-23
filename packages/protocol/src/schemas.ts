@@ -181,12 +181,14 @@ const deckSettings = v.strictObject({
     v.maxLength(LIMITS.reactionsPerDeck),
     v.check((kinds) => new Set(kinds).size === kinds.length, 'Repeated reaction'),
   ),
+  download: v.optional(v.boolean()),
 });
 
 export const deckCreateSchema = v.strictObject({
   title: deckTitle,
   slideCount: slideNumber,
   plannedMinutes: v.optional(plannedMinutes),
+  download: v.optional(v.boolean()),
 }) satisfies v.GenericSchema<unknown, DeckCreateRequest>;
 
 export const deckPatchSchema = v.pipe(

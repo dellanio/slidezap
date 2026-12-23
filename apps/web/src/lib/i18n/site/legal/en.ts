@@ -36,6 +36,7 @@ const en: Messages = {
         ],
         text: [
           'Notes, slides not yet shown and the right answer of a quiz question not yet revealed are never sent to the audience.',
+          'If you allow it, the audience can download, once the talk is over, a PDF of the slides they could already see on their phones. It is made on the device of whoever downloads it, from the same images. That copy stays with the person and is not deleted with the room. You choose when you send the PDF and can change it in the settings of the presentation.',
           'When someone pastes the link of an open room into an app like WhatsApp, the app reads the title of the talk to build the card of the link. That copy stays in the conversation and is not deleted with the room. The card carries neither slides nor your name.',
         ],
       },
@@ -153,7 +154,7 @@ const en: Messages = {
       {
         title: 'Your content',
         text: [
-          'Your slides, links, notes and quiz questions remain yours. You are responsible for what you send and show, and you allow the service to store and display that material for your talk. Remember that the audience sees the slides already shown and their links.',
+          'Your slides, links, notes and quiz questions remain yours. You are responsible for what you send and show, and you allow the service to store and display that material for your talk. Remember that the audience sees the slides already shown and their links and, if you allow it, can download those slides as a PDF at the end.',
         ],
       },
       {

@@ -77,6 +77,17 @@
       <p class="erro" role="alert"><Icone nome="alerta" />{t.reactionsMissing}</p>
     {/if}
   </fieldset>
+
+  <fieldset aria-describedby="baixar-dica">
+    <legend>{t.afterTalk}</legend>
+    <p id="baixar-dica">{t.downloadHint}</p>
+    <div class="opcoes">
+      <label>
+        <input type="checkbox" bind:checked={draft.download} />
+        {t.download}
+      </label>
+    </div>
+  </fieldset>
 </div>
 
 <div class="perigo">

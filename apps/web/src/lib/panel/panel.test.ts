@@ -28,6 +28,7 @@ const draft = (over: Partial<DeckDraft> = {}): DeckDraft => ({
   minutes: '',
   theme: 'ultravioleta',
   reactions: ['clap', 'heart'],
+  download: true,
   links: [link('a'), link('b')],
   notes: { '1': 'um' },
   ...over,
@@ -37,11 +38,15 @@ describe('editor draft', () => {
   const deck = {
     title: 'Palestra',
     plannedMinutes: 30,
-    settings: { theme: 'escura', reactions: ['heart', 'clap'] },
+    settings: { theme: 'escura', reactions: ['heart', 'clap'], download: false },
   } as Deck;
 
   it('starts from the deck, with reactions in a fixed order', () => {
-    expect(draftOf(deck, [], {})).toMatchObject({ minutes: '30', reactions: ['clap', 'heart'] });
+    expect(draftOf(deck, [], {})).toMatchObject({
+      minutes: '30',
+      reactions: ['clap', 'heart'],
+      download: false,
+    });
   });
 
   it('sends only what changed', () => {
@@ -53,8 +58,11 @@ describe('editor draft', () => {
     });
     expect(patchOf(draft({ minutes: '10' }), draft())).toEqual({ plannedMinutes: null });
     expect(patchOf(draft(), draft({ theme: 'escura', notes: { '2': 'dois' } }))).toEqual({
-      settings: { theme: 'escura', reactions: ['clap', 'heart'] },
+      settings: { theme: 'escura', reactions: ['clap', 'heart'], download: true },
       notes: { '2': 'dois' },
+    });
+    expect(patchOf(draft(), draft({ download: false }))).toEqual({
+      settings: { theme: 'ultravioleta', reactions: ['clap', 'heart'], download: false },
     });
     const off = draft({ links: [link('a', { active: false }), link('b')] });
     expect(patchOf(draft(), off)).toEqual({ links: off.links });
@@ -89,9 +97,12 @@ describe('editor draft', () => {
       minutes: '20',
       theme: 'ultravioleta',
       reactions: ['clap', 'heart'],
+      download: true,
       links: [link('a', { label: 'mudei' }), link('c'), link('n')],
       notes: { '1': 'um revisto', '2': 'dois', '3': 'três' },
     });
+    expect(rebase(base, draft({ download: false }), theirs).download).toBe(false);
+    expect(rebase(base, base, draft({ download: false })).download).toBe(false);
   });
 });
 

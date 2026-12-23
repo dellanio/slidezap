@@ -162,6 +162,8 @@ export interface UploadDeps {
   assetsBaseUrl?: string;
   fallbackTitle: (n: number) => string;
   defaultTitle: () => string;
+  /** The audience may take the slides of a new presentation away. */
+  download: boolean;
   wait?: Wait;
 }
 
@@ -307,13 +309,14 @@ export class UploadJob {
   }
 
   async #deckId(prepared: Prepared): Promise<string> {
-    const { api, store, defaultTitle } = this.#deps;
+    const { api, store, defaultTitle, download } = this.#deps;
     if (this.#target) return this.#target.id;
 
     this.#emit({ phase: 'creating', fraction: READING_SHARE });
     const { deck } = await api.createDeck({
       title: titleFromFileName(this.#file.name, defaultTitle()),
       slideCount: prepared.slides.length,
+      download,
     });
     this.#target = deck;
     this.#created = deck.id;

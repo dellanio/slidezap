@@ -30,6 +30,8 @@ export interface MeResponse {
 export interface DeckSettings {
   theme: Theme;
   reactions: ReactionKind[];
+  /** The audience may download the slides it was shown, once the talk is over. */
+  download: boolean;
 }
 
 export interface Deck {
@@ -62,6 +64,8 @@ export interface DeckCreateRequest {
   title: string;
   slideCount: number;
   plannedMinutes?: number | null;
+  /** No, unless the presenter was asked and said yes. */
+  download?: boolean;
 }
 export interface DeckResponse {
   deck: Deck;
@@ -78,7 +82,8 @@ export interface DeckPatchRequest {
   rev: number;
   title?: string;
   plannedMinutes?: number | null;
-  settings?: DeckSettings;
+  /** Without `download`, the permission stays as it is. */
+  settings?: Omit<DeckSettings, 'download'> & { download?: boolean };
   links?: DeckLink[];
   notes?: Notes;
 }

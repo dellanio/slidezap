@@ -53,6 +53,12 @@ worldwide, even with the database located in São Paulo.
 Notes and slides not yet shown, or their text, are never sent to the audience. Neither is the right answer of a
 quiz question before it is revealed.
 
+When the presenter allows it, the audience can download as a PDF the slides they could already see on
+their phones, from the end of the talk until the links page expires. The phone makes the file itself,
+out of the same images. A slide the talk did not reach, or passed while the images were paused, is not
+in it, and the original PDF is not involved. New presentations come with this allowed, in a box the
+presenter sees before sending the file; presentations from before the option existed have it off.
+
 When someone pastes the link of an open room into an app like WhatsApp, the app reads the page and
 gets the **title of the talk** for the card it shows, with the general image of the site. It gets no
 slide and no name. That copy stays in the conversation, out of reach of any deletion here. A room
