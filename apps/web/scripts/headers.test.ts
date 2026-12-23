@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { authEmulatorOrigin, setting } from '../src/lib/config.ts';
+import { GUIDES } from '../src/lib/site/guides/addresses.ts';
 import {
   buildHeaders,
   buildRedirects,
@@ -20,6 +21,7 @@ const demo: HeaderOptions = {
       '/en': page('e()'),
       '/en/privacy': page('f()'),
       '/en/terms': page('g()'),
+      ...Object.fromEntries(Object.values(GUIDES).map((path) => [path, page('h()')])),
     },
     fallback: page('d()'),
     audience: '<html><head><script type="module" src="/_audience/a.js"></script></head></html>',
@@ -58,7 +60,15 @@ function directive(rules: ReturnType<typeof parse>, path: string, name: string):
 const rules = parse(buildHeaders(demo));
 const live = ['/j/*', '/audience', '/screen', '/screen/*', '/remote/*', '/200'];
 const account = ['/entrar', '/app', '/app/*'];
-const indexed = ['/', '/privacidade', '/termos', '/en', '/en/privacy', '/en/terms'];
+const indexed = [
+  '/',
+  '/privacidade',
+  '/termos',
+  '/en',
+  '/en/privacy',
+  '/en/terms',
+  ...Object.values(GUIDES),
+];
 const site = [...indexed, '/denunciar'];
 const pages = [...live, ...account, ...site];
 
