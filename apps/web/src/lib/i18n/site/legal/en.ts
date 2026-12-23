@@ -10,7 +10,7 @@ const en: Messages = {
   contactMissing:
     'Whoever published this installation of SlideZap is responsible for it. A contact e-mail has not been given yet.',
   report: 'Report a room',
-  privacy: (server) => ({
+  privacy: ({ server, proxied }) => ({
     title: 'Privacy policy',
     description: 'What SlideZap stores, where, for how long and how to delete it.',
     intro:
@@ -48,6 +48,11 @@ const en: Messages = {
           server
             ? `The service uses Google Firebase (sign-in and database) and a server at ${server} (site delivery, live room and images). The database is in São Paulo, but Firebase sign-in operates worldwide, so data is also processed outside Brazil. The providers keep their own records, under their own policies.`
             : 'The service uses Google Firebase (sign-in and database) and Cloudflare (site delivery, live room and images). The database is in São Paulo, but Firebase sign-in and Cloudflare’s network operate worldwide, so data may be processed outside Brazil. Both also keep their own records, under their own policies.',
+          ...(server && proxied
+            ? [
+                'Cloudflare’s network stands between your browser and that server, to protect the site and speed up its delivery. What you get from SlideZap and send to it goes through there: pages, slides, votes and what happens in the room. Cloudflare also sees your IP address, operates worldwide and keeps its own records, under its own policies. Your password does not go through it: it goes from the browser straight to Google.',
+              ]
+            : []),
           'Confirmation and password reset e-mails are sent by Firebase.',
         ],
       },
@@ -91,7 +96,7 @@ const en: Messages = {
           'A blocked account that is deleted leaves a record with the account identifier and the word “blocked”.',
         ],
         text: [
-          `Deleting cannot reach copies already on other devices. Slide images may stay in the caches of browsers that saw them${server ? '' : ', and of Cloudflare’s network,'} for up to a year.`,
+          `Deleting cannot reach copies already on other devices. Slide images may stay in the caches of browsers that saw them${server && !proxied ? '' : ', and of Cloudflare’s network,'} for up to a year.`,
           'Backups made by whoever runs the site are outside this automatic process and must be deleted by them.',
         ],
       },

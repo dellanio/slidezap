@@ -14,11 +14,15 @@
     origin: string;
     /** Where the server is, by language; empty when the site runs at Cloudflare. */
     server: Record<Locale, string>;
+    /** Cloudflare's proxy stands in front of that server. */
+    proxied: boolean;
   }
 
-  let { document: which, contact, origin, server }: Props = $props();
+  let { document: which, contact, origin, server, proxied }: Props = $props();
   const t = $derived(legal());
-  const page = $derived(which === 'privacy' ? t.privacy(server[locale.current]) : t.terms);
+  const page = $derived(
+    which === 'privacy' ? t.privacy({ server: server[locale.current], proxied }) : t.terms,
+  );
   const path = $derived(which === 'privacy' ? '/privacidade' : '/termos');
 </script>
 

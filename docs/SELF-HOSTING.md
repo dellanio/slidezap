@@ -40,7 +40,9 @@ docker build -f deploy/Dockerfile -t slidezap:$VERSION \
 ```
 
 These values are public: they end up in the pages. `SERVER_PLACE` goes into the privacy policy,
-which has to say where the data is. Review that page and the terms before opening the site.
+which has to say where the data is. Add `--build-arg CLOUDFLARE_PROXY=on` when the domain goes
+through Cloudflare's proxy (see step 5): the policy then says that too. Review that page and the
+terms before opening the site.
 
 ## 3. Secrets
 
@@ -81,6 +83,16 @@ you use, it has to:
 - **write `CF-Connecting-IP` with the visitor's address, over whatever came in the request.** The
   limits on wrong codes and on abuse reports count by it, and a visitor could forge it;
 - keep addresses out of its logs, or change the privacy policy, which says they are not stored.
+
+With **Cloudflare's proxy** in front of yours (the orange cloud in its DNS panel), also:
+
+- build the image with `CLOUDFLARE_PROXY=on`, or the privacy policy leaves Cloudflare out;
+- take the visitor's address from Cloudflare, and only from Cloudflare: in nginx, one
+  `set_real_ip_from` for each of [its ranges](https://www.cloudflare.com/ips/) and
+  `real_ip_header CF-Connecting-IP`. Without it the limits count everyone behind the same Cloudflare
+  address as one visitor;
+- turn off the automatic setup of Web Analytics. It adds a script to every page, which the content
+  policy of the site blocks, and the privacy policy says that there is no analytics.
 
 ## 6. First account and administration
 

@@ -11,14 +11,20 @@ export interface Document {
   sections: Section[];
 }
 
+export interface Places {
+  /** Where the server of the site is, or nothing when it runs at Cloudflare. */
+  server: string;
+  /** Cloudflare's proxy stands in front of that server. */
+  proxied: boolean;
+}
+
 export interface Messages {
   contactTitle: string;
   /** Comes before the address. */
   contact: string;
   contactMissing: string;
   report: string;
-  /** Takes where the server is, or nothing when the site runs at Cloudflare. */
-  privacy: (server: string) => Document;
+  privacy: (places: Places) => Document;
   terms: Document;
 }
 
@@ -31,7 +37,7 @@ const ptBR: Messages = {
   contactMissing:
     'Quem publicou esta instalação do SlideZap responde por ela. O e-mail de contato ainda não foi informado.',
   report: 'Denunciar uma sala',
-  privacy: (server) => ({
+  privacy: ({ server, proxied }) => ({
     title: 'Política de privacidade',
     description: 'O que o SlideZap guarda, onde, por quanto tempo e como apagar.',
     intro:
@@ -69,6 +75,11 @@ const ptBR: Messages = {
           server
             ? `O serviço usa Google Firebase (login e banco de dados) e um servidor em ${server} (entrega do site, sala ao vivo e imagens). O banco de dados fica em São Paulo, mas o login do Firebase funciona no mundo todo, então dados são processados também fora do Brasil. Os fornecedores mantêm registros próprios, segundo as políticas deles.`
             : 'O serviço usa Google Firebase (login e banco de dados) e Cloudflare (entrega do site, sala ao vivo e imagens). O banco de dados fica em São Paulo, mas o login do Firebase e a rede da Cloudflare funcionam no mundo todo, então dados podem ser processados fora do Brasil. Os dois também mantêm registros próprios, segundo as políticas deles.',
+          ...(server && proxied
+            ? [
+                'A rede da Cloudflare fica entre o seu navegador e esse servidor, para proteger o site e acelerar a entrega. O que você recebe do SlideZap e envia a ele passa por ela: páginas, slides, votos e o que acontece na sala. Ela também vê o seu endereço IP, funciona no mundo todo e mantém registros próprios, segundo as políticas dela. A sua senha não passa por ela: vai do navegador direto para o Google.',
+              ]
+            : []),
           'Os e-mails de confirmação e de recuperação de senha são enviados pelo Firebase.',
         ],
       },
@@ -112,7 +123,7 @@ const ptBR: Messages = {
           'Uma conta bloqueada que é excluída deixa um registro com o identificador da conta e a palavra “bloqueada”.',
         ],
         text: [
-          `Apagar não alcança cópias que já estão em outros aparelhos. As imagens dos slides podem ficar no cache de navegadores que as viram${server ? '' : ', e da rede da Cloudflare,'} por até um ano.`,
+          `Apagar não alcança cópias que já estão em outros aparelhos. As imagens dos slides podem ficar no cache de navegadores que as viram${server && !proxied ? '' : ', e da rede da Cloudflare,'} por até um ano.`,
           'Cópias de segurança feitas por quem mantém o site ficam fora desse processo automático e precisam ser apagadas por essa pessoa.',
         ],
       },

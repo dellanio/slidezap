@@ -6,7 +6,13 @@ import { discoveryFiles, INDEXED } from './discovery.ts';
 
 const origin = 'https://slides.example';
 const now = new Date('2027-01-01T00:00:00Z');
-const files = discoveryFiles({ origin, server: '', contact: 'contato@example.com', now });
+const files = discoveryFiles({
+  origin,
+  server: '',
+  proxied: false,
+  contact: 'contato@example.com',
+  now,
+});
 const text = (path: string) => files.get(path) ?? '';
 
 describe('files for crawlers', () => {
@@ -42,7 +48,7 @@ describe('files for crawlers', () => {
     }
     expect(home).toContain(site.zap.text);
     const privacy = text('/privacidade.md');
-    for (const section of legal.privacy('').sections) {
+    for (const section of legal.privacy({ server: '', proxied: false }).sections) {
       expect(privacy).toContain(`## ${section.title}\n`);
       for (const part of [...(section.list ?? []), ...(section.text ?? [])]) {
         expect(privacy).toContain(part);
@@ -56,9 +62,14 @@ describe('files for crawlers', () => {
   });
 
   it('names the server when the site is not at Cloudflare', () => {
-    const own = discoveryFiles({ origin, server: 'Exemplo, no Brasil', contact: '', now });
-    expect(own.get('/privacidade.md')).toContain('No servidor do site, em Exemplo, no Brasil');
-    expect(own.get('/privacidade.md')).not.toContain('Cloudflare');
+    const own = (proxied: boolean) =>
+      discoveryFiles({ origin, server: 'Exemplo, no Brasil', proxied, contact: '', now }).get(
+        '/privacidade.md',
+      );
+    expect(own(false)).toContain('No servidor do site, em Exemplo, no Brasil');
+    expect(own(false)).not.toContain('Cloudflare');
+    expect(own(true)).toContain('No servidor do site, em Exemplo, no Brasil');
+    expect(own(true)).toContain('A rede da Cloudflare fica entre');
   });
 
   it('gives a security contact that has not expired and does so within a year', () => {

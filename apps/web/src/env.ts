@@ -19,5 +19,6 @@ export const variables = defineEnvVars({
   APP_ORIGIN: build('APP_ORIGIN'),
   SERVER_PLACE: build('SERVER_PLACE'),
   SERVER_PLACE_EN: build('SERVER_PLACE_EN'),
+  CLOUDFLARE_PROXY: build('CLOUDFLARE_PROXY'),
   CONTACT_EMAIL: build('CONTACT_EMAIL'),
 });

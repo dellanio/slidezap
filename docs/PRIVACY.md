@@ -8,6 +8,11 @@ Where this text says Cloudflare, an installation on a [server of its own](SELF-H
 same data on that server, for the same time. The policy on the site then names the server
 (`SERVER_PLACE`), and there is no copy of the images in Cloudflare's network.
 
+Such a server may still have Cloudflare's proxy in front of it. Everything between the browser and
+the server then goes through Cloudflare's network, which sees the visitor's IP address, keeps its own
+records and may cache the images. The policy on the site says so when it is built with
+`CLOUDFLARE_PROXY=on`. Passwords do not go through it: the browser sends them straight to Google.
+
 ## Audience
 
 The audience has no account and is never asked for a name or an e-mail. A quiz, when the

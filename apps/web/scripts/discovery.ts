@@ -19,6 +19,8 @@ export interface DiscoveryOptions {
   origin: string;
   /** Where the server is; empty at Cloudflare. */
   server: string;
+  /** Cloudflare's proxy stands in front of that server. */
+  proxied: boolean;
   contact: string;
   /** When the site was built. */
   now: Date;
@@ -168,8 +170,8 @@ function security(origin: string, now: Date): string {
 
 /** Contents by path. */
 export function discoveryFiles(options: DiscoveryOptions): Map<string, string> {
-  const { origin, server, now } = options;
-  const privacy = legal.privacy(server);
+  const { origin, server, proxied, now } = options;
+  const privacy = legal.privacy({ server, proxied });
   const pages = [
     ['/index.md', homePage(origin, site)],
     ['/privacidade.md', legalPage(options, privacy)],
