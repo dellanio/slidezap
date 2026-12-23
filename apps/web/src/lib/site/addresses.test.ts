@@ -1,5 +1,7 @@
+import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { languageOf, PAGES, translationsOf } from './addresses.ts';
+import { PAGES, translationsOf } from './addresses.ts';
+import { languageOf } from './language.ts';
 
 describe('addresses of the public pages', () => {
   it('has one address per language, never shared', () => {
@@ -13,11 +15,19 @@ describe('addresses of the public pages', () => {
   });
 
   it('tells the language of those pages, and of no other', () => {
-    expect(['/', '/privacidade', '/termos'].map(languageOf)).toEqual(Array(3).fill('pt-BR'));
-    expect(['/en', '/en/privacy', '/en/terms'].map(languageOf)).toEqual(Array(3).fill('en'));
-    for (const path of ['/entrar', '/app', '/denunciar', '/j/K7QM', '/en/nothing', '/english']) {
-      expect(languageOf(path), path).toBeNull();
+    const groups = { 'pt-BR': '/(site)/(portuguese)', en: '/(site)' } as const;
+    for (const page of Object.values(PAGES)) {
+      for (const language of ['pt-BR', 'en'] as const) {
+        const route = `${groups[language]}${page[language]}`.replace(/\/$/, '');
+        expect(existsSync(`src/routes${route}/+page.svelte`), route).toBe(true);
+        expect(languageOf(route), route).toBe(language);
+      }
     }
+    for (const route of ['/entrar', '/app', '/(site)/denunciar', '/screen/[code]', '/(site)/end']) {
+      expect(languageOf(route), route).toBeNull();
+    }
+    // An address that no route answers.
+    expect(languageOf(null)).toBeNull();
   });
 
   it('finds the same page in the other language', () => {

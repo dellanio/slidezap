@@ -17,12 +17,21 @@ const ADMIN = { authorization: 'Bearer owner' };
 
 const WIDTHS = [360, 390, 768, 1280, 1920];
 const LANGUAGES = ['pt-BR', 'en'] as const;
+/** Written in Portuguese only: address and title. */
+const GUIDES = {
+  '/apresentar-pdf': 'Como apresentar um PDF',
+  '/slides-interativos': 'Slides interativos',
+  '/enquete-ao-vivo': 'Enquete ao vivo',
+  '/alternativa-mentimeter': 'Alternativa ao Mentimeter',
+  '/blog/como-fazer-slides-para-apresentar-pelo-celular': 'Como fazer slides pelo celular',
+} as const;
 /** Address and title: the pages search engines find have one address per language. */
 const PUBLIC_PAGES = {
   'pt-BR': {
-    '/': 'O celular já está na mão',
+    '/': 'Sua apresentação ao vivo',
     '/privacidade': 'Política de privacidade',
     '/termos': 'Termos de uso',
+    ...GUIDES,
     '/denunciar': 'Denunciar uma sala',
     '/nao-existe': 'Página não encontrada',
   },
@@ -112,7 +121,7 @@ test('the home page takes a code to its room and says what is wrong with others'
 }) => {
   const room = await openTestRoom(request);
   await page.goto('/');
-  await expect(heading(page, /O celular já está na mão/)).toBeVisible();
+  await expect(heading(page, /Sua apresentação ao vivo/)).toBeVisible();
   // At the top and at the foot of the page.
   const create = page.getByRole('link', { name: 'Criar apresentação' });
   await expect(create).toHaveCount(2);
@@ -188,7 +197,7 @@ test('search engines and assistants find the public pages, and only them', async
 
   const sitemap = await (await request.get('/sitemap.xml')).text();
   const listed = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(([, url = '']) => url);
-  expect(listed).toHaveLength(6);
+  expect(listed).toHaveLength(6 + Object.keys(GUIDES).length);
   const alternates = new Map<string, string[]>();
   for (const url of listed) {
     const { pathname } = new URL(url);
@@ -199,14 +208,20 @@ test('search engines and assistants find the public pages, and only them', async
     const html = await response.text();
     expect(html, pathname).toContain(`<link rel="canonical" href="${url}"`);
     // In its language as it is served, before any script runs.
-    const language = pathname.startsWith('/en') ? 'en' : 'pt-BR';
+    const language = /^\/en(\/|$)/.test(pathname) ? 'en' : 'pt-BR';
     expect(html, pathname).toContain(`<html lang="${language}"`);
-    expect(html, pathname).toContain(`hreflang="${language}" href="${url}"`);
+    expect(html.match(/<h1/g), pathname).toHaveLength(1);
     const links = [...html.matchAll(/hreflang="([^"]+)" href="(https?:[^"]+)"/g)];
     alternates.set(
       url,
       links.map(([, code, href]) => `${code} ${href}`),
     );
+    if (pathname in GUIDES) {
+      expect(links, pathname).toHaveLength(0);
+      alternates.delete(url);
+    } else {
+      expect(html, pathname).toContain(`hreflang="${language}" href="${url}"`);
+    }
   }
   // Two pages that do not name each other are not taken as translations.
   for (const [url, links] of alternates) {
@@ -280,6 +295,58 @@ test('the home page offers to create an account when sign-up is open', async ({ 
   await expect(page.getByText('é por convite')).toHaveCount(0);
 });
 
+test('the guides are linked from the home page, from each other and to the sign-up', async ({
+  page,
+}) => {
+  await page.route('**/api/config', (route) =>
+    route.fulfill({ json: { signupMode: 'open', roomsOpen: true, uploadsOpen: true } }),
+  );
+  await page.goto('/en', { waitUntil: 'networkidle' });
+  await expect(page.locator('a[href="/apresentar-pdf"]')).toHaveCount(0);
+  await page.goto('/');
+  const guides = page.getByRole('navigation', { name: 'Guias para a sua apresentação' });
+  await expect(guides.getByRole('link')).toHaveCount(Object.keys(GUIDES).length);
+
+  for (const [path, title] of Object.entries(GUIDES)) {
+    await page.goto('/');
+    await guides.locator(`a[href="${path}"]`).click();
+    await expect(page).toHaveURL(path);
+    await expect(heading(page, new RegExp(title))).toBeVisible();
+    const create = page.getByRole('link', { name: 'Criar uma apresentação' });
+    await expect(create).toHaveCount(2);
+    for (const link of await create.all()) {
+      await expect(link).toHaveAttribute('href', '/entrar?modo=criar');
+    }
+    // The other guides and the home page.
+    const others = page.getByRole('navigation', { name: 'Leia também' }).getByRole('link');
+    await expect(others).toHaveCount(Object.keys(GUIDES).length);
+
+    // What search engines are told is on the page, word for word.
+    const data = await page.locator('script[type="application/ld+json"]').textContent();
+    const { '@graph': graph } = JSON.parse(data ?? '') as { '@graph': Record<string, never>[] };
+    const { mainEntity } = graph.find((node) => node['@type'] === 'FAQPage') as unknown as {
+      mainEntity: { name: string; acceptedAnswer: { text: string } }[];
+    };
+    expect(mainEntity.length, path).toBeGreaterThan(2);
+    for (const { name, acceptedAnswer } of mainEntity) {
+      await expect(page.getByRole('heading', { level: 3, name, exact: true })).toBeVisible();
+      await expect(page.getByText(acceptedAnswer.text, { exact: true })).toBeVisible();
+    }
+
+    // Every picture arrives, though it waits for the reader to get near it.
+    for (const picture of await page.locator('main img').all()) {
+      await picture.scrollIntoViewIfNeeded();
+      await expect
+        .poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth))
+        .toBeGreaterThan(0);
+    }
+  }
+
+  // With no translation, the other language starts at its home page.
+  await page.getByRole('link', { name: 'English' }).click();
+  await expect(page).toHaveURL('/en');
+});
+
 test('privacy and terms say who to reach, or that nobody said', async ({ page }) => {
   const contact = process.env.CONTACT_EMAIL;
   for (const path of ['/privacidade', '/termos']) {
@@ -317,7 +384,7 @@ test('[S4] the public pages never scroll sideways, in both languages', async ({ 
 });
 
 test('[S6] the public pages have no serious accessibility fault', async ({ browser }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   for (const language of LANGUAGES) {
     for (const width of [390, 1280]) {
       const context = await browser.newContext({ viewport: { width, height: 900 } });
@@ -450,7 +517,7 @@ test('deleting the account through the panel leaves nothing behind', async ({
   expect(painel.errors).toEqual([]);
 
   await page.getByRole('link', { name: 'Ir para a página inicial' }).click();
-  await expect(heading(page, /O celular já está na mão/)).toBeVisible();
+  await expect(heading(page, /Sua apresentação ao vivo/)).toBeVisible();
   await page.goto(`/j/${room.code}`);
   await expect(page.getByText('Esta palestra já saiu do ar.')).toBeVisible();
   await painel.close();
