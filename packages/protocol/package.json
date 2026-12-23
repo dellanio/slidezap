@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./limits": "./src/limits.ts",
+    "./quiz": "./src/quiz.ts",
     "./schemas": "./src/schemas.ts"
   },
   "scripts": {
