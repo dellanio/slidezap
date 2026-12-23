@@ -5,9 +5,12 @@ import type { Firestore } from './client.js';
 
 const TTL_MS = 60_000;
 
-const DEFAULTS: ConfigResponse = { signupMode: 'invite', roomsOpen: true, uploadsOpen: true };
+/** The ones kept in the database. */
+export type Switches = Pick<ConfigResponse, 'signupMode' | 'roomsOpen' | 'uploadsOpen'>;
 
-let cached: { project: string; value: ConfigResponse; until: number } | null = null;
+const DEFAULTS: Switches = { signupMode: 'invite', roomsOpen: true, uploadsOpen: true };
+
+let cached: { project: string; value: Switches; until: number } | null = null;
 
 export function clearConfigCache(): void {
   cached = null;
@@ -15,14 +18,14 @@ export function clearConfigCache(): void {
 
 export function configStore(db: Firestore, env: Env) {
   return {
-    async get(): Promise<ConfigResponse> {
+    async get(): Promise<Switches> {
       const project = env.FIREBASE_PROJECT_ID;
       const known = cached?.project === project ? cached : null;
       if (known && Date.now() < known.until) return known.value;
       try {
         const [doc] = await db.get(['config/app']);
         const data = doc?.data ?? {};
-        const value: ConfigResponse = {
+        const value: Switches = {
           signupMode: data['signupMode'] === 'open' ? 'open' : DEFAULTS.signupMode,
           roomsOpen: data['roomsOpen'] !== false,
           uploadsOpen: data['uploadsOpen'] !== false,

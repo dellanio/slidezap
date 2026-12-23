@@ -128,6 +128,7 @@ test('[S1] full talk: new account, 40-page PDF, links, room, three devices and t
     await expect(painel.heading('Crie sua conta')).toBeVisible();
     await painel.field('Nome').fill('Marina Exemplo');
     await painel.fillCredentials(email, PASSWORD);
+    await painel.field('Repita a senha').fill(PASSWORD);
     await painel.button('Criar conta').click();
     await expect(painel.heading('Confirme seu e-mail')).toBeVisible();
     await confirmEmail(request, email);

@@ -62,6 +62,24 @@ FIREBASE_SERVICE_ACCOUNT=<the JSON key, in a single line, with no quotes around 
 
 Never add `FIRESTORE_EMULATOR_HOST` or `FIREBASE_AUTH_EMULATOR_HOST`.
 
+### Check that whoever signs up is a person (optional)
+
+With sign-up open to anyone, robots find it too. [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/)
+is free and works on any site, whether or not Cloudflare hosts it. Create a **managed** widget with
+the domain of the site, without `localhost`, and add its two keys to the same file:
+
+```sh
+TURNSTILE_SITE_KEY=<site key>
+TURNSTILE_SECRET=<secret key>
+```
+
+From then on no account is created without the check, by e-mail or with Google. Accounts that
+already exist never see it. With only one of the two keys the server refuses every request, so that
+sign-up is never left open by mistake. Remove both to turn it off; neither way needs a new image.
+
+The check happens where the account is created, on the server. Firebase still signs up whoever asks
+it directly, but such a sign-in has no account here and can do nothing.
+
 ## 4. Run it
 
 Copy [`deploy/compose.example.yaml`](../deploy/compose.example.yaml) to the server as

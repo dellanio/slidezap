@@ -64,12 +64,20 @@ describe('a spent quota', () => {
   const config = async () => (await call('/api/config')).json<ConfigResponse>();
 
   it('shows in /api/config only as closed, and is asked about once a minute', async () => {
-    expect(await config()).toEqual({ signupMode: 'invite', roomsOpen: true, uploadsOpen: true });
+    expect(await config()).toMatchObject({
+      signupMode: 'invite',
+      roomsOpen: true,
+      uploadsOpen: true,
+    });
     await quota().add(spent({ worker: FULL_DAY }));
     await quota().setDeck('a', FULL_STORE);
     expect((await config()).roomsOpen).toBe(true);
     clearQuotaCache();
-    expect(await config()).toEqual({ signupMode: 'invite', roomsOpen: false, uploadsOpen: false });
+    expect(await config()).toMatchObject({
+      signupMode: 'invite',
+      roomsOpen: false,
+      uploadsOpen: false,
+    });
   });
 
   it('opens no new room, while the talk on air goes on', async () => {

@@ -68,6 +68,7 @@ const ptBR: Messages = {
         title: 'Outras empresas e outros países',
         text: [
           'O SlideZap usa serviços de outras empresas para o login, para guardar os dados e para hospedar, proteger e entregar o site. Os dados descritos aqui passam por elas ou ficam guardados com elas.',
+          'Na hora de criar a conta, uma delas pode conferir se quem está ali é uma pessoa, e não um robô. Para isso ela lê sinais do navegador e o endereço IP. O SlideZap recebe só a resposta e não a guarda. A plateia nunca passa por isso.',
           'Essas empresas podem registrar os acessos, com o endereço IP, segundo as políticas delas. Parte dos dados é tratada fora do Brasil, inclusive nos Estados Unidos.',
           'Para saber quais são, pergunte a quem mantém este site.',
         ],

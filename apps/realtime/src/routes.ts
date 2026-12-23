@@ -8,7 +8,7 @@ import { createDeck, deleteDeck, getDeck, listDecks, patchDeck } from './http/de
 import { deleteMe } from './http/deleteAccount.js';
 import { postFlag } from './http/flag.js';
 import { getImage } from './http/images.js';
-import { getMe } from './http/me.js';
+import { getMe, postMe } from './http/me.js';
 import { pairDevice } from './http/pair.js';
 import { getPhone, putPhone } from './http/phone.js';
 import { getQuiz, putQuiz } from './http/quiz.js';
@@ -29,6 +29,7 @@ import { connectSocket } from './http/ws.js';
 export const routes: readonly Route[] = [
   { method: 'GET', pattern: '/api/config', handler: getConfig },
   { method: 'GET', pattern: '/api/me', handler: getMe, account: true },
+  { method: 'POST', pattern: '/api/me', handler: postMe, account: true },
   { method: 'DELETE', pattern: '/api/me', handler: deleteMe, account: true },
   { method: 'GET', pattern: '/api/decks', handler: listDecks, account: true },
   { method: 'POST', pattern: '/api/decks', handler: createDeck, account: true },

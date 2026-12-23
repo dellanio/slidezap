@@ -1,15 +1,13 @@
 <script lang="ts">
   import '#lib/styles/fonts-500.css';
   import { onMount, untrack, type Snippet } from 'svelte';
-  import { goto } from '$app/navigation';
-  import { resolve } from '$app/paths';
-  import { page } from '$app/state';
   import { session, startSession } from '#lib/auth/session.svelte.ts';
   import { ApiError, errorMessage } from '#lib/api/index.ts';
   import { panel } from '#lib/i18n/panel/index.ts';
   import { account, clearAccount, loadAccount } from '#lib/panel/account.svelte.ts';
   import PanelTop from '#lib/panel/PanelTop.svelte';
   import { signOutAndLeave } from '#lib/panel/signOut.ts';
+  import { toSignIn } from '#lib/panel/toSignIn.ts';
   import Aviso from '#lib/ui/Aviso.svelte';
   import Bloco from '#lib/ui/Bloco.svelte';
   import Botao from '#lib/ui/Botao.svelte';
@@ -25,7 +23,8 @@
   const gate = $derived.by(() => {
     if (failure instanceof ApiError && failure.code === 'account_deleting') return 'deleting';
     if (failure !== null) return 'error';
-    if (loading || !account.me) return 'loading';
+    // Without the sign-up check, this page is on its way to where it is made.
+    if (loading || !account.me || account.me.status === 'check') return 'loading';
     return account.me.status;
   });
 
@@ -34,7 +33,7 @@
     failure = null;
     try {
       await startSession();
-      if (session.user) await loadAccount();
+      if (session.user && (await loadAccount()).status === 'check') toSignIn('conferir');
     } catch (error) {
       failure = error;
     }
@@ -57,9 +56,7 @@
         return;
       }
       clearAccount();
-      const next = encodeURIComponent(page.url.pathname + page.url.search);
-      // eslint-disable-next-line svelte/no-navigation-without-resolve -- the path is resolved
-      goto(`${resolve('/entrar')}?next=${next}`, { replaceState: true });
+      toSignIn();
     });
   });
 </script>

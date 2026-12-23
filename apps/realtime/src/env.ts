@@ -18,6 +18,10 @@ export interface Env {
   FIRESTORE_EMULATOR_HOST?: string;
   /** Local only. */
   FIREBASE_AUTH_EMULATOR_HOST?: string;
+  /** The sign-up check, both or none: `src/auth/signupCheck.ts`. This one is public. */
+  TURNSTILE_SITE_KEY?: string;
+  /** Secret. */
+  TURNSTILE_SECRET?: string;
   /** `off` serves every slide image from its Durable Object. For servers outside Cloudflare. */
   IMAGE_CACHE?: string;
   /** Experimental, see `imagesOverSocket`. */
@@ -35,13 +39,15 @@ export function isDemoProject(env: Env): boolean {
 }
 
 /**
- * Safety lock: an emulator variable on a real project would make the Worker trust unsigned
- * tokens, so the Worker must refuse to serve anything when this returns false.
+ * Safety lock: the Worker must refuse to serve anything when this returns false. An emulator
+ * variable on a real project would make it trust unsigned tokens, and half of the sign-up check
+ * would quietly leave sign-up without it.
  */
 export function checkEnv(env: Env): boolean {
   const hasEmulatorVar =
     env.FIRESTORE_EMULATOR_HOST !== undefined || env.FIREBASE_AUTH_EMULATOR_HOST !== undefined;
-  return !hasEmulatorVar || isDemoProject(env);
+  const halfCheck = !env.TURNSTILE_SITE_KEY !== !env.TURNSTILE_SECRET;
+  return (!hasEmulatorVar || isDemoProject(env)) && !halfCheck;
 }
 
 /** True only for a demo project with both emulators configured. */

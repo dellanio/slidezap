@@ -43,6 +43,7 @@ const en: Messages = {
         title: 'Other companies and other countries',
         text: [
           'SlideZap uses services of other companies for sign-in, to keep the data and to host, protect and deliver the site. The data described here goes through them or is kept with them.',
+          'When an account is created, one of them may check that a person is there, and not a robot. For that it reads signals of the browser and the IP address. SlideZap gets only the answer and does not keep it. The audience never goes through this.',
           'Those companies may log visits, with the IP address, under their own policies. Part of the data is processed outside Brazil, including in the United States.',
           'To know which companies they are, ask whoever runs this site.',
         ],

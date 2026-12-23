@@ -134,6 +134,9 @@ pnpm --filter @slidezap/realtime exec wrangler deploy
 pnpm --filter @slidezap/realtime exec wrangler secret put FIREBASE_SERVICE_ACCOUNT < /path/to/key.json
 ```
 
+To check that whoever signs up is a person, set `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET` the same
+way: [what they do](SELF-HOSTING.md#check-that-whoever-signs-up-is-a-person-optional).
+
 The secret is set once and kept across deploys; until then, routes that need the database answer
 `503`. The first deploy creates the Durable Object classes and the daily cron (06:00 UTC).
 
@@ -154,7 +157,9 @@ Confirm the e-mail: opening a room requires it.
 
 Check afterwards:
 
-- `https://example.com/api/config` answers `{"signupMode":"invite","roomsOpen":true,"uploadsOpen":true}`.
+- `https://example.com/api/config` answers
+  `{"signupMode":"invite","signupCheck":null,"roomsOpen":true,"uploadsOpen":true}`, with the site key
+  in `signupCheck` when the check is on.
 - Upload a short PDF, open a room, pair a screen and a remote, and join from a phone.
 - The Worker's logs show route patterns, statuses and durations, and nothing personal.
 

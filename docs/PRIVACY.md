@@ -41,6 +41,12 @@ presenter runs one, asks for a nickname.
 | Cloudflare Durable Objects (live room) | A copy of the presentation made when the room opens (slides, their text when a phone layout is on, links, notes, quiz, your display name), your account id, the audience data above and hashes of the pairing codes and room tokens                                                                                                        |
 | Cloudflare Durable Objects (usage)     | Daily request counts and the size of each presentation. No personal data                                                                                                                                                                                                                                                                   |
 
+**Sign-up check** (optional, off unless whoever runs the site turns it on): the sign-up page loads
+Cloudflare Turnstile, which looks at signals of the browser and at the IP address to tell people
+from robots, under Cloudflare's own policy. SlideZap gets a token, asks Cloudflare whether it is
+good and keeps neither the token nor the answer. It is loaded nowhere else: not for the audience,
+nor in the panel.
+
 Data may be processed outside Brazil: Firebase Authentication and Cloudflare's network operate
 worldwide, even with the database located in São Paulo.
 
