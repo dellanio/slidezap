@@ -111,13 +111,13 @@ const en: Messages = {
     section: {
       title: 'Visit count',
       text: [
-        'On the public pages, such as the home page, we use Google Analytics to learn how many visits the site gets, which pages are seen, where people came from, the kind of device and the rough region. It is only loaded if you agree. If you refuse, nothing is sent.',
-        'If you agree, Google gets this data along with the IP address, and keeps cookies in your browser that tell one visitor from another, for up to 6 months after the last visit. The advertising features stay off.',
+        'On the public pages, such as the home page, we count how many visits the site gets, which pages are seen, where people came from, the kind of device and the rough region. The count only starts if you agree. If you refuse, nothing is sent.',
+        'If you agree, a statistics service from another company gets this data along with the IP address, and keeps cookies in your browser that tell one visitor from another, for up to 6 months after the last visit. The advertising features stay off.',
         'Always left out: the audience, the big screen, the phone control, sign-up, the panel and abuse reports.',
         'To change your mind, use Visit count at the end of any public page. When you refuse, these cookies are erased at once. Your answer is kept in this browser.',
       ],
       link: {
-        text: 'How Google uses data from sites that use its services',
+        text: 'How that service uses the data',
         href: 'https://www.google.com/policies/privacy/partners/',
       },
     },

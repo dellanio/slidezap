@@ -138,13 +138,13 @@ const ptBR: Messages = {
     section: {
       title: 'Contagem de visitas',
       text: [
-        'Nas páginas públicas, como a inicial, usamos o Google Analytics para saber quantas visitas o site recebe, quais páginas são vistas, de onde a pessoa chegou, o tipo de aparelho e a região aproximada. Ele só é carregado se você aceitar. Se recusar, nada é enviado.',
-        'Se você aceitar, o Google recebe esses dados junto com o endereço IP e guarda no seu navegador cookies que distinguem um visitante do outro, por até 6 meses depois da última visita. Os recursos de publicidade ficam desligados.',
+        'Nas páginas públicas, como a inicial, contamos quantas visitas o site recebe, quais páginas são vistas, de onde a pessoa chegou, o tipo de aparelho e a região aproximada. A contagem só começa se você aceitar. Se recusar, nada é enviado.',
+        'Se você aceitar, um serviço de estatística de outra empresa recebe esses dados junto com o endereço IP e guarda no seu navegador cookies que distinguem um visitante do outro, por até 6 meses depois da última visita. Os recursos de publicidade ficam desligados.',
         'Ficam sempre de fora: a plateia, o telão, o controle no celular, o cadastro, o painel e as denúncias.',
         'Para mudar de ideia, use Contagem de visitas no fim de qualquer página pública. Ao recusar, esses cookies são apagados na hora. A sua resposta fica guardada neste navegador.',
       ],
       link: {
-        text: 'Como o Google usa os dados dos sites que usam os serviços dele',
+        text: 'Como esse serviço usa os dados',
         href: 'https://www.google.com/policies/privacy/partners/',
       },
     },

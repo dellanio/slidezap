@@ -195,7 +195,7 @@ const ptBR = {
   },
   visits: {
     title: 'Podemos contar a sua visita?',
-    text: 'Usamos o Google Analytics para saber quais páginas ajudam. Só nas páginas públicas, sem anúncios, e só se você aceitar.',
+    text: 'Contamos as visitas para saber quais páginas ajudam. Só nas páginas públicas, sem anúncios, e só se você aceitar.',
     more: 'Saiba mais',
     yes: 'Aceitar',
     no: 'Recusar',

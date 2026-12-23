@@ -88,7 +88,7 @@ describe('legal texts', () => {
 
   it.each([ptBR, en])('says that visits are counted only on a site that counts them', (t) => {
     expect(privacyOf(t, false)).toBe(t.privacy);
-    expect(JSON.stringify(t.privacy)).not.toContain('Google Analytics');
+    expect(JSON.stringify(t.privacy)).not.toContain(t.visits.section.title);
     expect(JSON.stringify(t.privacy)).toContain(t.visits.noOtherCookies);
 
     const counted = privacyOf(t, true);
@@ -102,11 +102,12 @@ describe('legal texts', () => {
     expect(counted.sections[at - 1]?.list?.join()).toContain(t.visits.otherCookies);
   });
 
-  it('shows the count of visits in the page, with the link to how Google uses the data', () => {
+  it('shows the count of visits in the page, with the link to how the data is used', () => {
     const props = { document: 'privacy', contact: '', origin } as const;
-    expect(render(LegalPage, { props }).body).not.toContain('Google Analytics');
+    const { section } = ptBR.visits;
+    expect(render(LegalPage, { props }).body).not.toContain(section.title);
     const { body } = render(LegalPage, { props: { ...props, countsVisits: true } });
-    expect(body).toContain('Google Analytics');
-    expect(body).toContain('href="https://www.google.com/policies/privacy/partners/"');
+    expect(body).toContain(section.title);
+    expect(body).toContain(`href="${section.link.href}"`);
   });
 });

@@ -193,7 +193,7 @@ const en: Messages = {
   },
   visits: {
     title: 'May we count your visit?',
-    text: 'We use Google Analytics to learn which pages help. Only on the public pages, without ads, and only if you agree.',
+    text: 'We count visits to learn which pages help. Only on the public pages, without ads, and only if you agree.',
     more: 'Learn more',
     yes: 'Accept',
     no: 'Refuse',

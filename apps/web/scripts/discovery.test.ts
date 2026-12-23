@@ -128,4 +128,11 @@ describe('files for crawlers', () => {
       expect(counted.get(path)).not.toContain(noOtherCookies);
     }
   });
+
+  it('counts the visits without naming the service that does it', () => {
+    const counted = [...discoveryFiles({ ...options, countsVisits: true }).values()];
+    for (const words of [...counted, JSON.stringify(site), JSON.stringify(en)]) {
+      expect(words).not.toMatch(/google analytics/i);
+    }
+  });
 });
