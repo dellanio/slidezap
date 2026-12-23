@@ -6,7 +6,7 @@ import type {
   DeckResponse,
   ImageUploadResponse,
 } from '@slidezap/protocol';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { imageHash } from '../src/lib/crypto.js';
 import {
   api,
@@ -25,7 +25,12 @@ import {
   write,
   type TestUser,
 } from './account-helpers.js';
-import { errorCode } from './helpers.js';
+import { call, errorCode } from './helpers.js';
+import { useMemoryBucket } from './memory-bucket.js';
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 const detail = async (user: TestUser, id: string) =>
   (await api(user, 'GET', `/api/decks/${id}`)).json<DeckDetailResponse>();
@@ -245,6 +250,25 @@ describe('image upload', () => {
       deck: { imagesState: 'uploading', slides: [], bytes: 0 },
       notes: { '1': 'keep' },
     });
+  });
+
+  it('keeps its images in the bucket, without the replaced ones, until it is deleted', async () => {
+    const { objects } = useMemoryBucket();
+    const user = await newUser();
+    const ready = await readyDeck(user);
+    expect(objects.size).toBe(4);
+
+    expect((await sendImage(user, ready.id, 1, 1280, webp('new page'))).status).toBe(200);
+    expect(objects.size).toBe(5);
+    const again = await finish(user, ready);
+    expect(objects.size).toBe(4);
+    const [first] = again.slides;
+    expect(await (await call(`/img/${ready.id}/${first?.h1280}`)).arrayBuffer()).toEqual(
+      webp('new page').buffer,
+    );
+
+    expect((await api(user, 'DELETE', `/api/decks/${ready.id}`)).status).toBe(204);
+    expect(objects.size).toBe(0);
   });
 
   it('brings a purged presentation back', async () => {

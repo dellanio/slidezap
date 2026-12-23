@@ -1,5 +1,5 @@
 import { FREE_TIER } from '@slidezap/protocol';
-import type { Env } from '../env.js';
+import { hasImageBucket, type Env } from '../env.js';
 import { schemaVersion, SqliteObject, type Migrations } from '../lib/migrate.js';
 
 const MIGRATIONS: Migrations = [
@@ -97,7 +97,10 @@ export class QuotaDO extends SqliteObject {
         (reached(day.worker, FREE_TIER.workerRequestsPerDay) ||
           reached(day.do_requests, FREE_TIER.doRequestsPerDay) ||
           reached(day.rows_written, FREE_TIER.rowsWrittenPerDay)),
-      storageFull: reached(total, FREE_TIER.storageBytes),
+      storageFull: reached(
+        total,
+        hasImageBucket(this.env) ? FREE_TIER.bucketBytes : FREE_TIER.storageBytes,
+      ),
     };
   }
 }
