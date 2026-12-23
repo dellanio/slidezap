@@ -2,6 +2,7 @@
  * Shared contract between the server, the panel, the screen, the remote and the audience.
  * Types and plain constants only: no platform import, no validation library.
  */
+import type { PhoneColors, PhoneContent, PhoneLayout, RoomPhone } from './phone.js';
 import type {
   QuizAudienceMessage,
   QuizDeck,
@@ -40,6 +41,8 @@ export interface PublicSlide {
   h: number;
   h1280: string | null;
   h1920: string | null;
+  /** What a phone shows in place of the image. Only in rooms with a phone layout. */
+  phone?: PhoneContent;
 }
 
 export interface PublicLink {
@@ -62,6 +65,8 @@ export interface RoomDeck {
   notes: Record<string, string>;
   /** Only when the presentation has the quiz on and a round to ask. Never part of a view. */
   quiz?: QuizDeck;
+  /** Only when the presenter chose a phone layout. */
+  phone?: RoomPhone;
 }
 
 export interface PollState {
@@ -112,6 +117,8 @@ export interface PublicState {
   links: PublicLink[];
   poll: PollState | null;
   linksUntil: number | null;
+  /** How the phones draw the slides; absent when they show the image. */
+  phone?: { layout: PhoneLayout; colors: PhoneColors };
 }
 
 export interface StageState extends PublicState {

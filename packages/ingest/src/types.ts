@@ -1,4 +1,4 @@
-import type { DeckFinishRequest, DeckLink, ImageSize } from '@slidezap/protocol';
+import type { DeckFinishRequest, DeckLink, DeckPhone, ImageSize } from '@slidezap/protocol';
 
 export type InspectFailure = 'not_pdf' | 'too_big' | 'password' | 'too_many_pages' | 'corrupt';
 
@@ -17,9 +17,23 @@ export interface SlideBlob {
   sha256: string;
 }
 
+/** The words of the slides that could be read, and the colours of the presentation. */
+export type PhoneReading = Pick<DeckPhone, 'own' | 'slides'>;
+
 export type IngestResult =
-  | { ok: true; slides: SlideMeta[]; links: DeckLink[]; images: SlideBlob[]; quality: number }
+  | {
+      ok: true;
+      slides: SlideMeta[];
+      links: DeckLink[];
+      phone: PhoneReading;
+      images: SlideBlob[];
+      quality: number;
+    }
   | { ok: false; reason: IngestFailure };
+
+export type WordsResult =
+  | { ok: true; slides: SlideMeta[]; phone: PhoneReading }
+  | { ok: false; reason: InspectFailure | 'aborted' };
 
 export interface AssetOptions {
   /**
@@ -30,12 +44,15 @@ export interface AssetOptions {
   assetsBaseUrl?: string;
 }
 
-export interface ReadOptions extends AssetOptions {
-  /** Pages finished in the current pass; starts over if the deck is encoded again. */
-  onProgress?: (done: number, total: number) => void;
+export interface WordsOptions extends AssetOptions {
   signal?: AbortSignal;
-  /** WebP quality of the first pass, from 0 to 1. */
-  quality?: number;
   /** Title of a slide without text, for translation. */
   fallbackTitle?: (n: number) => string;
+}
+
+export interface ReadOptions extends WordsOptions {
+  /** Pages finished in the current pass; starts over if the deck is encoded again. */
+  onProgress?: (done: number, total: number) => void;
+  /** WebP quality of the first pass, from 0 to 1. */
+  quality?: number;
 }

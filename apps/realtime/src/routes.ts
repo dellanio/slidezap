@@ -10,6 +10,7 @@ import { postFlag } from './http/flag.js';
 import { getImage } from './http/images.js';
 import { getMe } from './http/me.js';
 import { pairDevice } from './http/pair.js';
+import { getPhone, putPhone } from './http/phone.js';
 import { getQuiz, putQuiz } from './http/quiz.js';
 import type { Route } from './http/router.js';
 import {
@@ -39,6 +40,8 @@ export const routes: readonly Route[] = [
   { method: 'POST', pattern: '/api/decks/:id/finish', handler: finishDeck, account: true },
   { method: 'GET', pattern: '/api/decks/:id/quiz', handler: getQuiz, account: true },
   { method: 'PUT', pattern: '/api/decks/:id/quiz', handler: putQuiz, account: true },
+  { method: 'GET', pattern: '/api/decks/:id/phone', handler: getPhone, account: true },
+  { method: 'PUT', pattern: '/api/decks/:id/phone', handler: putPhone, account: true },
   { method: 'POST', pattern: '/api/rooms', handler: createRoom, account: true },
   { method: 'GET', pattern: '/api/rooms', handler: listRooms, account: true },
   { method: 'GET', pattern: '/api/rooms/:id', handler: getRoom, account: true },
