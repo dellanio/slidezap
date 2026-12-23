@@ -102,6 +102,7 @@ const en: Messages = {
     chooseFile: 'Choose file',
     staysHere:
       'The PDF stays on your computer: only the slide images, their text and the links are sent.',
+    download: 'The audience can download the slides after the talk',
     full: (limit: number) =>
       `All ${limit} slots are used. Delete a presentation to upload another.`,
     uploadsClosed: 'Uploads are turned off for now. Come back later.',
@@ -220,6 +221,10 @@ const en: Messages = {
     reactions: 'Reactions the audience can send',
     reactionsHint: 'Choose 1 to 6.',
     reactionsMissing: 'Keep at least one reaction.',
+    afterTalk: 'After the talk',
+    download: 'The audience can download the slides',
+    downloadHint:
+      'Once you end the room, each person can take a PDF of the slides they could already see on their phone. It applies to the next rooms.',
     dangerTitle: 'Delete presentation',
     save: 'Save',
     saving: 'Saving…',

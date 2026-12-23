@@ -41,6 +41,10 @@ These values are public: they end up in the pages. The privacy policy says that 
 part and that data leaves Brazil, without naming them, and tells people to ask you which they are.
 Review that page and the terms before opening the site.
 
+To count visits with Google Analytics, add `--build-arg PUBLIC_ANALYTICS_ID=<G-…>`. The public pages
+then ask each visitor, load nothing before a yes, and the privacy policy tells about it. The audience,
+the big screen, the phone control, sign-up and the panel are never counted.
+
 ## 3. Secrets
 
 One file, outside the repository, that only the container's user can read:

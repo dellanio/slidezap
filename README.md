@@ -36,6 +36,8 @@ WhatsApp for instance, with no account and no app.
   spotlight, black screen, large QR code, and pausing the slides on the phones.
 - **Audience page.** Current slide, enlarging it, looking back at earlier ones, links to open, copy and share,
   reactions and polls. Slides not shown yet are not sent.
+- **Slides to take home.** When the talk ends, the audience can download the slides that were shown as a PDF,
+  unless the speaker says no.
 - **Slides made for the phone.** After the upload the speaker may pick one of five layouts and a palette, or the
   colours of the PDF itself. The phones then show the text in large letters, with the original one touch away; the
   big screen always shows the PDF. What cannot be adapted without losing something goes as a picture.

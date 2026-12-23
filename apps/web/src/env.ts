@@ -18,4 +18,5 @@ export const variables = defineEnvVars({
   PUBLIC_GOOGLE_LOGIN: build('PUBLIC_GOOGLE_LOGIN'),
   APP_ORIGIN: build('APP_ORIGIN'),
   CONTACT_EMAIL: build('CONTACT_EMAIL'),
+  PUBLIC_ANALYTICS_ID: build('PUBLIC_ANALYTICS_ID'),
 });

@@ -36,6 +36,8 @@ por exemplo, sem conta e sem aplicativo.
   tela preta, QR grande e pausa dos slides na plateia.
 - **Página da plateia.** Slide atual, ampliar, rever os anteriores, links para abrir, copiar e compartilhar,
   reações e votação. Slide que ainda não apareceu não é enviado.
+- **Slides para levar.** No fim da palestra, a plateia pode baixar em PDF os slides que foram mostrados, a não
+  ser que quem apresenta desligue isso.
 - **Slides feitos para o celular.** Depois do envio, quem apresenta pode escolher um de cinco modelos e uma paleta,
   ou as cores do próprio PDF. O celular mostra o texto em letra grande, com o original a um toque; o telão mostra
   sempre o PDF. O que não dá para adaptar sem perder nada vai como foto.

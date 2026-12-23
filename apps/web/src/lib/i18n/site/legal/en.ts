@@ -36,6 +36,7 @@ const en: Messages = {
         ],
         text: [
           'Notes, slides not yet shown and the right answer of a quiz question not yet revealed are never sent to the audience.',
+          'If you allow it, the audience can download, once the talk is over, a PDF of the slides they could already see on their phones. It is made on the device of whoever downloads it, from the same images. That copy stays with the person and is not deleted with the room. You choose when you send the PDF and can change it in the settings of the presentation.',
           'When someone pastes the link of an open room into an app like WhatsApp, the app reads the title of the talk to build the card of the link. That copy stays in the conversation and is not deleted with the room. The card carries neither slides nor your name.',
         ],
       },
@@ -104,6 +105,25 @@ const en: Messages = {
       },
     ],
   },
+  visits: {
+    intro:
+      'SlideZap keeps as little as a talk needs. There are no ads. Visits to the public pages are counted, and only those of people who agree.',
+    noOtherCookies: 'SlideZap uses no other cookies.',
+    otherCookies: 'The only other cookies are those of the visit count, explained below.',
+    section: {
+      title: 'Visit count',
+      text: [
+        'On the public pages, such as the home page, we count how many visits the site gets, which pages are seen, where people came from, the kind of device and the rough region. The count only starts if you agree. If you refuse, nothing is sent.',
+        'If you agree, a statistics service from another company gets this data along with the IP address, and keeps cookies in your browser that tell one visitor from another, for up to 6 months after the last visit. The advertising features stay off.',
+        'Always left out: the audience, the big screen, the phone control, sign-up, the panel and abuse reports.',
+        'To change your mind, use Visit count at the end of any public page. When you refuse, these cookies are erased at once. Your answer is kept in this browser.',
+      ],
+      link: {
+        text: 'How that service uses the data',
+        href: 'https://www.google.com/policies/privacy/partners/',
+      },
+    },
+  },
   terms: {
     title: 'Terms of use',
     description: 'The rules for using SlideZap, as a speaker or in the audience.',
@@ -134,7 +154,7 @@ const en: Messages = {
       {
         title: 'Your content',
         text: [
-          'Your slides, links, notes and quiz questions remain yours. You are responsible for what you send and show, and you allow the service to store and display that material for your talk. Remember that the audience sees the slides already shown and their links.',
+          'Your slides, links, notes and quiz questions remain yours. You are responsible for what you send and show, and you allow the service to store and display that material for your talk. Remember that the audience sees the slides already shown and their links and, if you allow it, can download those slides as a PDF at the end.',
         ],
       },
       {

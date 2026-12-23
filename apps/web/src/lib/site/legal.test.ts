@@ -6,6 +6,7 @@ import { legal } from '../i18n/site/legal/index.ts';
 import en from '../i18n/site/legal/en.ts';
 import ptBR from '../i18n/site/legal/pt-BR.ts';
 import LegalPage from './LegalPage.svelte';
+import { privacyOf } from './privacy.ts';
 
 const shape = (value: unknown): unknown =>
   typeof value === 'object' && value !== null
@@ -20,7 +21,7 @@ describe('legal texts', () => {
   });
 
   it.each([ptBR, en])('tells what is kept, not what the site is built with', (t) => {
-    const text = JSON.stringify([t.privacy, t.terms]);
+    const text = JSON.stringify([t.privacy, t.visits, t.terms]);
     expect(text).not.toMatch(
       /firebase|firestore|cloudflare|oracle|amazon|ashburn|são paulo|sha-?256|hash|criptogr|cryptogr|digest|workerd|docker|\bapi\b|servidor|\bserver|banco de dados|database/i,
     );
@@ -83,5 +84,30 @@ describe('legal texts', () => {
     expect(body).toContain(ptBR.contactMissing);
     expect(body).not.toContain('mailto:');
     expect(body).not.toContain('@');
+  });
+
+  it.each([ptBR, en])('says that visits are counted only on a site that counts them', (t) => {
+    expect(privacyOf(t, false)).toBe(t.privacy);
+    expect(JSON.stringify(t.privacy)).not.toContain(t.visits.section.title);
+    expect(JSON.stringify(t.privacy)).toContain(t.visits.noOtherCookies);
+
+    const counted = privacyOf(t, true);
+    const text = JSON.stringify(counted);
+    expect(counted.intro).toBe(t.visits.intro);
+    expect(text).not.toContain(t.visits.noOtherCookies);
+    expect(text).toContain(t.visits.otherCookies);
+    const titles = counted.sections.map(({ title }) => title);
+    const at = titles.indexOf(t.visits.section.title);
+    expect(titles.toSpliced(at, 1)).toEqual(t.privacy.sections.map(({ title }) => title));
+    expect(counted.sections[at - 1]?.list?.join()).toContain(t.visits.otherCookies);
+  });
+
+  it('shows the count of visits in the page, with the link to how the data is used', () => {
+    const props = { document: 'privacy', contact: '', origin } as const;
+    const { section } = ptBR.visits;
+    expect(render(LegalPage, { props }).body).not.toContain(section.title);
+    const { body } = render(LegalPage, { props: { ...props, countsVisits: true } });
+    expect(body).toContain(section.title);
+    expect(body).toContain(`href="${section.link?.href}"`);
   });
 });

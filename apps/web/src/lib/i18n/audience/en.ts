@@ -59,6 +59,12 @@ const en: Messages = {
   copyAll: 'Copy all',
   copied: 'Links copied.',
   copyFailed: 'Could not copy. Select the text below and copy it.',
+  takeSlides: 'Download the slides as a PDF',
+  makingPdf: (done: number, total: number) => `Making the PDF: slide ${done} of ${total}`,
+  pdfReady: 'The PDF is ready. If it did not show up, tap Save.',
+  savePdf: 'Save the PDF',
+  sharePdf: 'Send the PDF',
+  pdfFailed: 'Could not make the PDF. Check your connection and try again.',
   madeWith: 'Made with SlideZap',
 };
 

@@ -57,6 +57,12 @@ worldwide, even with the database located in São Paulo.
 Notes and slides not yet shown, or their text, are never sent to the audience. Neither is the right answer of a
 quiz question before it is revealed.
 
+When the presenter allows it, the audience can download as a PDF the slides they could already see on
+their phones, from the end of the talk until the links page expires. The phone makes the file itself,
+out of the same images. A slide the talk did not reach, or passed while the images were paused, is not
+in it, and the original PDF is not involved. New presentations come with this allowed, in a box the
+presenter sees before sending the file; presentations from before the option existed have it off.
+
 When someone pastes the link of an open room into an app like WhatsApp, the app reads the page and
 gets the **title of the talk** for the card it shows, with the general image of the site. It gets no
 slide and no name. That copy stays in the conversation, out of reach of any deletion here. A room
@@ -133,8 +139,13 @@ deleted by the operator.
   being deleted, a mark that it is under way (`localStorage`). Deleting the account clears what
   the panel kept, except the language.
 
-There are no advertising or analytics trackers. With Google sign-in, Google's window may keep its
-own cookies.
+There are no advertising trackers. With Google sign-in, Google's window may keep its own cookies.
+
+**Visit count** (optional, off unless the site was built with a measurement ID): the public pages ask,
+and only after a yes load Google Analytics, with its advertising features off. It sets cookies whose
+names begin with `_ga`, for up to 6 months after the last visit. The answer is kept in
+`localStorage`; a later no erases those cookies. A browser that sends Global Privacy Control is never
+asked nor counted. No other page can load it: their content security policy does not allow it.
 
 ## Logs
 

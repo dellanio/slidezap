@@ -67,6 +67,8 @@ export interface RoomDeck {
   quiz?: QuizDeck;
   /** Only when the presenter chose a phone layout. */
   phone?: RoomPhone;
+  /** The audience may take the slides it was shown away, once the talk is over. */
+  download?: boolean;
 }
 
 export interface PollState {
@@ -119,6 +121,8 @@ export interface PublicState {
   linksUntil: number | null;
   /** How the phones draw the slides; absent when they show the image. */
   phone?: { layout: PhoneLayout; colors: PhoneColors };
+  /** After the end, for the audience alone: the slides above may be saved as a file. */
+  download?: true;
 }
 
 export interface StageState extends PublicState {

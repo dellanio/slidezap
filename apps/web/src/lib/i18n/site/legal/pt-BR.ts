@@ -2,6 +2,7 @@ export interface Section {
   title: string;
   text?: string[];
   list?: string[];
+  link?: { text: string; href: string };
 }
 
 export interface Document {
@@ -19,6 +20,8 @@ export interface Messages {
   report: string;
   /** Says what is kept and for how long, never what the site is built with. */
   privacy: Document;
+  /** What changes in the policy of a site that counts visits (`site/privacy.ts`). */
+  visits: { intro: string; noOtherCookies: string; otherCookies: string; section: Section };
   terms: Document;
 }
 
@@ -58,6 +61,7 @@ const ptBR: Messages = {
         ],
         text: [
           'As notas, os slides ainda não mostrados e a resposta certa de uma pergunta do quiz ainda não revelada nunca são enviados à plateia.',
+          'Se você permitir, a plateia pode baixar, no fim da palestra, um PDF com os slides que já podia ver no celular. Ele é montado no aparelho de quem baixa, com as mesmas imagens. Essa cópia fica com a pessoa e não é apagada com a sala. A escolha é feita ao enviar o PDF e pode mudar nos ajustes da apresentação.',
           'Quando alguém cola o link de uma sala aberta em um aplicativo como o WhatsApp, o aplicativo lê o título da palestra para montar o cartão do link. Essa cópia fica na conversa e não é apagada com a sala. O cartão não leva slides nem o seu nome.',
         ],
       },
@@ -128,6 +132,25 @@ const ptBR: Messages = {
       },
     ],
   },
+  visits: {
+    intro:
+      'O SlideZap guarda o mínimo para a palestra funcionar. Não há anúncios. As visitas às páginas públicas são contadas, e só as de quem aceita.',
+    noOtherCookies: 'O SlideZap não usa outros cookies.',
+    otherCookies: 'Os únicos outros cookies são os da contagem de visitas, explicada abaixo.',
+    section: {
+      title: 'Contagem de visitas',
+      text: [
+        'Nas páginas públicas, como a inicial, contamos quantas visitas o site recebe, quais páginas são vistas, de onde a pessoa chegou, o tipo de aparelho e a região aproximada. A contagem só começa se você aceitar. Se recusar, nada é enviado.',
+        'Se você aceitar, um serviço de estatística de outra empresa recebe esses dados junto com o endereço IP e guarda no seu navegador cookies que distinguem um visitante do outro, por até 6 meses depois da última visita. Os recursos de publicidade ficam desligados.',
+        'Ficam sempre de fora: a plateia, o telão, o controle no celular, o cadastro, o painel e as denúncias.',
+        'Para mudar de ideia, use Contagem de visitas no fim de qualquer página pública. Ao recusar, esses cookies são apagados na hora. A sua resposta fica guardada neste navegador.',
+      ],
+      link: {
+        text: 'Como esse serviço usa os dados',
+        href: 'https://www.google.com/policies/privacy/partners/',
+      },
+    },
+  },
   terms: {
     title: 'Termos de uso',
     description: 'As regras para usar o SlideZap, apresentando ou assistindo.',
@@ -158,7 +181,7 @@ const ptBR: Messages = {
       {
         title: 'Seu conteúdo',
         text: [
-          'Os slides, links, notas e perguntas do quiz continuam seus. Você responde pelo que envia e mostra, e autoriza o serviço a guardar e exibir esse material para a sua palestra. Lembre que a plateia vê os slides já mostrados e os links deles.',
+          'Os slides, links, notas e perguntas do quiz continuam seus. Você responde pelo que envia e mostra, e autoriza o serviço a guardar e exibir esse material para a sua palestra. Lembre que a plateia vê os slides já mostrados e os links deles e, se você permitir, pode baixar esses slides em PDF no fim.',
         ],
       },
       {
