@@ -191,6 +191,14 @@ const en: Messages = {
     offline: 'No connection. Check your internet and try again.',
     failed: 'Could not send it now. Try again in a moment.',
   },
+  visits: {
+    title: 'May we count your visit?',
+    text: 'We use Google Analytics to learn which pages help. Only on the public pages, without ads, and only if you agree.',
+    more: 'Learn more',
+    yes: 'Accept',
+    no: 'Refuse',
+    change: 'Visit count',
+  },
 };
 
 export default en;

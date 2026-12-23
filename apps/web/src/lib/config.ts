@@ -14,12 +14,22 @@ export const DEFAULTS = {
   APP_ORIGIN: 'http://localhost:8790',
   /** No default: while empty, the pages say that the contact is still to be defined. */
   CONTACT_EMAIL: '',
+  /** While empty, visits are not counted and no page asks about it. */
+  PUBLIC_ANALYTICS_ID: '',
 } as const;
 
 export type ConfigName = keyof typeof DEFAULTS;
 
 export function setting(name: ConfigName, value: string | undefined): string {
   return value?.trim() || DEFAULTS[name];
+}
+
+/** The measurement ID of Google Analytics, or null on a site that does not count visits. */
+export function analyticsId(value: string): string | null {
+  if (!value) return null;
+  if (!/^G-[A-Z0-9]{4,20}$/.test(value))
+    throw new Error('PUBLIC_ANALYTICS_ID is not like G-ABC123');
+  return value;
 }
 
 /** The emulator only ever applies to demo projects, whatever the variable says. */

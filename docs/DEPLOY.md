@@ -114,6 +114,9 @@ PUBLIC_GOOGLE_LOGIN=off
 CONTACT_EMAIL=<address shown on the privacy page>
 ```
 
+Optional: `PUBLIC_ANALYTICS_ID=<G-…>` counts visits to the public pages
+([what it does](SELF-HOSTING.md#2-build-the-image)).
+
 `APP_ORIGIN` is the same value as the Worker's. The canonical addresses, the link previews,
 `sitemap.xml` and `llms.txt` are written with it.
 

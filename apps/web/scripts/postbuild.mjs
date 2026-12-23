@@ -3,14 +3,21 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { build as bundle, loadEnv } from 'vite';
-import { authEmulatorOrigin, setting } from '../src/lib/config.ts';
+import { analyticsId, authEmulatorOrigin, setting } from '../src/lib/config.ts';
 import { discoveryFiles, INDEXED } from './discovery.ts';
-import { buildHeaders, buildRedirects, inlineHandlers, notFoundPage } from './headers.ts';
+import {
+  buildHeaders,
+  buildRedirects,
+  inlineHandlers,
+  notFoundPage,
+  withVisits,
+} from './headers.ts';
 import { screenShell } from './shell.ts';
 
 const build = new URL('../build/', import.meta.url);
 const env = loadEnv('production', fileURLToPath(new URL('../../../', import.meta.url)), '');
 const value = (name) => setting(name, env[name]);
+const visits = analyticsId(value('PUBLIC_ANALYTICS_ID'));
 
 function page(file) {
   const html = readFileSync(new URL(file, build), 'utf8');
@@ -21,11 +28,11 @@ function page(file) {
   return html;
 }
 
+const fileOf = (path) => (path === '/' ? 'index.html' : `.${path}.html`);
+
 const options = {
   html: {
-    pages: Object.fromEntries(
-      INDEXED.map(({ path }) => [path, page(path === '/' ? 'index.html' : `.${path}.html`)]),
-    ),
+    pages: Object.fromEntries(INDEXED.map(({ path }) => [path, page(fileOf(path))])),
     fallback: page('200.html'),
     audience: page('audience.html'),
   },
@@ -36,6 +43,7 @@ const options = {
   googleLogin: value('PUBLIC_GOOGLE_LOGIN') === 'on',
   authDomain: value('PUBLIC_FIREBASE_AUTH_DOMAIN'),
   origin: value('APP_ORIGIN'),
+  countsVisits: visits !== null,
 };
 const headers = buildHeaders(options);
 
@@ -48,6 +56,7 @@ console.log('Wrote build/_headers and build/_redirects');
 const files = discoveryFiles({
   origin: options.origin,
   contact: value('CONTACT_EMAIL'),
+  countsVisits: visits !== null,
   now: new Date(),
 });
 mkdirSync(new URL('.well-known/', build), { recursive: true });
@@ -62,21 +71,32 @@ const shell = screenShell({
   read: (path) => readFileSync(new URL(`.${path}`, build)),
   headers,
 });
-await bundle({
-  configFile: false,
-  envDir: false,
-  publicDir: false,
-  logLevel: 'warn',
-  define: { __SCREEN_SHELL__: JSON.stringify(shell) },
-  build: {
-    outDir: fileURLToPath(build),
-    emptyOutDir: false,
-    lib: {
-      entry: fileURLToPath(new URL('../src/lib/offline/sw/main.ts', import.meta.url)),
-      formats: ['iife'],
-      name: 'screenShell',
-      fileName: () => 'screen-sw.js',
+/** One script in one file, at the root of the site. */
+const script = (source, fileName, define) =>
+  bundle({
+    configFile: false,
+    envDir: false,
+    publicDir: false,
+    logLevel: 'warn',
+    define,
+    build: {
+      outDir: fileURLToPath(build),
+      emptyOutDir: false,
+      lib: {
+        entry: fileURLToPath(new URL(`../src/lib/${source}`, import.meta.url)),
+        formats: ['iife'],
+        name: 'slidezap',
+        fileName: () => fileName,
+      },
     },
-  },
-});
+  });
+await script('offline/sw/main.ts', 'screen-sw.js', { __SCREEN_SHELL__: JSON.stringify(shell) });
 console.log(`Wrote build/screen-sw.js (${shell.files.length} files, ${shell.version})`);
+
+if (visits) {
+  for (const { path } of INDEXED) {
+    writeFileSync(new URL(fileOf(path), build), withVisits(options.html.pages[path]));
+  }
+  await script('visits/main.ts', 'visits.js', { __ANALYTICS_ID__: JSON.stringify(visits) });
+  console.log('Wrote build/visits.js');
+}

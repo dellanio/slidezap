@@ -193,6 +193,14 @@ const ptBR = {
     offline: 'Sem conexão. Confira a internet e tente de novo.',
     failed: 'Não deu para enviar agora. Tente de novo em instantes.',
   },
+  visits: {
+    title: 'Podemos contar a sua visita?',
+    text: 'Usamos o Google Analytics para saber quais páginas ajudam. Só nas páginas públicas, sem anúncios, e só se você aceitar.',
+    more: 'Saiba mais',
+    yes: 'Aceitar',
+    no: 'Recusar',
+    change: 'Contagem de visitas',
+  },
 };
 
 export type Messages = typeof ptBR;

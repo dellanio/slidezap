@@ -16,11 +16,14 @@ import {
   speakerLines,
   stepsOf,
 } from '../src/lib/site/content.ts';
+import { privacyOf } from '../src/lib/site/privacy.ts';
 
 export interface DiscoveryOptions {
   /** Address of the site, with no trailing slash. */
   origin: string;
   contact: string;
+  /** Whether the site counts visits, which the privacy policy tells. */
+  countsVisits: boolean;
   /** When the site was built. */
   now: Date;
 }
@@ -105,11 +108,11 @@ function homePage(origin: string, t: Messages): string {
 }
 
 function legalPage(
-  { origin, contact }: DiscoveryOptions,
+  { origin, contact, countsVisits }: DiscoveryOptions,
   t: Legal,
   name: 'privacy' | 'terms',
 ): string {
-  const page = t[name];
+  const page = name === 'privacy' ? privacyOf(t, countsVisits) : t.terms;
   return lines(
     `# ${page.title}`,
     '',
@@ -123,6 +126,7 @@ function legalPage(
       `## ${section.title}`,
       ...(section.list ? ['', ...bullets(section.list)] : []),
       ...(section.text ?? []).flatMap((paragraph) => ['', paragraph]),
+      ...(section.link ? ['', `[${section.link.text}](${section.link.href})`] : []),
     ]),
     '',
     `[${t.report}](${origin}/denunciar)`,
