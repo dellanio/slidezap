@@ -108,6 +108,6 @@ describe('legal texts', () => {
     expect(render(LegalPage, { props }).body).not.toContain(section.title);
     const { body } = render(LegalPage, { props: { ...props, countsVisits: true } });
     expect(body).toContain(section.title);
-    expect(body).toContain(`href="${section.link.href}"`);
+    expect(body).toContain(`href="${section.link?.href}"`);
   });
 });
