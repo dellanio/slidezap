@@ -494,7 +494,7 @@ test('deleting the account through the panel leaves nothing behind', async ({
   await painel.signIn(owner);
   await painel.page.getByRole('link', { name: /Sua conta/ }).click();
   await expect(painel.heading('Sua conta')).toBeVisible();
-  await expect(page.getByText('1 de 3 apresentações salvas')).toBeVisible();
+  await expect(page.getByText('1 de 10 apresentações salvas')).toBeVisible();
   expect(await seriousViolations(page)).toEqual([]);
   expect(await layoutProblems(page)).toEqual([]);
 
@@ -575,7 +575,7 @@ test('an account being deleted leads any panel screen to the end of it', async (
   const { page } = painel;
   await painel.signIn(owner);
   // With an answer still on its way, the dashboard would leave by itself during the reload.
-  await expect(page.getByText('0 de 3 espaços usados')).toBeVisible();
+  await expect(page.getByText('0 de 10 espaços usados')).toBeVisible();
 
   // Started somewhere else: this browser learns it from the server's 410.
   await setStatus(request, owner.uid, 'deleting');

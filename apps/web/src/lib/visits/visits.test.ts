@@ -3,6 +3,16 @@ import { analyticsId } from '../config.ts';
 import { CHOICE_KEY, startVisits } from './visits.ts';
 
 const ID = 'G-TEST123456';
+const NOTHING_ALLOWED = [
+  'consent',
+  'default',
+  {
+    ad_storage: 'denied',
+    ad_user_data: 'denied',
+    ad_personalization: 'denied',
+    analytics_storage: 'denied',
+  },
+];
 
 /** The little of a page that the script touches. */
 function browser({ choice = null as string | null, refusesByDefault = false } = {}) {
@@ -46,7 +56,7 @@ describe('counting visits', () => {
     const { notice, scripts, sent } = browser();
     expect(notice.hidden).toBe(false);
     expect(scripts).toEqual([]);
-    expect(sent()).toEqual([]);
+    expect(sent()).toEqual([NOTHING_ALLOWED]);
   });
 
   it('counts after a yes, with everything about ads off, and asks no more', () => {
@@ -55,17 +65,10 @@ describe('counting visits', () => {
     expect(notice.hidden).toBe(true);
     expect(stored.get(CHOICE_KEY)).toBe('yes');
     expect(scripts).toEqual([`https://www.googletagmanager.com/gtag/js?id=${ID}`]);
-    const [consent, , config] = sent();
-    expect(consent).toEqual([
-      'consent',
-      'default',
-      {
-        ad_storage: 'denied',
-        ad_user_data: 'denied',
-        ad_personalization: 'denied',
-        analytics_storage: 'granted',
-      },
-    ]);
+    const [before, allowed, , config, ...more] = sent();
+    expect(before).toEqual(NOTHING_ALLOWED);
+    expect(allowed).toEqual(['consent', 'update', { analytics_storage: 'granted' }]);
+    expect(more).toEqual([]);
     expect(config?.slice(0, 2)).toEqual(['config', ID]);
     expect(config?.[2]).toMatchObject({
       allow_google_signals: false,
@@ -76,11 +79,12 @@ describe('counting visits', () => {
   });
 
   it('loads nothing after a no, and asks no more', () => {
-    const { notice, scripts, stored, press } = browser();
+    const { notice, scripts, stored, press, sent } = browser();
     press('nao');
     expect(notice.hidden).toBe(true);
     expect(stored.get(CHOICE_KEY)).toBe('no');
     expect(scripts).toEqual([]);
+    expect(sent()).toEqual([NOTHING_ALLOWED]);
   });
 
   it('remembers the answer on the next page', () => {
@@ -99,15 +103,18 @@ describe('counting visits', () => {
   });
 
   it('stops and erases its cookies when the answer changes to no, and can start again', () => {
-    const { page, notice, scripts, cookies, press } = browser({ choice: 'yes' });
+    const { page, notice, scripts, cookies, press, sent } = browser({ choice: 'yes' });
     press('abrir');
     expect(notice.hidden).toBe(false);
     press('nao');
     expect(page).toHaveProperty([`ga-disable-${ID}`], true);
+    expect(sent().at(-1)).toEqual(['consent', 'update', { analytics_storage: 'denied' }]);
     expect(cookies.map((text) => text.split('=')[0])).toEqual(['_ga', '_ga_TEST123456']);
     for (const text of cookies) expect(text).toContain('Max-Age=0; Path=/; Domain=slides.example');
     press('sim');
     expect(page).toHaveProperty([`ga-disable-${ID}`], false);
+    expect(sent().at(-1)).toEqual(['consent', 'update', { analytics_storage: 'granted' }]);
+    expect(sent().filter(([command]) => command === 'config')).toHaveLength(1);
     expect(scripts).toHaveLength(1);
   });
 

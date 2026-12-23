@@ -273,7 +273,9 @@ test('[S8] a capture of every screen that has a reference', async ({
     });
   });
   await remoto.scan(room);
-  await expect(painel.region('Seu celular').getByText('conectado', { exact: true })).toBeVisible();
+  await expect(
+    painel.region('Seu celular - Controlar Apresentação').getByText('conectado', { exact: true }),
+  ).toBeVisible();
   await capture(page, '05-room-ready', {
     ready: painel.heading('Sala pronta. Falta conectar o telão.'),
     sizes: [DESKTOP, PHONE],

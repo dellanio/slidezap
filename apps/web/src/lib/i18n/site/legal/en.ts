@@ -136,7 +136,7 @@ const en: Messages = {
           'It is offered as is, at no charge and with no promise of always working. It may go offline, change, limit its use or be shut down. Keep your PDF, and do not rely on this alone for something that cannot fail.',
         ],
         list: [
-          'Each account keeps up to 3 presentations, of up to 25 MB and 120 slides.',
+          'Each account keeps up to 10 presentations, of up to 25 MB and 120 slides.',
           'One live room at a time and up to 10 rooms a day, with up to 300 phones each.',
           'When the free limit of the day is nearly used up, new rooms stop opening until 9 pm Brasília time.',
           'Images unused for 90 days are erased.',

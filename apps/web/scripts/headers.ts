@@ -218,8 +218,8 @@ export function buildRedirects(): string {
  * component, which would cost every page of the site what Svelte needs to handle a script.
  */
 export function withVisits(html: string): string {
-  const counted = html.replace('</body>', '<script defer src="/visits.js"></script></body>');
-  if (counted === html) throw new Error('No </body> to put the script before');
+  const counted = html.replace('</head>', '<script defer src="/visits.js"></script></head>');
+  if (counted === html) throw new Error('No </head> to put the script in');
   return counted;
 }
 

@@ -29,14 +29,14 @@ async function outcome(response: Response): Promise<string> {
 }
 
 describe('screen PIN', () => {
-  it('[T4] is six digits, valid for 10 minutes and works once', async () => {
+  it('[T4] is six digits, valid for 20 minutes and works once', async () => {
     const room = await openTestRoom();
     const before = Date.now();
     const { secret, expiresAt } = value(await room.stub.startPairing(room.roomId, 'screen'));
 
     expect(secret).toMatch(/^\d{6}$/);
-    expect(expiresAt - before).toBeGreaterThanOrEqual(10 * 60_000);
-    expect(expiresAt - before).toBeLessThan(10 * 60_000 + 5_000);
+    expect(expiresAt - before).toBeGreaterThanOrEqual(20 * 60_000);
+    expect(expiresAt - before).toBeLessThan(20 * 60_000 + 5_000);
     expect(await outcome(await attempt(room, 'screen', secret))).toBe('paired');
     expect(await outcome(await attempt(room, 'screen', secret))).toBe('pin_expired');
   });
@@ -59,7 +59,7 @@ describe('screen PIN', () => {
     expect(await outcome(await attempt(room, 'screen', secret))).toBe('pin_expired');
   });
 
-  it('[T4] stops working after 10 minutes', async () => {
+  it('[T4] stops working after 20 minutes', async () => {
     const room = await openTestRoom();
     const { secret } = value(await room.stub.startPairing(room.roomId, 'screen'));
     await runInDurableObject(room.stub, (_room, state) => {
@@ -89,12 +89,13 @@ describe('screen PIN', () => {
 });
 
 describe('remote QR', () => {
-  it('[T4] carries a 256-bit secret that works once, for 10 minutes', async () => {
+  it('[T4] carries a 256-bit secret that works once, for 20 minutes', async () => {
     const room = await openTestRoom();
     const { secret, expiresAt } = value(await room.stub.startPairing(room.roomId, 'remote'));
 
     expect(secret).toMatch(/^[A-Za-z0-9_-]{43}$/);
-    expect(expiresAt - Date.now()).toBeLessThanOrEqual(10 * 60_000);
+    expect(expiresAt - Date.now()).toBeGreaterThan(19 * 60_000);
+    expect(expiresAt - Date.now()).toBeLessThanOrEqual(20 * 60_000);
     expect(await outcome(await attempt(room, 'remote', secret))).toBe('paired');
     expect(await outcome(await attempt(room, 'remote', secret))).toBe('pin_expired');
   });

@@ -134,7 +134,7 @@ test('[S1] full talk: new account, 40-page PDF, links, room, three devices and t
     await confirmEmail(request, email);
     await painel.button('Já confirmei').click();
     await expect(painel.heading('Minhas apresentações')).toBeVisible();
-    await expect(page.getByText('0 de 3 espaços usados')).toBeVisible();
+    await expect(page.getByText('0 de 10 espaços usados')).toBeVisible();
   });
 
   let chosenAt = 0;
@@ -240,7 +240,7 @@ test('[S1] full talk: new account, 40-page PDF, links, room, three devices and t
     await remoto.scan(room);
     await expect(painel.heading('Tudo conectado.')).toBeVisible();
     await expect(
-      painel.region('Seu celular').getByText('conectado', { exact: true }),
+      painel.region('Seu celular - Controlar Apresentação').getByText('conectado', { exact: true }),
     ).toBeVisible();
     for (const phone of phones) {
       await phone.context.route(/^https:\/\/example\.(com|net)\//, (route) =>
@@ -540,31 +540,32 @@ test('a PDF with a password and a file that is not a PDF are refused before anyt
   );
 
   expect(calls.filter((call) => call.startsWith('POST /api/decks'))).toEqual([]);
-  await expect(page.getByText('0 de 3 espaços usados')).toBeVisible();
+  await expect(page.getByText('0 de 10 espaços usados')).toBeVisible();
   expect(painel.errors).toEqual([]);
   await painel.close();
 });
 
-test('three presentations is the limit, and deleting one frees a space', async ({
+test('ten presentations is the limit, and deleting one frees a space', async ({
   browser,
   request,
 }) => {
   const owner = await newOwner(request);
-  for (const title of ['Sombra na escola', 'Praça de bolso', 'Rio do bairro']) {
+  const others = Array.from({ length: 8 }, (_, i) => `Aula ${i + 1}`);
+  for (const title of ['Sombra na escola', 'Praça de bolso', ...others]) {
     await prepareDeck(request, owner, { title, slideTitles: [title], links: [], notes: {} });
   }
-  const fourth = await api(request, owner, 'POST', '/api/decks', {
-    data: { title: 'A quarta', slideCount: 1 },
+  const eleventh = await api(request, owner, 'POST', '/api/decks', {
+    data: { title: 'A décima primeira', slideCount: 1 },
   });
-  expect(fourth.status()).toBe(409);
-  expect(await fourth.json()).toMatchObject({ error: { code: 'deck_limit' } });
+  expect(eleventh.status()).toBe(409);
+  expect(await eleventh.json()).toMatchObject({ error: { code: 'deck_limit' } });
 
   const painel = await Painel.open(browser);
   const { page } = painel;
   await painel.signIn(owner);
-  await expect(page.getByText('3 de 3 espaços usados')).toBeVisible();
+  await expect(page.getByText('10 de 10 espaços usados')).toBeVisible();
   await expect(
-    page.getByText('Você já usou os 3 espaços. Apague uma apresentação para enviar outra.'),
+    page.getByText('Você já usou os 10 espaços. Apague uma apresentação para enviar outra.'),
   ).toBeVisible();
   await expect(painel.button('Escolher arquivo')).toHaveCount(0);
 
@@ -577,7 +578,7 @@ test('three presentations is the limit, and deleting one frees a space', async (
   await card.getByRole('button', { name: 'Apagar', exact: true }).click();
   await dialog.getByRole('button', { name: 'Apagar apresentação' }).click();
   await expect(card).toHaveCount(0);
-  await expect(page.getByText('2 de 3 espaços usados')).toBeVisible();
+  await expect(page.getByText('9 de 10 espaços usados')).toBeVisible();
   await expect(painel.button('Escolher arquivo')).toBeVisible();
   await expect(painel.card('Sombra na escola')).toBeVisible();
 
@@ -1107,6 +1108,10 @@ async function eachPanelScreen(
     links: [],
   });
   await prepareDeck(request, owner, { title: 'Curta', slideTitles, links: [] });
+  // Up to the limit, which is when the panel offers to delete each one.
+  for (let i = 4; i <= 10; i += 1) {
+    await prepareDeck(request, owner, { title: `Aula ${i}`, slideTitles: ['Aula'], links: [] });
+  }
 
   // A talk with numbers in it, then a room that is still on.
   const openRoom = () =>
@@ -1182,7 +1187,7 @@ async function eachPanelScreen(
 
   await page.goto('/app/conta');
   await expect(painel.heading('Sua conta')).toBeVisible();
-  await expect(page.getByText('de 3 apresentações salvas')).toBeVisible();
+  await expect(page.getByText('de 10 apresentações salvas')).toBeVisible();
   await look({ name: 'conta', painel });
   await painel.close();
 

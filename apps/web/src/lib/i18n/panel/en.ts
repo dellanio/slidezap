@@ -365,7 +365,7 @@ const en: Messages = {
     allSet: 'All connected.',
     code: 'Room code',
     screen: 'Screen',
-    phone: 'Your phone',
+    phone: 'Your phone - Control the presentation',
     audience: 'Audience',
     status: { offline: 'off', waiting: 'waiting', online: 'connected' },
     screenBefore: 'On the event computer, open',

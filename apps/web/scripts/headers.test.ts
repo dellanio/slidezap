@@ -258,12 +258,12 @@ describe('site configuration', () => {
 });
 
 describe('counting visits', () => {
-  it('adds the script to a page at the end, where no component looks', () => {
+  it('adds the script to the head of a page', () => {
     const html = '<html><head></head><body><div>x</div></body></html>';
     expect(withVisits(html)).toBe(
-      '<html><head></head><body><div>x</div><script defer src="/visits.js"></script></body></html>',
+      '<html><head><script defer src="/visits.js"></script></head><body><div>x</div></body></html>',
     );
-    expect(() => withVisits('<p>')).toThrow('body');
+    expect(() => withVisits('<p>')).toThrow('head');
   });
 
   it('loads a new document between the report of abuse and the pages that may count', () => {
