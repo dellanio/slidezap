@@ -112,9 +112,9 @@ test('the phone of the home page shows the card as it is, with room for every me
   request,
 }) => {
   test.setTimeout(90_000);
-  for (const [language, general, section] of [
-    ['pt-BR', GENERAL.pt, 'Manda no zap'],
-    ['en', GENERAL.en, 'Send it on WhatsApp'],
+  for (const [language, home, general, section] of [
+    ['pt-BR', '/', GENERAL.pt, 'Manda no zap'],
+    ['en', '/en', GENERAL.en, 'Send it on WhatsApp'],
   ] as const) {
     const { tags } = await read(request, '/j/ZZZZ', language);
     const image = new URL(tags['og:image'] ?? '').pathname;
@@ -122,7 +122,6 @@ test('the phone of the home page shows the card as it is, with room for every me
     // Without motion every message is in its place from the start.
     const context = await browser.newContext({ reducedMotion: 'reduce' });
     const page = await context.newPage();
-    await page.addInitScript((value) => localStorage.setItem('slidezap.locale', value), language);
     const fetched: string[] = [];
     page.on('request', (sent) => fetched.push(new URL(sent.url()).pathname));
 
@@ -138,7 +137,7 @@ test('the phone of the home page shows the card as it is, with room for every me
       return all;
     };
 
-    await page.goto('/', { waitUntil: 'networkidle' });
+    await page.goto(home, { waitUntil: 'networkidle' });
     const kept = await heights();
     expect(fetched, 'the image waits for the reader to get near it').not.toContain(image);
 

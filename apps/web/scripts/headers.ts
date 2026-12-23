@@ -18,8 +18,8 @@ export const FIREBASE_AUTH_ORIGINS = [
 const MAX_LINE = 2000;
 
 export interface HeaderOptions {
-  /** HTML of the prerendered pages, of the SPA fallback and of the audience page. */
-  html: { home: string; privacy: string; terms: string; fallback: string; audience: string };
+  /** HTML of the prerendered pages by path, of the SPA fallback and of the audience page. */
+  html: { pages: Record<string, string>; fallback: string; audience: string };
   /** Set only for demo builds. */
   emulatorOrigin: string | null;
   googleLogin: boolean;
@@ -97,14 +97,12 @@ function pages({ html }: HeaderOptions): Page[] {
     private: hidden,
     html: html.fallback,
   });
-  const texts = [html.home, html.privacy, html.terms];
   return [
-    ...INDEXED.map((page, i): Page => ({
-      ...page,
-      html: texts[i] ?? '',
-      zone: 'site',
-      private: false,
-    })),
+    ...INDEXED.map(({ path, markdown }): Page => {
+      const own = html.pages[path];
+      if (!own) throw new Error(`No HTML for ${path}`);
+      return { path, markdown, html: own, zone: 'site', private: false };
+    }),
     spa('/denunciar', 'site', false),
     spa('/entrar', 'account', false),
     { ...spa('/app', 'account', true), workers: ["'self'", 'blob:'] },

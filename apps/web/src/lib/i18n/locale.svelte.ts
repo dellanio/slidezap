@@ -12,11 +12,16 @@ export const locale = {
 
 function apply(next: Locale): void {
   current = next;
-  document.documentElement.lang = next;
+  // There is none while the site is built: `hooks.server.ts` writes the language there.
+  if (typeof document !== 'undefined') document.documentElement.lang = next;
 }
 
-/** Runs in the browser only, after the first render: prerendered pages are Portuguese. */
-export function initLocale(): void {
+/**
+ * A page with one address per language is in the language of its address (`site/addresses.ts`).
+ * Elsewhere, and in the browser only, the reader decides.
+ */
+export function initLocale(address: Locale | null = null): void {
+  if (address) return apply(address);
   let stored: string | null = null;
   try {
     stored = localStorage.getItem(STORAGE_KEY);
@@ -28,6 +33,11 @@ export function initLocale(): void {
 
 export function setLocale(next: Locale): void {
   apply(next);
+  rememberLocale(next);
+}
+
+/** The choice alone, for a link that leads to the page in that language. */
+export function rememberLocale(next: Locale): void {
   try {
     localStorage.setItem(STORAGE_KEY, next);
   } catch {
@@ -35,24 +45,33 @@ export function setLocale(next: Locale): void {
   }
 }
 
+export interface Area<T> {
+  (): T;
+  /** Downloads English before it is needed. */
+  load: () => Promise<void>;
+}
+
 /**
  * Messages of one area. Portuguese ships with the page; English is downloaded the first time it
  * is needed, and Portuguese shows until it arrives.
  */
-export function defineMessages<T>(ptBR: T, loadEn: () => Promise<{ default: T }>): () => T {
+export function defineMessages<T>(ptBR: T, loadEn: () => Promise<{ default: T }>): Area<T> {
   let en = $state.raw<T | undefined>(undefined);
   let loading: Promise<void> | undefined;
-  return () => {
-    if (current !== 'en') return ptBR;
-    if (en !== undefined) return en;
-    loading ??= loadEn().then(
+  const load = () =>
+    (loading ??= loadEn().then(
       (module) => {
         en = module.default;
       },
       () => {
         loading = undefined;
       },
-    );
+    ));
+  const read = () => {
+    if (current !== 'en') return ptBR;
+    if (en !== undefined) return en;
+    void load();
     return ptBR;
   };
+  return Object.assign(read, { load });
 }

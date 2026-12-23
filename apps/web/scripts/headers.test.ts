@@ -13,9 +13,14 @@ import {
 const page = (body: string) => `<html><head><script>${body}</script></head></html>`;
 const demo: HeaderOptions = {
   html: {
-    home: page('a()'),
-    privacy: page('b()'),
-    terms: page('c()'),
+    pages: {
+      '/': page('a()'),
+      '/privacidade': page('b()'),
+      '/termos': page('c()'),
+      '/en': page('e()'),
+      '/en/privacy': page('f()'),
+      '/en/terms': page('g()'),
+    },
     fallback: page('d()'),
     audience: '<html><head><script type="module" src="/_audience/a.js"></script></head></html>',
   },
@@ -53,7 +58,8 @@ function directive(rules: ReturnType<typeof parse>, path: string, name: string):
 const rules = parse(buildHeaders(demo));
 const live = ['/j/*', '/audience', '/screen', '/screen/*', '/remote/*', '/200'];
 const account = ['/entrar', '/app', '/app/*'];
-const site = ['/', '/privacidade', '/termos', '/denunciar'];
+const indexed = ['/', '/privacidade', '/termos', '/en', '/en/privacy', '/en/terms'];
+const site = [...indexed, '/denunciar'];
 const pages = [...live, ...account, ...site];
 
 describe('inline scripts', () => {
@@ -84,6 +90,7 @@ describe('_headers', () => {
     }
     expect(directive(rules, '/', 'script-src')).toEqual(["'self'", sha('a()')]);
     expect(directive(rules, '/privacidade', 'script-src')).toContain(sha('b()'));
+    expect(directive(rules, '/en/privacy', 'script-src')).toEqual(["'self'", sha('f()')]);
     expect(directive(rules, '/screen', 'script-src')).toContain(sha('d()'));
   });
 
@@ -117,6 +124,11 @@ describe('_headers', () => {
     for (const path of [...live, ...site]) {
       expect(directive(rules, path, 'connect-src'), path).toEqual(["'self'"]);
     }
+  });
+
+  it('refuses to build without the HTML of a page, whose scripts would be blocked', () => {
+    const html = { ...demo.html, pages: { '/': page('a()') } };
+    expect(() => buildHeaders({ ...demo, html })).toThrow('/privacidade');
   });
 
   it('leaves the emulator out of a real build', () => {
@@ -154,15 +166,15 @@ describe('_headers', () => {
   });
 
   it('shows search engines only the pages with text of their own, each with its Markdown', () => {
-    const shown = ['/', '/privacidade', '/termos'];
     for (const path of pages) {
       const hidden = rules.get(path)?.get('X-Robots-Tag');
-      expect(hidden, path).toBe(shown.includes(path) ? undefined : 'noindex');
+      expect(hidden, path).toBe(indexed.includes(path) ? undefined : 'noindex');
     }
     expect(rules.get('/termos')?.get('Link')).toBe(
       '</termos.md>; rel="alternate"; type="text/markdown", </llms.txt>; rel="describedby"; type="text/plain"',
     );
     expect(rules.get('/index.md')?.get('Link')).toBe('<https://slides.example/>; rel="canonical"');
+    expect(rules.get('/en.md')?.get('Link')).toBe('<https://slides.example/en>; rel="canonical"');
     expect(rules.get('/termos.md')?.get('Content-Type')).toBe('text/markdown; charset=utf-8');
   });
 });

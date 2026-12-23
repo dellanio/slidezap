@@ -13,6 +13,7 @@
   import Aviso from '#lib/ui/Aviso.svelte';
   import Bloco from '#lib/ui/Bloco.svelte';
   import Botao from '#lib/ui/Botao.svelte';
+  import Rodape from '#lib/ui/Rodape.svelte';
 
   let { children }: { children: Snippet } = $props();
   const t = $derived(panel());
@@ -98,6 +99,8 @@
     </Bloco>
   {/if}
 </main>
+
+<Rodape />
 
 <style>
   main {

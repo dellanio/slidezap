@@ -1,14 +1,16 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { locale } from '#lib/i18n/locale.svelte.ts';
+  import { PAGES } from '#lib/site/addresses.ts';
   import Logo from './Logo.svelte';
 
   interface Props {
-    /** Where the name leads; `null` shows it as plain text. */
+    /** Where the name leads, if not to the home page; `null` shows it as plain text. */
     href?: string | null;
     children?: Snippet;
   }
 
-  let { href = '/', children }: Props = $props();
+  let { href = PAGES.home[locale.current], children }: Props = $props();
 </script>
 
 <header class="topo">
