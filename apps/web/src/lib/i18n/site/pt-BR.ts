@@ -113,7 +113,7 @@ const ptBR = {
     title: 'Seu celular é o controle',
     control:
       'Avance, volte, abra a votação, aponte com o laser ou apague o telão, de qualquer lugar da sala.',
-    pdf: 'O PDF não sai do seu computador: só vão as imagens dos slides e os links.',
+    pdf: 'O PDF não sai do seu computador: só vão as imagens dos slides, o texto deles e os links.',
     notes: 'O roteiro e o cronômetro aparecem só para você.',
     offline: 'Se a internet cair, o telão segue pelo teclado ou pelo passador.',
     summary: 'No fim, você vê um resumo e a plateia fica com os links por 7 dias.',

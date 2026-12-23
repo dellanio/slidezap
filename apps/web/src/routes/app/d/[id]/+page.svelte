@@ -274,7 +274,10 @@
     <div class="linha">
       <p>{{ links: t.linksLead, notes: t.notesLead, quiz: t.quiz.lead, settings: '' }[tab]}</p>
       {#if deck.imagesState === 'ready'}
-        <p class="prontos">{t.ready(deck.slideCount, megabytes(deck.bytes, tag))}</p>
+        <div class="prontos">
+          <p>{t.ready(deck.slideCount, megabytes(deck.bytes, tag))}</p>
+          <Botao href={resolve('/app/d/[id]/celular', { id })}>{panel().phone.link}</Botao>
+        </div>
       {/if}
     </div>
   </Bloco>
@@ -403,6 +406,10 @@
   }
 
   .prontos {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 20px;
     font-weight: 700;
   }
 

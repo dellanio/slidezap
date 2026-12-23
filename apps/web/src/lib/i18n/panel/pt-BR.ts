@@ -91,7 +91,8 @@ const ptBR = {
     newTitle: 'Nova apresentação',
     dropHint: (megabytes: number) => `Solte um PDF de até ${megabytes} MB`,
     chooseFile: 'Escolher arquivo',
-    staysHere: 'O PDF não sai do seu computador: só as imagens dos slides e os links são enviados.',
+    staysHere:
+      'O PDF não sai do seu computador: só vão as imagens dos slides, o texto deles e os links.',
     full: (limit: number) =>
       `Você já usou os ${limit} espaços. Apague uma apresentação para enviar outra.`,
     uploadsClosed: 'O envio de apresentações está desligado no momento. Volte mais tarde.',
@@ -284,6 +285,58 @@ const ptBR = {
       badSeconds: 'Use um número inteiro de 5 a 120.',
       badPoints: 'Use um número inteiro de 100 a 1000.',
     },
+  },
+  phone: {
+    headTitle: 'No celular',
+    title: 'Como a plateia vai ver no celular?',
+    lead: 'O telão mostra sempre o seu PDF, sem mudar nada. Aqui você escolhe só o que aparece no celular.',
+    layout: 'Modelo',
+    layouts: {
+      poster: { name: 'Cartaz', hint: 'Letra gigante, blocos de cor' },
+      magazine: { name: 'Revista', hint: 'Serifa elegante e foto grande' },
+      cinema: { name: 'Cinema', hint: 'Escuro, para luz apagada' },
+      tiles: { name: 'Blocos', hint: 'Uma ideia em cada peça' },
+      focus: { name: 'Foco', hint: 'O mínimo, com texto enorme' },
+      slides: { name: 'Como está no PDF', hint: 'A foto do slide, sem adaptar' },
+    },
+    palette: 'Cores',
+    palettes: {
+      slides: { name: 'Do meu PDF', hint: 'As cores dos seus slides' },
+      beach: { name: 'Praia', hint: 'Opostas: azul e laranja' },
+      sunset: { name: 'Pôr do sol', hint: 'Vizinhas: vinho, laranja e amarelo' },
+      carnival: { name: 'Carnaval', hint: 'Três cores: roxo, verde e amarelo' },
+      garden: { name: 'Jardim', hint: 'Verde com rosa e coral' },
+      ocean: { name: 'Oceano', hint: 'Um tom só, do claro ao escuro' },
+    },
+    noPalette: 'As cores só valem para os modelos. A foto do slide fica como está.',
+    inUse: 'Em uso',
+    onScreen: 'No telão',
+    onPhone: 'No celular',
+    pick: 'Escolha um slide para ver nas duas telas.',
+    adapted: (adapted: number, total: number) =>
+      adapted === total
+        ? `Todos os ${total} slides foram adaptados.`
+        : `${adapted} de ${plural(total, 'slide adaptado', 'slides adaptados')}. Os outros vão como foto.`,
+    asPicture: 'Mostrar este slide como foto',
+    unread:
+      'Este slide vai como foto. Em texto, ele perderia alguma coisa: é um desenho, uma foto ou um arranjo que não cabe no celular.',
+    pictureMark: 'foto',
+    use: 'Usar no celular',
+    usePdf: 'Usar a foto dos slides',
+    notNow: 'Decidir depois',
+    back: 'Voltar aos links e notas',
+    nothingTitle: 'Não achamos texto neste PDF',
+    nothing:
+      'Os slides são fotos ou desenhos, sem texto para adaptar. No celular eles aparecem como estão no PDF.',
+    readTitle: 'Falta ler o texto dos slides',
+    readBody:
+      'Escolha o mesmo PDF desta apresentação. Lemos só o texto e as cores: as imagens, os links e as notas ficam como estão.',
+    readPdf: 'Escolher o PDF',
+    reading: 'Lendo o texto…',
+    otherTalk: 'Este PDF parece ser de outra apresentação: os títulos não batem.',
+    otherAnyway: 'Usar este PDF mesmo assim',
+    link: 'Ver no celular',
+    leave: 'Você ainda não salvou esta escolha. Sair mesmo assim?',
   },
   openRoom: {
     confirmEmail: 'Confirme o e-mail para abrir a sala',

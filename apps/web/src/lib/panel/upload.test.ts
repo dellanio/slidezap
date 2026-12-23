@@ -1,4 +1,11 @@
-import type { Deck, DeckLink, ImageSize } from '@slidezap/protocol';
+import {
+  PLAIN_COLORS,
+  type Deck,
+  type DeckLink,
+  type DeckPhone,
+  type DeckPhoneRequest,
+  type ImageSize,
+} from '@slidezap/protocol';
 import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/client.ts';
 import { rememberUpload, matchFile, type Store } from './resume.ts';
@@ -139,6 +146,11 @@ const link: DeckLink = {
   active: true,
 };
 
+const reading = {
+  own: PLAIN_COLORS,
+  slides: [{ n: 1, content: { kind: 'cover' as const, title: 'S' } }],
+};
+
 function setup(options: {
   present?: [number, ImageSize][];
   links?: DeckLink[];
@@ -146,6 +158,7 @@ function setup(options: {
   putImage?: UploadApi['putImage'];
   store?: Store;
   fingerprint?: string;
+  phone?: DeckPhone;
 }) {
   const pages = options.pages ?? 2;
   const sent: string[] = [];
@@ -168,6 +181,11 @@ function setup(options: {
     })),
     patchDeck: vi.fn(async () => ({ deck: deck() })),
     finishDeck: vi.fn(async () => ({ deck: deck({ imagesState: 'ready' }) })),
+    getPhone: vi.fn(async () => ({ phone: options.phone ?? null, rev: 5 })),
+    putPhone: vi.fn(async (_id: string, { rev, ...phone }: DeckPhoneRequest) => ({
+      phone,
+      rev: rev + 1,
+    })),
   } satisfies UploadApi;
   const deps: UploadDeps = {
     api,
@@ -185,6 +203,7 @@ function setup(options: {
           quality: 0.82,
           images: images(pages),
           links: [link],
+          phone: reading,
           slides: Array.from({ length: pages }, (_, i) => ({ n: i + 1, title: 'S', w: 16, h: 9 })),
         };
       },
@@ -207,7 +226,14 @@ describe('upload job', () => {
     expect(sent.sort()).toEqual(['1:1280', '1:1920', '2:1280', '2:1920']);
     expect(api.patchDeck).toHaveBeenCalledWith('deck1', { rev: 4, links: [link] });
     expect(api.finishDeck).toHaveBeenCalledOnce();
-    expect(states.at(-1)).toEqual({ phase: 'done', deckId: 'deck1' });
+    expect(api.putPhone).toHaveBeenCalledWith('deck1', {
+      rev: 5,
+      layout: null,
+      palette: 'slides',
+      pictures: [],
+      ...reading,
+    });
+    expect(states.at(-1)).toEqual({ phase: 'done', deckId: 'deck1', readable: true });
     expect(matchFile(store, 'fp', 'deck1')).toBe('same');
     const fractions = states.flatMap((state) => ('fraction' in state ? [state.fraction] : []));
     expect(fractions).toEqual([...fractions].sort((a, b) => a - b));
@@ -248,6 +274,25 @@ describe('upload job', () => {
     const { sent, job } = setup({ present: [[1, 1280]] });
     await job([deck()], deck()).start();
     expect(sent).toHaveLength(4);
+  });
+
+  it('keeps the phone layout chosen before, but not the pictures of another file', async () => {
+    const store = memory();
+    rememberUpload(store, 'first', 'deck1');
+    const phone: DeckPhone = { ...reading, layout: 'tiles', palette: 'beach', pictures: [2] };
+    const { api, job } = setup({ store, phone });
+    const upload = job([deck()], deck());
+    await upload.start();
+    await upload.confirmDifferent();
+    expect(api.putPhone).toHaveBeenCalledWith('deck1', { rev: 5, ...phone, pictures: [] });
+  });
+
+  it('finishes even when the words cannot be kept', async () => {
+    const { api, states, job } = setup({});
+    api.putPhone.mockRejectedValue(new ApiError('too_large', 413));
+    await job().start();
+    expect(api.finishDeck).toHaveBeenCalledOnce();
+    expect(states.at(-1)).toEqual({ phase: 'done', deckId: 'deck1', readable: false });
   });
 
   it('refuses a file with another number of pages', async () => {
