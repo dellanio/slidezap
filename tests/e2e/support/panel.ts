@@ -81,6 +81,7 @@ export class Painel {
     await expect(this.heading('Crie sua conta')).toBeVisible();
     await this.field('Nome').fill(name);
     await this.fillCredentials(email, password);
+    await this.field('Repita a senha').fill(password);
     await this.button('Criar conta').click();
     await expect(this.heading('Confirme seu e-mail')).toBeVisible();
   }
@@ -90,6 +91,13 @@ export class Painel {
     const chooser = this.page.waitForEvent('filechooser');
     await button.click();
     await (await chooser).setFiles(file);
+  }
+
+  /** What comes after a PDF is sent: how the phones show it. Leaves without choosing. */
+  async decidePhoneLater(timeout = 45_000): Promise<void> {
+    await expect(this.heading('Como a plateia vai ver no celular?')).toBeVisible({ timeout });
+    await this.page.getByRole('link', { name: 'Decidir depois' }).click();
+    await expect(this.heading('Confira os links que achamos no PDF')).toBeVisible();
   }
 
   /** The card of one presentation on the dashboard. */
@@ -149,6 +157,8 @@ export function layoutProblems(page: Page): Promise<string[]> {
     const dialog = document.querySelector('dialog[open]');
     for (const element of (dialog ?? document.body).querySelectorAll('*')) {
       if (element.closest('.visualmente-oculto, [hidden]')) continue;
+      // The edge of a drawing cuts what is inside it, as a crop of a photo does.
+      if (element.parentElement?.closest('svg')) continue;
       const box = element.getBoundingClientRect();
       // One pixel is how text meant only for screen readers is kept off the glass.
       if (box.width <= 1 || box.height <= 1) continue;

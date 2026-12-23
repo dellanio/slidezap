@@ -18,6 +18,10 @@ export interface Env {
   FIRESTORE_EMULATOR_HOST?: string;
   /** Local only. */
   FIREBASE_AUTH_EMULATOR_HOST?: string;
+  /** The sign-up check, both or none: `src/auth/signupCheck.ts`. This one is public. */
+  TURNSTILE_SITE_KEY?: string;
+  /** Secret. */
+  TURNSTILE_SECRET?: string;
   /** `off` serves every slide image from its Durable Object. For servers outside Cloudflare. */
   IMAGE_CACHE?: string;
   /** The bucket for the slide images, all three or none: `src/deck/bucket.ts`. */
@@ -48,15 +52,18 @@ export function isDemoProject(env: Env): boolean {
 
 /**
  * Safety lock: the Worker must refuse to serve anything when this returns false. An emulator
- * variable on a real project would make it trust unsigned tokens, and half a bucket would quietly
- * leave the images on the server.
+ * variable on a real project would make it trust unsigned tokens, half a bucket would quietly leave
+ * the images on the server, and half of the sign-up check would quietly leave sign-up without it.
  */
 export function checkEnv(env: Env): boolean {
   const hasEmulatorVar =
     env.FIRESTORE_EMULATOR_HOST !== undefined || env.FIREBASE_AUTH_EMULATOR_HOST !== undefined;
   const hasBucketVar =
     !!env.IMAGE_BUCKET_URL || !!env.IMAGE_BUCKET_KEY_ID || !!env.IMAGE_BUCKET_SECRET;
-  return (!hasEmulatorVar || isDemoProject(env)) && (!hasBucketVar || hasImageBucket(env));
+  const halfCheck = !env.TURNSTILE_SITE_KEY !== !env.TURNSTILE_SECRET;
+  return (
+    (!hasEmulatorVar || isDemoProject(env)) && (!hasBucketVar || hasImageBucket(env)) && !halfCheck
+  );
 }
 
 /** True only for a demo project with both emulators configured. */

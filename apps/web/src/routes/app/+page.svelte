@@ -92,7 +92,11 @@
       (state) => {
         if (job !== current) return;
         upload = state;
-        if (state.phase === 'done') goto(resolve('/app/d/[id]', { id: state.deckId }));
+        if (state.phase === 'done') {
+          // Choosing how the phones show it comes first, when there is anything to choose.
+          const next = state.readable ? '/app/d/[id]/celular' : '/app/d/[id]';
+          goto(resolve(next, { id: state.deckId }));
+        }
         if (state.phase === 'cancelled') close();
       },
     );

@@ -1,17 +1,17 @@
 const ptBR = {
-  headTitle: 'SlideZap: sua apresentação ao vivo no celular da plateia',
+  headTitle: 'Sua apresentação ao vivo no celular da plateia | SlideZap',
   description:
-    'Seu público acompanha os slides pelo celular, reage, vota e recebe os links na hora. Entra pelo QR ou pelo link no WhatsApp, sem app e sem conta. Grátis.',
+    'Suba o PDF e a plateia acompanha os slides no celular, reage e responde à enquete ao vivo. Entra por QR ou pelo WhatsApp, sem app e sem conta. Grátis.',
   ogLocale: 'pt_BR',
   howItWorks: 'Como funciona',
   signIn: 'Entrar',
   headline: {
-    lead: 'O celular já está na mão da plateia.',
-    punch: 'Ponha a sua palestra dentro dele.',
+    lead: 'Sua apresentação ao vivo',
+    punch: 'no celular da plateia',
     /** The end of the headline, in another colour. */
-    mark: 'dentro dele.',
+    mark: 'da plateia',
   },
-  lead: 'A plateia lê o QR do telão ou abre o link que você mandou no WhatsApp. Reage, vota e recebe os links que você cita, em tempo real. E você passa os slides pelo celular, com o roteiro e o cronômetro na mão.',
+  lead: 'O celular já está na mão de todo mundo: ponha os seus slides dentro dele. A plateia entra pelo QR ou pelo link no WhatsApp, reage, vota e recebe os links que você cita. E você passa os slides pelo celular, com o roteiro e o cronômetro na mão.',
   create: 'Criar apresentação',
   inviteOnly: 'Por enquanto, o cadastro de quem apresenta é por convite.',
   codeLabel: 'Tenho um código',
@@ -113,7 +113,7 @@ const ptBR = {
     title: 'Seu celular é o controle',
     control:
       'Avance, volte, abra a votação, aponte com o laser ou apague o telão, de qualquer lugar da sala.',
-    pdf: 'O PDF não sai do seu computador: só vão as imagens dos slides e os links.',
+    pdf: 'O PDF não sai do seu computador: só vão as imagens dos slides, o texto deles e os links.',
     notes: 'O roteiro e o cronômetro aparecem só para você.',
     offline: 'Se a internet cair, o telão segue pelo teclado ou pelo passador.',
     summary: 'No fim, você vê um resumo e a plateia fica com os links por 7 dias.',

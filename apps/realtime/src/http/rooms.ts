@@ -1,6 +1,7 @@
 /* The rooms of an account: open one, pair devices, end, delete and read the report. */
 import {
   LIMITS,
+  roomPhone,
   type EndRoomResponse,
   type PairKind,
   type PairStartResponse,
@@ -51,6 +52,7 @@ function liveDeck(
   user: IdTokenUser,
 ): RoomDeck {
   const { deck, links, notes, quiz } = detail;
+  const phone = roomPhone(detail.phone, deck.slideCount);
   return {
     deckId: deck.id,
     title: deck.title,
@@ -67,6 +69,7 @@ function liveDeck(
     ),
     // A quiz that is off, or has no question, does not exist for the room.
     ...(quiz.enabled && quiz.rounds.length > 0 && { quiz }),
+    ...(phone && { phone }),
   };
 }
 

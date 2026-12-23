@@ -35,20 +35,26 @@ presenter runs one, asks for a nickname.
 
 ## Presenters
 
-| Where                                  | What                                                                                                                                                                                                                                                      |
-| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Firebase Authentication (Google)       | E-mail, name, password (kept and protected by Google; SlideZap's server never receives it) and, with Google sign-in, the basic Google profile                                                                                                             |
-| Cloud Firestore (Google)               | Account status, dates and usage counts; presentations (titles, slide titles, settings, links, notes, quiz questions and answers); talks (code, title, dates, summary with counts and the labels of the most opened links); abuse reports about your talks |
-| Cloud Firestore (Google)               | The report of each talk: counts, link labels and, after a quiz, its questions and podium nicknames (see below)                                                                                                                                            |
-| Cloud Firestore (Google)               | Invites, as a SHA-256 of the e-mail address and the account that used it. The address itself is not stored                                                                                                                                                |
-| Cloudflare Durable Objects (images)    | The slide images. **The PDF itself never leaves your computer**                                                                                                                                                                                           |
-| Cloudflare Durable Objects (live room) | A copy of the presentation made when the room opens (slides, links, notes, quiz, your display name), your account id, the audience data above and hashes of the pairing codes and room tokens                                                             |
-| Cloudflare Durable Objects (usage)     | Daily request counts and the size of each presentation. No personal data                                                                                                                                                                                  |
+| Where                                  | What                                                                                                                                                                                                                                                                                                                                       |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Firebase Authentication (Google)       | E-mail, name, password (kept and protected by Google; SlideZap's server never receives it) and, with Google sign-in, the basic Google profile                                                                                                                                                                                              |
+| Cloud Firestore (Google)               | Account status, dates and usage counts; presentations (titles, slide titles, the text and the colours read from the slides, the layout chosen for the phones, settings, links, notes, quiz questions and answers); talks (code, title, dates, summary with counts and the labels of the most opened links); abuse reports about your talks |
+| Cloud Firestore (Google)               | The report of each talk: counts, link labels and, after a quiz, its questions and podium nicknames (see below)                                                                                                                                                                                                                             |
+| Cloud Firestore (Google)               | Invites, as a SHA-256 of the e-mail address and the account that used it. The address itself is not stored                                                                                                                                                                                                                                 |
+| Cloudflare Durable Objects (images)    | The slide images. **The PDF itself never leaves your computer**                                                                                                                                                                                                                                                                            |
+| Cloudflare Durable Objects (live room) | A copy of the presentation made when the room opens (slides, their text when a phone layout is on, links, notes, quiz, your display name), your account id, the audience data above and hashes of the pairing codes and room tokens                                                                                                        |
+| Cloudflare Durable Objects (usage)     | Daily request counts and the size of each presentation. No personal data                                                                                                                                                                                                                                                                   |
+
+**Sign-up check** (optional, off unless whoever runs the site turns it on): the sign-up page loads
+Cloudflare Turnstile, which looks at signals of the browser and at the IP address to tell people
+from robots, under Cloudflare's own policy. SlideZap gets a token, asks Cloudflare whether it is
+good and keeps neither the token nor the answer. It is loaded nowhere else: not for the audience,
+nor in the panel.
 
 Data may be processed outside Brazil: Firebase Authentication and Cloudflare's network operate
 worldwide, even with the database located in São Paulo.
 
-Notes and slides not yet shown are never sent to the audience. Neither is the right answer of a
+Notes and slides not yet shown, or their text, are never sent to the audience. Neither is the right answer of a
 quiz question before it is revealed.
 
 When someone pastes the link of an open room into an app like WhatsApp, the app reads the page and
@@ -74,7 +80,7 @@ random identifier. The exported file of such a talk carries these nicknames too.
 | Data                          | Kept                                                                                              |
 | ----------------------------- | ------------------------------------------------------------------------------------------------- |
 | Account and presentations     | Until you delete them                                                                             |
-| Slide images                  | Erased after 90 days without use; links and notes stay, and the PDF can be sent again             |
+| Slide images                  | Erased after 90 days without use; their text, links and notes stay, and the PDF can be sent again |
 | Speaker notes in a live room  | Removed from the room as soon as the talk ends; your presentation keeps them                      |
 | Live room                     | Ends by itself after 7 days idle                                                                  |
 | Links page and live room data | 7 days after the talk ends, then erased. If the summary could not be saved yet, up to 7 days more |

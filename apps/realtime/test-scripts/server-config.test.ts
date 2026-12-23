@@ -40,4 +40,11 @@ describe('configuration for a server outside Cloudflare', () => {
     expect(vars).toMatchObject({ APP_ORIGIN: 'http://localhost:1', IMAGE_CACHE: 'off' });
     expect(serverConfig(source)).not.toHaveProperty('secrets');
   });
+
+  it('declares the optional settings, which workerd would otherwise leave out', () => {
+    expect(serverConfig(source).vars).toMatchObject({
+      TURNSTILE_SITE_KEY: '',
+      TURNSTILE_SECRET: '',
+    });
+  });
 });

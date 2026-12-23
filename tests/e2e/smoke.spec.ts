@@ -4,7 +4,12 @@ import { expect, test } from '@playwright/test';
 test('the site and the API answer from the same origin', async ({ page, request }) => {
   const config = await request.get('/api/config');
   expect(config.status()).toBe(200);
-  expect(await config.json()).toEqual({ signupMode: 'invite', roomsOpen: true, uploadsOpen: true });
+  expect(await config.json()).toEqual({
+    signupMode: 'invite',
+    signupCheck: null,
+    roomsOpen: true,
+    uploadsOpen: true,
+  });
 
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));

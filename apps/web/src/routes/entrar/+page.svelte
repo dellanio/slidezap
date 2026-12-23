@@ -4,7 +4,7 @@
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { PUBLIC_GOOGLE_LOGIN } from '$app/env/public';
-  import { api } from '#lib/api/index.ts';
+  import { api, errorMessage } from '#lib/api/index.ts';
   import { storeSentAt } from '#lib/auth/cooldown.ts';
   import { safeNext } from '#lib/auth/next.ts';
   import { authProblem, type AuthProblem } from '#lib/auth/problems.ts';
@@ -21,6 +21,7 @@
   import { locale } from '#lib/i18n/locale.svelte.ts';
   import { panel } from '#lib/i18n/panel/index.ts';
   import ConfirmEmail from '#lib/panel/ConfirmEmail.svelte';
+  import Verificacao from '#lib/panel/Verificacao.svelte';
   import { PAGES } from '#lib/site/addresses.ts';
   import Aviso from '#lib/ui/Aviso.svelte';
   import Botao from '#lib/ui/Botao.svelte';
@@ -29,33 +30,47 @@
   import MarcaGoogle from '#lib/ui/MarcaGoogle.svelte';
   import Slide from '#lib/ui/Slide.svelte';
 
-  type Mode = 'signin' | 'signup' | 'reset' | 'verify';
+  type Mode = 'signin' | 'signup' | 'reset' | 'verify' | 'check';
 
   const PASSWORD_MIN = 10;
-  const MODES: Record<string, Mode> = { criar: 'signup', recuperar: 'reset', confirmar: 'verify' };
+  const MODES: Record<string, Mode> = {
+    criar: 'signup',
+    recuperar: 'reset',
+    confirmar: 'verify',
+    conferir: 'check',
+  };
 
   const t = $derived(panel().auth);
   const home = $derived(PAGES.home[locale.current]);
   const google = PUBLIC_GOOGLE_LOGIN === 'on';
   const asked = MODES[page.url.searchParams.get('modo') ?? ''] ?? 'signin';
 
-  let mode = $state<Mode>(asked === 'verify' ? 'signin' : asked);
+  let mode = $state<Mode>(asked === 'verify' || asked === 'check' ? 'signin' : asked);
   let starting = $state(true);
   let busy = $state(false);
   let name = $state('');
   let email = $state('');
   let password = $state('');
+  let again = $state('');
   let checked = $state(false);
   let problem = $state<AuthProblem | 'linkNeeded' | null>(null);
   let resetSent = $state(false);
   let inviteOnly = $state(false);
+  /** Set when a new account has to pass the check that whoever opens it is a person. */
+  let siteKey = $state<string | null>(null);
+  let token = $state<string | null>(null);
+  let joinError = $state<unknown>(null);
   let pending: PendingLink | null = null;
   let heading = $state<HTMLElement>();
 
   const title = $derived(
-    { signin: t.signInTitle, signup: t.signUpTitle, reset: t.resetTitle, verify: t.verifyTitle }[
-      mode
-    ],
+    {
+      signin: t.signInTitle,
+      signup: t.signUpTitle,
+      reset: t.resetTitle,
+      verify: t.verifyTitle,
+      check: t.checkTitle,
+    }[mode],
   );
 
   const nameError = $derived(
@@ -69,6 +84,12 @@
     if (mode === 'signup') return password.length < PASSWORD_MIN ? t.shortPassword : undefined;
     return password ? undefined : t.missingPassword;
   });
+  const againError = $derived(
+    checked && mode === 'signup' && again !== password ? t.differentPasswords : undefined,
+  );
+  const checkError = $derived(
+    checked && mode === 'signup' && siteKey && !token ? t.checkMissing : undefined,
+  );
   const message = $derived.by(() => {
     if (problem === null) return null;
     if (problem === 'linkNeeded' || problem === 'otherMethod') return t.linkNeeded;
@@ -84,6 +105,7 @@
       await startSession();
       if (session.user) {
         if (asked === 'verify' && !session.user.emailVerified) mode = 'verify';
+        else if (asked === 'check') return await askCheck();
         else return await leave();
       }
     } catch (error) {
@@ -91,17 +113,48 @@
     }
     starting = false;
     api.config().then(
-      (config) => (inviteOnly = config.signupMode === 'invite'),
+      (config) => {
+        inviteOnly = config.signupMode === 'invite';
+        siteKey = config.signupCheck;
+      },
+      // Whoever signs up without the check is asked for it before the panel.
       () => {},
     );
   });
+
+  /** The panel found no account for who is signed in. */
+  async function askCheck() {
+    joinError = null;
+    mode = 'check';
+    try {
+      siteKey = (await api.config()).signupCheck;
+      // Turned off meanwhile: the visit to the panel creates the account.
+      if (!siteKey) return await leave();
+    } catch (error) {
+      joinError = error;
+    }
+    starting = false;
+  }
+
+  async function join(passed: string | null) {
+    if (!passed) return;
+    busy = true;
+    try {
+      await api.join(passed);
+      await leave();
+    } catch (error) {
+      joinError = error;
+    }
+    busy = false;
+  }
 
   async function show(next: Mode) {
     mode = next;
     checked = false;
     problem = null;
     resetSent = false;
-    password = '';
+    password = again = '';
+    token = null;
     await tick();
     heading?.focus();
   }
@@ -128,6 +181,7 @@
       invalid.focus();
       return;
     }
+    if (checkError) return;
     const address = email.trim();
     await run(async () => {
       if (mode === 'signin') {
@@ -136,6 +190,7 @@
       } else if (mode === 'signup') {
         const sent = await signUp(name.trim(), address, password, locale.current);
         if (sent) storeSentAt(Date.now());
+        await openAccount();
         await show('verify');
       } else {
         await sendReset(address, locale.current);
@@ -147,9 +202,18 @@
   const withGoogle = () =>
     run(async () => {
       pending = await signInWithGoogle(locale.current);
-      if (pending) problem = 'linkNeeded';
-      else await leave();
+      if (pending) {
+        problem = 'linkNeeded';
+        return;
+      }
+      await openAccount();
+      await leave();
     });
+
+  /** With the check of the form. Without it, or if it fails, the panel asks for another one. */
+  async function openAccount() {
+    if (token) await api.join(token).catch(() => {});
+  }
 
   async function another() {
     await signOut();
@@ -183,6 +247,17 @@
         <p>{t.verifySpam}</p>
         <ConfirmEmail onconfirmed={leave} />
         <button type="button" class="ligacao" onclick={leave}>{t.later}</button>
+        <button type="button" class="ligacao" onclick={another}>{t.otherAccount}</button>
+      {:else if mode === 'check'}
+        <p>{t.checkLead}</p>
+        {#if joinError !== null}
+          <Aviso tipo="erro">{errorMessage(joinError)}</Aviso>
+          <Botao onclick={askCheck}>{panel().retry}</Botao>
+        {:else if busy}
+          <p role="status">{t.creating}</p>
+        {:else if siteKey}
+          <Verificacao {siteKey} ontoken={join} />
+        {/if}
         <button type="button" class="ligacao" onclick={another}>{t.otherAccount}</button>
       {:else}
         {#if google && mode !== 'reset'}
@@ -229,6 +304,22 @@
               autocomplete={mode === 'signup' ? 'new-password' : 'current-password'}
               required
             />
+          {/if}
+          {#if mode === 'signup'}
+            <Campo
+              rotulo={t.passwordAgain}
+              type="password"
+              bind:valor={again}
+              erro={againError}
+              autocomplete="new-password"
+              required
+            />
+            {#if siteKey}
+              <Verificacao {siteKey} ontoken={(value) => (token = value)} />
+              {#if checkError}
+                <Aviso tipo="erro">{checkError}</Aviso>
+              {/if}
+            {/if}
           {/if}
           {#if mode === 'signin'}
             <button type="button" class="ligacao" onclick={() => show('reset')}>{t.forgot}</button>

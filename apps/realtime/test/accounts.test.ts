@@ -173,6 +173,7 @@ describe('GET /api/config', () => {
     await setConfig({ signupMode: 'open', roomsOpen: false, uploadsOpen: false });
     expect(await (await call('/api/config')).json()).toEqual({
       signupMode: 'open',
+      signupCheck: null,
       roomsOpen: false,
       uploadsOpen: false,
     });

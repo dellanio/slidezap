@@ -4,6 +4,8 @@
  * an account has at most one room on air. Everything the specs need is in `TestRoom`.
  */
 import type { APIRequestContext } from '@playwright/test';
+import type { DeckPhoneResponse } from '../../../packages/protocol/src/api.ts';
+import type { DeckPhone } from '../../../packages/protocol/src/phone.ts';
 import { apiJson, newOwner, sha256, type AccountOptions, type Owner } from './account.ts';
 import { slideArt } from './images.ts';
 
@@ -21,6 +23,8 @@ export interface DeckOptions {
   notes?: Record<string, string>;
   plannedMinutes?: number | null;
   theme?: 'ultravioleta' | 'escura';
+  /** How the phones show it. Nothing is read from a file here. */
+  phone?: DeckPhone;
   reactions?: readonly ('clap' | 'heart' | 'idea' | 'laugh' | 'wow' | 'fire')[];
 }
 
@@ -127,6 +131,10 @@ export async function prepareDeck(
   await apiJson(request, owner, 'POST', `${path}/finish`, {
     data: { slides: slides.map(({ n, title, w, h }) => ({ n, title, w, h })) },
   });
+  if (options.phone) {
+    const { rev } = await apiJson<DeckPhoneResponse>(request, owner, 'GET', `${path}/phone`);
+    await apiJson(request, owner, 'PUT', `${path}/phone`, { data: { rev, ...options.phone } });
+  }
   return {
     id: deck.id,
     title,
@@ -145,7 +153,15 @@ export async function openTestRoom(
     name: options.author === undefined ? 'Marina Exemplo' : options.author,
     ...account,
   });
-  const deck = await prepareDeck(request, owner, options);
+  return openRoomFor(request, owner, await prepareDeck(request, owner, options));
+}
+
+/** Puts a presentation of this account on air. */
+export async function openRoomFor(
+  request: APIRequestContext,
+  owner: Owner,
+  deck: TestDeck,
+): Promise<TestRoom> {
   const { id, code, audienceUrl } = await apiJson<{
     id: string;
     code: string;

@@ -1,4 +1,5 @@
 /* One account against another, on every route that asks for an account. */
+import { PLAIN_COLORS } from '@slidezap/protocol';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { invitePath } from '../src/db/invites.js';
 import { routes } from '../src/routes.js';
@@ -49,6 +50,7 @@ const screen = () => ({ kind: 'screen' });
 
 const ATTACKS: Record<string, Attack> = {
   'GET /api/me': attack('GET', at('/api/me'), undefined, 200),
+  'POST /api/me': attack('POST', at('/api/me'), () => ({ token: 'any' }), 200),
   // Deletes the caller and nobody else.
   'DELETE /api/me': attack('DELETE', at('/api/me'), () => ({ confirm: 'EXCLUIR' }), 200),
   'GET /api/decks': attack('GET', at('/api/decks'), undefined, 200),
@@ -73,6 +75,15 @@ const ATTACKS: Record<string, Attack> = {
     enabled: true,
     podium: 3,
     rounds: [],
+  })),
+  'GET /api/decks/:id/phone': attack('GET', deck('/phone')),
+  'PUT /api/decks/:id/phone': attack('PUT', deck('/phone'), (v) => ({
+    rev: v.rev,
+    layout: 'poster',
+    palette: 'slides',
+    own: PLAIN_COLORS,
+    slides: [],
+    pictures: [],
   })),
   'POST /api/rooms': attack('POST', at('/api/rooms'), (v) => ({ deckId: v.deckId })),
   'GET /api/rooms': attack('GET', at('/api/rooms'), undefined, 200),

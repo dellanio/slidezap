@@ -99,8 +99,11 @@ function toLine(pieces: Piece[]): Line {
   return { text, size: first.size, x: first.x, xEnd: end, y: first.y, at };
 }
 
-/** Rebuilds the lines of a page, from the top down. Columns far apart stay separate lines. */
-export function groupLines(runs: TextRun[]): Line[] {
+/**
+ * Rebuilds the lines of a page, from the top down. Pieces more than `gap` font sizes apart stay
+ * separate lines.
+ */
+export function groupLines(runs: TextRun[], gap = 2): Line[] {
   const pieces = runs
     .map(toPiece)
     .filter((piece) => piece !== null)
@@ -133,7 +136,7 @@ export function groupLines(runs: TextRun[]): Line[] {
         if (piece.str === previous.str && Math.abs(piece.x - previous.x) < piece.size * 0.15) {
           continue;
         }
-        if (piece.x - (previous.x + previous.width) > piece.size * 2) {
+        if (piece.x - (previous.x + previous.width) > piece.size * gap) {
           lines.push(toLine(current));
           current = [];
         }

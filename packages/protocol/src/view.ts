@@ -1,3 +1,4 @@
+import type { RoomPhone } from './phone.js';
 import type {
   PresenterState,
   PublicLink,
@@ -16,11 +17,13 @@ import type {
  * `state` or `deck` here, or a field added later would reach the audience on its own.
  */
 
-function publicSlide(slide: SlideImage, state: RoomState): PublicSlide {
+function publicSlide(slide: SlideImage, state: RoomState, phone?: RoomPhone): PublicSlide {
   const hidden =
     state.blackout ||
     state.withheld.includes(slide.n) ||
     (!state.shareOn && slide.n === state.slide);
+  // The words of a slide are withheld with its image.
+  const content = hidden ? undefined : phone?.slides[slide.n];
   return {
     n: slide.n,
     title: slide.title,
@@ -28,6 +31,7 @@ function publicSlide(slide: SlideImage, state: RoomState): PublicSlide {
     h: slide.h,
     h1280: hidden ? null : slide.h1280,
     h1920: hidden ? null : slide.h1920,
+    ...(content && { phone: content }),
   };
 }
 
@@ -39,7 +43,7 @@ function slideImage({ n, title, w, h, h1280, h1920 }: SlideImage): SlideImage {
   return { n, title, w, h, h1280, h1920 };
 }
 
-function publicView(state: RoomState, deck: RoomDeck): PublicState {
+function publicView(state: RoomState, deck: RoomDeck, phone?: RoomPhone): PublicState {
   const released = (n: number) => n <= state.maxSlideReached;
   const { poll } = state;
   return {
@@ -54,7 +58,7 @@ function publicView(state: RoomState, deck: RoomDeck): PublicState {
     maxSlideReached: state.maxSlideReached,
     shareOn: state.shareOn,
     blackout: state.blackout,
-    slides: deck.slides.filter((s) => released(s.n)).map((s) => publicSlide(s, state)),
+    slides: deck.slides.filter((s) => released(s.n)).map((s) => publicSlide(s, state, phone)),
     links: deck.links.filter((l) => released(l.slide)).map(publicLink),
     poll: poll && {
       id: poll.id,
@@ -64,7 +68,13 @@ function publicView(state: RoomState, deck: RoomDeck): PublicState {
       down: poll.down,
     },
     linksUntil: state.linksUntil,
+    ...(phone && { phone: { layout: phone.layout, colors: phone.colors } }),
   };
+}
+
+/** The only view that carries the phone layout: the big screen and the control never use it. */
+function audienceView(state: RoomState, deck: RoomDeck): PublicState {
+  return publicView(state, deck, deck.phone);
 }
 
 function stageView(state: RoomState, deck: RoomDeck): StageState {
@@ -85,7 +95,7 @@ function presenterView(state: RoomState, deck: RoomDeck): PresenterState {
 }
 
 const VIEWS: { [R in Role]: (state: RoomState, deck: RoomDeck) => ViewByRole[R] } = {
-  audience: publicView,
+  audience: audienceView,
   screen: stageView,
   remote: presenterView,
 };

@@ -6,12 +6,12 @@
   import { beforeNavigate } from '$app/navigation';
   import { page } from '$app/state';
   import { initLocale } from '#lib/i18n/locale.svelte.ts';
-  import { languageOf } from '#lib/site/addresses.ts';
+  import { languageOf } from '#lib/site/language.ts';
   import { zoneOf } from '#lib/zones.ts';
 
   let { children }: { children: Snippet } = $props();
 
-  const address = $derived(languageOf(page.url.pathname));
+  const address = $derived(languageOf(page.route.id));
   // While the site is built no effect runs, and the page has to come out in its language.
   untrack(() => address && initLocale(address));
   $effect.pre(() => initLocale(address));

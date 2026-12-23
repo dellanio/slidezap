@@ -1,0 +1,339 @@
+/* Magazine: white paper, an elegant serif and photos from edge to edge. */
+@font-face {
+  font-family: 'Bodoni Moda';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/bodoni-moda-latin-600-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Bodoni Moda';
+  font-style: italic;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/bodoni-moda-latin-500-italic.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Newsreader';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/newsreader-latin-400-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+.ph-magazine {
+  --display: 600 1em/1 'Bodoni Moda', Didot, 'Times New Roman', serif;
+  --rule: 1px solid var(--dark);
+
+  gap: calc(var(--u) * 18);
+  padding: calc(var(--u) * 24) 0;
+  background: #fff;
+  color: var(--dark);
+  font-family: Newsreader, Georgia, 'Times New Roman', serif;
+}
+
+.ph-magazine > :not(.ph-photo) {
+  margin: 0 calc(var(--u) * 22);
+}
+
+.ph-magazine .ph-title,
+.ph-magazine .ph-side,
+.ph-magazine .ph-meaning,
+.ph-magazine .ph-words,
+.ph-magazine .ph-value {
+  font: var(--display);
+  letter-spacing: -0.02em;
+}
+
+.ph-magazine .ph-title {
+  font-size: calc(var(--u) * min(48 * max(var(--f), 0.6), 570 / var(--l)));
+}
+
+.ph-magazine .ph-intro {
+  margin-top: calc(var(--u) * 10);
+  color: var(--quiet);
+  font-size: calc(var(--u) * 20);
+}
+
+.ph-magazine .ph-body {
+  font-size: max(17px, calc(var(--u) * 19));
+  line-height: 1.42;
+}
+
+.ph-magazine .ph-note {
+  padding-top: calc(var(--u) * 10);
+  border-top: var(--rule);
+  color: var(--quiet);
+  font-size: 16px;
+}
+
+/* ---------------- cover */
+.ph-magazine.ph-cover {
+  justify-content: flex-end;
+}
+
+.ph-magazine.ph-cover .ph-title {
+  font-size: calc(var(--u) * min(80 * var(--f), 570 / var(--l)));
+  line-height: 0.94;
+  letter-spacing: -0.03em;
+}
+
+.ph-magazine.ph-cover .ph-more {
+  display: contents;
+}
+
+.ph-magazine .ph-subtitle {
+  margin: 0 calc(var(--u) * 22);
+  color: var(--strong);
+  font:
+    italic 500 calc(var(--u) * min(44 * var(--f), 590 / var(--l))) / 1.05 'Bodoni Moda',
+    Didot,
+    serif;
+}
+
+.ph-magazine.ph-cover .ph-body {
+  order: -1;
+  margin: 0 calc(var(--u) * 22) auto;
+  padding-top: calc(var(--u) * 12);
+  border-top: var(--rule);
+}
+
+/* ---------------- text */
+.ph-magazine .ph-photo:first-child {
+  margin-top: calc(var(--u) * -24);
+}
+
+.ph-magazine.ph-text .ph-more {
+  display: grid;
+  gap: calc(var(--u) * 12);
+}
+
+.ph-magazine.ph-text .ph-more .ph-body:first-child::first-letter {
+  float: left;
+  padding: calc(var(--u) * 5) calc(var(--u) * 8) 0 0;
+  color: var(--strong);
+  font:
+    600 calc(var(--u) * 62) / 0.8 'Bodoni Moda',
+    Didot,
+    serif;
+}
+
+.ph-magazine.ph-text:not(:has(.ph-photo)) {
+  justify-content: space-between;
+}
+
+.ph-magazine.ph-text:not(:has(.ph-photo)) .ph-title {
+  font-size: calc(var(--u) * min(66 * max(var(--f), 0.6), 570 / var(--l)));
+}
+
+.ph-magazine.ph-text:not(:has(.ph-photo)) .ph-body {
+  font-size: max(17px, calc(var(--u) * 25 * var(--d)));
+}
+
+/* ---------------- topics, table and chart */
+.ph-magazine :is(.ph-list, .ph-rows, .ph-bars) {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: calc(var(--u) * 12);
+}
+
+.ph-magazine :is(.ph-list, .ph-rows) li {
+  display: grid;
+  gap: calc(var(--u) * 4);
+  padding-top: calc(var(--u) * 11);
+  border-top: var(--rule);
+}
+
+.ph-magazine .ph-item {
+  font: var(--display);
+  font-size: max(19px, calc(var(--u) * 27 * var(--d)));
+  line-height: 1.14;
+}
+
+.ph-magazine .ph-detail {
+  color: var(--quiet);
+  font-size: max(17px, calc(var(--u) * 20 * var(--d)));
+  line-height: 1.32;
+}
+
+.ph-magazine ol.ph-list li {
+  grid-template-columns: calc(var(--u) * 44) minmax(0, 1fr);
+}
+
+.ph-magazine ol.ph-list li > p {
+  grid-column: 2;
+}
+
+.ph-magazine .ph-order {
+  color: var(--strong);
+  font:
+    italic 500 calc(var(--u) * 44) / 0.8 'Bodoni Moda',
+    Didot,
+    serif;
+}
+
+.ph-magazine .ph-rows .ph-name {
+  font: var(--display);
+  font-size: calc(var(--u) * 24);
+  line-height: 1.1;
+}
+
+.ph-magazine .ph-rows dl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: calc(var(--u) * 2) calc(var(--u) * 26);
+}
+
+.ph-magazine .ph-rows div {
+  display: flex;
+  align-items: baseline;
+  gap: calc(var(--u) * 8);
+  font-size: calc(var(--u) * 19);
+}
+
+.ph-magazine .ph-rows dt {
+  color: var(--quiet);
+  font-size: max(16px, calc(var(--u) * 17));
+}
+
+.ph-magazine .ph-rows .amount dd {
+  font: var(--display);
+  font-size: calc(var(--u) * min(36, 230 / var(--v)));
+}
+
+.ph-magazine .ph-rows .main dd {
+  color: var(--strong);
+}
+
+.ph-magazine .ph-bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: calc(var(--u) * 3) calc(var(--u) * 12);
+}
+
+.ph-magazine .ph-bars .ph-name {
+  font-size: calc(var(--u) * 21);
+  line-height: 1.2;
+}
+
+.ph-magazine .ph-bars .ph-amount {
+  font: var(--display);
+  font-size: calc(var(--u) * min(38, 300 / var(--v)));
+}
+
+.ph-magazine .ph-bar {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  width: calc(var(--p) * 100%);
+  height: calc(var(--u) * 7);
+  background: var(--dark);
+}
+
+.ph-magazine .top .ph-amount {
+  color: var(--strong);
+}
+
+.ph-magazine .top .ph-bar {
+  background: var(--strong);
+}
+
+/* ---------------- number */
+.ph-magazine.ph-number {
+  justify-content: space-between;
+}
+
+.ph-magazine .ph-value {
+  margin-block: auto;
+  color: var(--strong);
+  font-size: calc(var(--u) * min(158, 560 / var(--v)));
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+}
+
+.ph-magazine .ph-meaning {
+  font-size: calc(var(--u) * min(44 * var(--f), 570 / var(--l)));
+  line-height: 1.05;
+}
+
+.ph-magazine.ph-number .ph-note {
+  margin-top: calc(var(--u) * 26);
+}
+
+/* ---------------- two sides */
+.ph-magazine .ph-sides {
+  display: grid;
+  flex: 1 0 auto;
+  align-content: space-between;
+  gap: calc(var(--u) * 26);
+}
+
+.ph-magazine .ph-side {
+  margin-bottom: calc(var(--u) * 8);
+  color: var(--quiet);
+  font:
+    italic 500 calc(var(--u) * min(42, 590 / var(--l))) / 1.05 'Bodoni Moda',
+    Didot,
+    serif;
+}
+
+.ph-magazine .ph-sides section:last-child .ph-side {
+  color: var(--strong);
+}
+
+.ph-magazine .ph-sides li {
+  padding: calc(var(--u) * 9) 0;
+  border-top: var(--rule);
+  font-size: max(17px, calc(var(--u) * 22 * var(--d)));
+  line-height: 1.25;
+}
+
+/* ---------------- quote */
+.ph-magazine.ph-quote {
+  justify-content: center;
+}
+
+.ph-magazine .ph-words {
+  font-size: calc(var(--u) * min(56 * var(--d), 570 / var(--l)));
+  line-height: 1.06;
+}
+
+.ph-magazine .ph-words::before {
+  display: block;
+  height: 0.42em;
+  color: var(--strong);
+  content: '“';
+  font-size: 2.4em;
+  line-height: 0.9;
+}
+
+.ph-magazine .ph-author {
+  padding-top: calc(var(--u) * 12);
+  border-top: var(--rule);
+  color: var(--quiet);
+  font-size: calc(var(--u) * 20);
+}
+
+/* ---------------- a table of words, with no amounts to stand out */
+.ph-magazine .words .ph-name {
+  font-size: calc(var(--u) * 34);
+}
+
+.ph-magazine .words div,
+.ph-magazine .words dt {
+  font-size: calc(var(--u) * 23);
+}

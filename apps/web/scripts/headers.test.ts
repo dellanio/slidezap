@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { authEmulatorOrigin, setting } from '../src/lib/config.ts';
+import { GUIDES } from '../src/lib/site/guides/addresses.ts';
 import {
   buildHeaders,
   buildRedirects,
@@ -20,6 +21,7 @@ const demo: HeaderOptions = {
       '/en': page('e()'),
       '/en/privacy': page('f()'),
       '/en/terms': page('g()'),
+      ...Object.fromEntries(Object.values(GUIDES).map((path) => [path, page('h()')])),
     },
     fallback: page('d()'),
     audience: '<html><head><script type="module" src="/_audience/a.js"></script></head></html>',
@@ -58,7 +60,15 @@ function directive(rules: ReturnType<typeof parse>, path: string, name: string):
 const rules = parse(buildHeaders(demo));
 const live = ['/j/*', '/audience', '/screen', '/screen/*', '/remote/*', '/200'];
 const account = ['/entrar', '/app', '/app/*'];
-const indexed = ['/', '/privacidade', '/termos', '/en', '/en/privacy', '/en/terms'];
+const indexed = [
+  '/',
+  '/privacidade',
+  '/termos',
+  '/en',
+  '/en/privacy',
+  '/en/terms',
+  ...Object.values(GUIDES),
+];
 const site = [...indexed, '/denunciar'];
 const pages = [...live, ...account, ...site];
 
@@ -157,6 +167,18 @@ describe('_headers', () => {
     expect(directive(on, '/entrar', 'script-src')).toContain('https://apis.google.com');
     expect(directive(on, '/entrar', 'frame-src')).toContain('https://auth.example');
     expect(directive(on, '/j/*', 'script-src')).not.toContain('https://apis.google.com');
+  });
+
+  it('lets the sign-up check in on the sign-in page only, with or without Google', () => {
+    const turnstile = 'https://challenges.cloudflare.com';
+    const google = parse(buildHeaders({ ...demo, googleLogin: true, authDomain: 'auth.example' }));
+    for (const each of [rules, google]) {
+      for (const name of ['script-src', 'frame-src']) {
+        const having = pages.filter((path) => directive(each, path, name).includes(turnstile));
+        expect(having, name).toEqual(['/entrar']);
+      }
+    }
+    expect(directive(google, '/entrar', 'frame-src')).toContain('https://auth.example');
   });
 
   it('hides rooms and panel from referrers', () => {

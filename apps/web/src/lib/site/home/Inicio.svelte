@@ -9,6 +9,7 @@
   import { site } from '#lib/i18n/site/index.ts';
   import { PAGES } from '#lib/site/addresses.ts';
   import { questionsOf, speakerLines, stepsOf } from '#lib/site/content.ts';
+  import { GUIDE_LINKS, GUIDES_TITLE } from '#lib/site/guides/links.ts';
   import Aparelhos from '#lib/site/home/Aparelhos.svelte';
   import BotaoSeta from '#lib/site/home/BotaoSeta.svelte';
   import CodigoSala from '#lib/site/home/CodigoSala.svelte';
@@ -140,6 +141,22 @@
       {/each}
     </ul>
   </section>
+
+  <!-- The guides exist in Portuguese only. -->
+  {#if locale.current === 'pt-BR'}
+    <nav class="guias" aria-labelledby="guias">
+      <h2 id="guias">{GUIDES_TITLE}</h2>
+      <ul>
+        {#each GUIDE_LINKS as { path, name, teaser } (path)}
+          <li>
+            <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- no base path here -->
+            <a href={path}>{name}</a>
+            <span>{teaser}</span>
+          </li>
+        {/each}
+      </ul>
+    </nav>
+  {/if}
 
   <section class="perguntas" aria-labelledby="perguntas">
     <h2 id="perguntas">{t.questions.title}</h2>
@@ -314,6 +331,42 @@
     width: min(100%, 320px);
   }
 
+  .guias {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+    gap: 20px 56px;
+    padding: 48px var(--margem);
+    background: var(--tinta);
+    color: var(--papel);
+  }
+
+  .guias h2 {
+    color: var(--azul);
+    font-size: clamp(44px, 6vw, 72px);
+    line-height: 0.92;
+    text-wrap: balance;
+  }
+
+  .guias li {
+    padding-block: 8px 12px;
+  }
+
+  .guias li + li {
+    border-top: var(--linha) solid var(--papel);
+  }
+
+  .guias a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: clamp(20px, 1.7vw, 25px);
+    font-weight: 700;
+  }
+
+  .guias span {
+    display: block;
+  }
+
   .apresentadores h2,
   .perguntas h2 {
     color: var(--destaque);
@@ -406,6 +459,7 @@
     .abertura,
     .passos,
     .apresentadores,
+    .guias,
     .respostas {
       display: flex;
       flex-direction: column;

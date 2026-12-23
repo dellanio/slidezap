@@ -16,6 +16,8 @@ const FROM_ENVIRONMENT = {
   IMAGE_BUCKET_KEY_ID: '',
   IMAGE_BUCKET_SECRET: '',
   IMAGE_BUCKET_REGION: '',
+  TURNSTILE_SITE_KEY: '',
+  TURNSTILE_SECRET: '',
 };
 
 /** Comments and trailing commas out; both are skipped inside strings. */

@@ -15,6 +15,7 @@ describe('GET /api/config', () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
       signupMode: 'invite',
+      signupCheck: null,
       roomsOpen: true,
       uploadsOpen: true,
     });

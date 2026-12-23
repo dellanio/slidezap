@@ -96,6 +96,7 @@
   }
 
   .estado {
+    flex: none;
     font-weight: 700;
   }
 </style>

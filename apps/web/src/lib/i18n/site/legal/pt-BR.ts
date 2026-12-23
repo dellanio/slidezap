@@ -50,7 +50,7 @@ const ptBR: Messages = {
         title: 'Quem apresenta',
         list: [
           'Da conta: e-mail, nome, senha (guardada de forma protegida; o SlideZap nunca a vê) e, se você entrar com o Google, o perfil básico da conta Google. Também a situação da conta, datas e contagens de uso.',
-          'Das apresentações: as imagens dos slides, títulos, ajustes, links, notas e as perguntas e respostas do quiz. O PDF nunca sai do seu computador.',
+          'Das apresentações: as imagens dos slides, o texto e as cores lidos deles, a escolha de como aparecem no celular, títulos, ajustes, links, notas e as perguntas e respostas do quiz. O PDF nunca sai do seu computador.',
           'Enquanto a sala existe: uma cópia da apresentação e o seu nome de exibição, com os dados da plateia descritos acima.',
           'Das palestras: código, título, datas, resumo e relatório, com contagens e os nomes dos links e, depois de um quiz, as perguntas e os apelidos do pódio.',
           'Denúncias sobre as suas palestras.',
@@ -65,6 +65,7 @@ const ptBR: Messages = {
         title: 'Outras empresas e outros países',
         text: [
           'O SlideZap usa serviços de outras empresas para o login, para guardar os dados e para hospedar, proteger e entregar o site. Os dados descritos aqui passam por elas ou ficam guardados com elas.',
+          'Na hora de criar a conta, uma delas pode conferir se quem está ali é uma pessoa, e não um robô. Para isso ela lê sinais do navegador e o endereço IP. O SlideZap recebe só a resposta e não a guarda. A plateia nunca passa por isso.',
           'Essas empresas podem registrar os acessos, com o endereço IP, segundo as políticas delas. Parte dos dados é tratada fora do Brasil, inclusive nos Estados Unidos.',
           'Para saber quais são, pergunte a quem mantém este site.',
         ],
@@ -73,7 +74,7 @@ const ptBR: Messages = {
         title: 'Por quanto tempo',
         list: [
           'Conta e apresentações: até você apagar.',
-          'Imagens dos slides: apagadas depois de 90 dias sem uso. Links e notas ficam, e dá para enviar o PDF de novo.',
+          'Imagens dos slides: apagadas depois de 90 dias sem uso. O texto lido dos slides, os links e as notas ficam, e dá para enviar o PDF de novo.',
           'Sala aberta e sem uso: encerra sozinha depois de 7 dias.',
           'Página de links e dados da sala: 7 dias depois de encerrar. Se o resumo ainda não pôde ser salvo, até mais 7 dias.',
           'Resumos e relatórios das palestras, com os apelidos do pódio de um quiz: 12 meses.',

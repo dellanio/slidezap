@@ -42,6 +42,17 @@ describe('checkEnv', () => {
     await worker.scheduled(createScheduledController(), env);
   });
 
+  it('takes the sign-up check whole or not at all', () => {
+    const site = { TURNSTILE_SITE_KEY: 'a' };
+    const secret = { TURNSTILE_SECRET: 'b' };
+    expect(checkEnv({ ...productionEnv(), ...site, ...secret })).toBe(true);
+    expect(checkEnv({ ...productionEnv(), TURNSTILE_SITE_KEY: '', TURNSTILE_SECRET: '' })).toBe(
+      true,
+    );
+    expect(checkEnv({ ...productionEnv(), ...site })).toBe(false);
+    expect(checkEnv({ ...productionEnv(), ...secret })).toBe(false);
+  });
+
   it('only calls a demo project with both emulators emulated', () => {
     expect(isEmulated(env)).toBe(true);
     expect(isEmulated(productionEnv())).toBe(false);

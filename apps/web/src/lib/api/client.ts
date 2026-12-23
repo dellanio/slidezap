@@ -8,6 +8,8 @@ import {
   type DeckImagesResponse,
   type DeckListResponse,
   type DeckPatchRequest,
+  type DeckPhoneRequest,
+  type DeckPhoneResponse,
   type DeckQuizRequest,
   type DeckQuizResponse,
   type DeckResponse,
@@ -112,6 +114,8 @@ export function createApi(options: ApiOptions) {
   return {
     config: () => call<ConfigResponse>('GET', '/api/config', { anonymous: true }),
     me: () => call<MeResponse>('GET', '/api/me'),
+    /** Opens the account. The token is good for one call. */
+    join: (token: string) => call<MeResponse>('POST', '/api/me', { body: { token } }),
     deleteAccount: () =>
       call<DeleteAccountResponse>('DELETE', '/api/me', { body: { confirm: 'EXCLUIR' } }),
 
@@ -125,6 +129,9 @@ export function createApi(options: ApiOptions) {
     getQuiz: (id: string) => call<DeckQuizResponse>('GET', `${deck(id)}/quiz`),
     putQuiz: (id: string, quiz: DeckQuizRequest) =>
       call<DeckQuizResponse>('PUT', `${deck(id)}/quiz`, { body: quiz }),
+    getPhone: (id: string) => call<DeckPhoneResponse>('GET', `${deck(id)}/phone`),
+    putPhone: (id: string, phone: DeckPhoneRequest) =>
+      call<DeckPhoneResponse>('PUT', `${deck(id)}/phone`, { body: phone }),
 
     listImages: (id: string) => call<DeckImagesResponse>('GET', `${deck(id)}/images`),
     putImage: (

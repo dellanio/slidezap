@@ -310,7 +310,12 @@ describe('opening a room', () => {
       if (error) throw error;
       return { id: 'r1', code: 'K7QM', audienceUrl: '' };
     },
-    config: async () => ({ signupMode: 'open' as const, roomsOpen, uploadsOpen: true }),
+    config: async () => ({
+      signupMode: 'open' as const,
+      signupCheck: null,
+      roomsOpen,
+      uploadsOpen: true,
+    }),
   });
 
   it('says why it could not', async () => {

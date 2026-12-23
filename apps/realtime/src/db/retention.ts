@@ -64,7 +64,7 @@ export function retentionStore(db: Firestore) {
     deleteDecks: (deckIds: readonly string[]) =>
       remove(
         deckIds.flatMap((id) => [
-          ...['links', 'notes', 'quiz'].map((name) => `${deckPath(id)}/private/${name}`),
+          ...['links', 'notes', 'quiz', 'phone'].map((name) => `${deckPath(id)}/private/${name}`),
           deckPath(id),
         ]),
       ),

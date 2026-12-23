@@ -128,6 +128,7 @@ test('[S1] full talk: new account, 40-page PDF, links, room, three devices and t
     await expect(painel.heading('Crie sua conta')).toBeVisible();
     await painel.field('Nome').fill('Marina Exemplo');
     await painel.fillCredentials(email, PASSWORD);
+    await painel.field('Repita a senha').fill(PASSWORD);
     await painel.button('Criar conta').click();
     await expect(painel.heading('Confirme seu e-mail')).toBeVisible();
     await confirmEmail(request, email);
@@ -157,9 +158,7 @@ test('[S1] full talk: new account, 40-page PDF, links, room, three devices and t
       () => (window as unknown as { progressSeen: number[] }).progressSeen,
     );
 
-    await expect(painel.heading('Confira os links que achamos no PDF')).toBeVisible({
-      timeout: 90_000,
-    });
+    await painel.decidePhoneLater(90_000);
     editorAt = Date.now();
     const values = await bar.jsonValue();
     expect(values.length).toBeGreaterThan(5);
@@ -492,12 +491,11 @@ test('an interrupted upload goes on from where it stopped and sends only what is
   await expect(card.getByRole('button', { name: 'Abrir sala' })).toHaveCount(0);
   const resent: string[] = [];
   page.on('request', (each) => {
-    if (each.method() === 'PUT') resent.push(new URL(each.url()).pathname);
+    const { pathname } = new URL(each.url());
+    if (each.method() === 'PUT' && pathname.includes('/slides/')) resent.push(pathname);
   });
   await painel.choose(card.getByRole('button', { name: 'Escolher o PDF' }), pdf);
-  await expect(painel.heading('Confira os links que achamos no PDF')).toBeVisible({
-    timeout: 45_000,
-  });
+  await painel.decidePhoneLater();
   expect(resent).toHaveLength(8);
   expect(new Set([...sent, ...resent]).size, 'every image once').toBe(20);
   await expect(page.getByText('10 slides prontos')).toBeVisible();
@@ -644,9 +642,7 @@ test('without a confirmed e-mail everything can be prepared but no room opens', 
     painel.button('Escolher arquivo'),
     pdfFile('Telhado verde.pdf', await makeTestPdf({ pages: 3 })),
   );
-  await expect(painel.heading('Confira os links que achamos no PDF')).toBeVisible({
-    timeout: 45_000,
-  });
+  await painel.decidePhoneLater();
   await painel.button('Salvar e continuar').click();
   const dialog = page.getByRole('dialog', { name: 'Confirme o e-mail para abrir a sala' });
   await expect(dialog).toContainText(email);
@@ -1290,9 +1286,9 @@ test('sign-in, the panel and a room on the engine of the iPhone @webkit', async 
     painel.button('Escolher arquivo'),
     pdfFile('Feito no WebKit.pdf', await makeTestPdf({ pages: 3 })),
   );
-  const editor = painel.heading('Confira os links que achamos no PDF');
+  const choice = painel.heading('Como a plateia vai ver no celular?');
   const refused = page.getByRole('heading', { name: 'Não dá para usar este arquivo' });
-  await expect(editor.or(refused)).toBeVisible({ timeout: 45_000 });
+  await expect(choice.or(refused)).toBeVisible({ timeout: 45_000 });
   if (await refused.isVisible()) {
     // Without a WebP encoder the page must say so, and what to do.
     await expect(page.getByRole('alert')).toContainText(
@@ -1303,6 +1299,7 @@ test('sign-in, the panel and a room on the engine of the iPhone @webkit', async 
     console.log(description);
     await painel.button('Fechar').click();
   } else {
+    await painel.decidePhoneLater();
     await expect(page.getByText('3 slides prontos')).toBeVisible();
     console.log(`${browserName}: the PDF was read and sent`);
     await page.getByRole('link', { name: 'Minhas apresentações' }).click();

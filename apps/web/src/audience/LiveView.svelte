@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import type { PublicLink, PublicSlide, PublicState, ReactionKind } from '@slidezap/protocol';
+  import type PhoneSlide from '#lib/phone/PhoneSlide.svelte';
   import { audience } from '#lib/i18n/audience/index.ts';
   import { common } from '#lib/i18n/common/index.ts';
   import type { PushedImages } from '#lib/rt/types.ts';
@@ -16,6 +18,8 @@
     slide: PublicSlide;
     pushed?: PushedImages | null | undefined;
     connected: boolean;
+    /** Draws the slide for a phone; null where the picture itself is shown. */
+    Drawing?: typeof PhoneSlide | null;
     onprevious: () => void;
     onnext: () => void;
     onlive: () => void;
@@ -29,6 +33,7 @@
     slide,
     pushed,
     connected,
+    Drawing = null,
     onprevious,
     onnext,
     onlive,
@@ -53,34 +58,74 @@
   }
   const hasPrevious = $derived(slide.n > 1);
   const hasNext = $derived(slide.n < room.maxSlideReached);
+
+  let drawn = $state<HTMLElement>();
+  // A drawn slide can be longer than the screen: the next one starts from its top, unless the
+  // person has already gone past it, to the links.
+  $effect.pre(() => {
+    void slide.n;
+    const box = untrack(() => drawn)?.getBoundingClientRect();
+    if (box && box.top < 0 && box.bottom > innerHeight / 3) window.scrollTo(0, 0);
+  });
 </script>
 
 <div class="ao-vivo">
   <div class="palco">
-    <div class="imagem">
-      <Slide
-        numero={slide.n}
-        titulo={slide.title}
-        largura={slide.w}
-        altura={slide.h}
-        {src}
-        preto={room.blackout ? t.blackout : null}
-      />
-      {#if src}
-        <!-- A second way in, for the finger; the button by the title is the accessible one. -->
-        <button type="button" class="toque" tabindex="-1" aria-hidden="true" onclick={touched}
-        ></button>
-      {/if}
-    </div>
-    <div class="cabeca">
-      <h1><span>{c.slide(slide.n)}</span> {slide.title}</h1>
-      {#if src}
-        <button type="button" class="ampliar" bind:this={zoomButton} onclick={onzoom}>
+    {#if Drawing && room.phone && slide.phone}
+      <div class="desenho" bind:this={drawn}>
+        <Drawing
+          layout={room.phone.layout}
+          colors={room.phone.colors}
+          content={slide.phone}
+          number={slide.n}
+          name={slide.title}
+          {src}
+          width={slide.w}
+          height={slide.h}
+        />
+      </div>
+      <div class="barra">
+        {#if hasPrevious}
+          <button type="button" aria-label={t.previous} onclick={onprevious}>
+            <Icone nome="seta-esquerda" />
+          </button>
+        {/if}
+        <button type="button" class="original" bind:this={zoomButton} onclick={onzoom}>
           <Icone nome="lupa" />
-          {t.tapToZoom}
+          {t.seeOriginal}
         </button>
-      {/if}
-    </div>
+        {#if hasNext}
+          <button type="button" aria-label={t.next} onclick={onnext}>
+            <Icone nome="seta-direita" />
+          </button>
+        {/if}
+      </div>
+    {:else}
+      <div class="imagem">
+        <Slide
+          numero={slide.n}
+          titulo={slide.title}
+          largura={slide.w}
+          altura={slide.h}
+          {src}
+          preto={room.blackout ? t.blackout : null}
+        />
+        {#if src}
+          <!-- A second way in, for the finger; the button by the title is the accessible one. -->
+          <button type="button" class="toque" tabindex="-1" aria-hidden="true" onclick={touched}
+          ></button>
+        {/if}
+      </div>
+      <div class="cabeca">
+        <h1><span>{c.slide(slide.n)}</span> {slide.title}</h1>
+        {#if src}
+          <button type="button" class="ampliar" bind:this={zoomButton} onclick={onzoom}>
+            <Icone nome="lupa" />
+            {t.tapToZoom}
+          </button>
+        {/if}
+      </div>
+    {/if}
     {#if !room.shareOn && !room.blackout && slide.n === room.slide}
       <p class="pausado">{t.paused}</p>
     {/if}
@@ -91,7 +136,7 @@
         <span class="atraso">{delay > 0 ? t.behindBy(delay) : t.aheadBy(-delay)}</span>
       </button>
     {/if}
-    {#if hasPrevious || hasNext}
+    {#if (hasPrevious || hasNext) && !(Drawing && slide.phone)}
       <nav aria-label={t.navigation}>
         {#if hasPrevious}
           <button type="button" onclick={onprevious}>
@@ -139,6 +184,28 @@
 
   .imagem {
     position: relative;
+  }
+
+  .desenho {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+  }
+
+  .barra {
+    display: flex;
+    background: var(--botao-secundario-fundo);
+    color: var(--papel);
+  }
+
+  .barra button {
+    flex: none;
+    width: 60px;
+    background: none;
+  }
+
+  .barra .original {
+    flex: 1;
   }
 
   .toque {

@@ -28,7 +28,7 @@ const en: Messages = {
         title: 'Speakers',
         list: [
           'Of the account: e-mail, name, password (kept protected; SlideZap never sees it) and, if you sign in with Google, the basic profile of the Google account. Also the account status, dates and usage counts.',
-          'Of the presentations: the slide images, titles, settings, links, notes and the questions and answers of the quiz. The PDF never leaves your computer.',
+          'Of the presentations: the slide images, the text and the colours read from them, how you chose to show them on phones, titles, settings, links, notes and the questions and answers of the quiz. The PDF never leaves your computer.',
           'While the room exists: a copy of the presentation and your display name, with the audience data above.',
           'Of the talks: code, title, dates, summary and report, with counts and link labels and, after a quiz, its questions and the nicknames on the podium.',
           'Reports about your talks.',
@@ -43,6 +43,7 @@ const en: Messages = {
         title: 'Other companies and other countries',
         text: [
           'SlideZap uses services of other companies for sign-in, to keep the data and to host, protect and deliver the site. The data described here goes through them or is kept with them.',
+          'When an account is created, one of them may check that a person is there, and not a robot. For that it reads signals of the browser and the IP address. SlideZap gets only the answer and does not keep it. The audience never goes through this.',
           'Those companies may log visits, with the IP address, under their own policies. Part of the data is processed outside Brazil, including in the United States.',
           'To know which companies they are, ask whoever runs this site.',
         ],
@@ -51,7 +52,7 @@ const en: Messages = {
         title: 'For how long',
         list: [
           'Account and presentations: until you delete them.',
-          'Slide images: erased after 90 days without use. Links and notes stay, and the PDF can be sent again.',
+          'Slide images: erased after 90 days without use. The text read from the slides, the links and the notes stay, and the PDF can be sent again.',
           'An open room left idle: ends by itself after 7 days.',
           'Links page and room data: 7 days after the talk ends. If the summary could not be saved yet, up to 7 days more.',
           'Talk summaries and reports, with the nicknames on a quiz podium: 12 months.',

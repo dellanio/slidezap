@@ -1,4 +1,5 @@
 import type { ConfigResponse } from '@slidezap/protocol';
+import { signupSiteKey } from '../auth/signupCheck.js';
 import { createDb } from '../db/index.js';
 import { cachedQuotaStatus } from '../quota/client.js';
 import { json } from './respond.js';
@@ -10,6 +11,7 @@ export const getConfig: Handler = async ({ env }) => {
   const quota = await cachedQuotaStatus(env);
   return json<ConfigResponse>({
     signupMode: config.signupMode,
+    signupCheck: signupSiteKey(env),
     roomsOpen: config.roomsOpen && !quota.roomsFull,
     uploadsOpen: config.uploadsOpen && !quota.storageFull,
   });
