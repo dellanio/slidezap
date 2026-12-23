@@ -23,6 +23,7 @@ const ptBR = {
   behindBy: (count: number) => (count === 1 ? '1 slide atrás' : `${count} slides atrás`),
   aheadBy: (count: number) => (count === 1 ? '1 slide à frente' : `${count} slides à frente`),
   tapToZoom: 'Toque para ampliar',
+  seeOriginal: 'Ver o slide original',
   zoomed: (slide: string) => `Slide ampliado. ${slide}`,
   zoomHint: 'Abra dois dedos ou toque duas vezes para ampliar.',
   newSlide: 'Há um slide novo',

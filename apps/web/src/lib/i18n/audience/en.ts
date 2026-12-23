@@ -25,6 +25,7 @@ const en: Messages = {
   behindBy: (count: number) => (count === 1 ? '1 slide behind' : `${count} slides behind`),
   aheadBy: (count: number) => (count === 1 ? '1 slide ahead' : `${count} slides ahead`),
   tapToZoom: 'Tap to enlarge',
+  seeOriginal: 'See the original slide',
   zoomed: (slide: string) => `Enlarged slide. ${slide}`,
   zoomHint: 'Spread two fingers or double tap to zoom.',
   newSlide: 'There is a new slide',

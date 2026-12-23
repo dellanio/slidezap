@@ -1,0 +1,328 @@
+/* Focus: as little as possible on the screen, and the largest text of all. */
+@font-face {
+  font-family: 'Hanken Grotesk';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/hanken-grotesk-latin-400-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Hanken Grotesk';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/hanken-grotesk-latin-700-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Hanken Grotesk';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('/fonts/hanken-grotesk-latin-800-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+.ph-focus {
+  gap: calc(var(--u) * 20);
+  justify-content: space-between;
+  padding: calc(var(--u) * 26) calc(var(--u) * 22);
+  background: #fff;
+  color: var(--dark);
+  font-family: 'Hanken Grotesk', 'Segoe UI', Arial, sans-serif;
+}
+
+.ph-focus .ph-title {
+  color: var(--strong);
+  font:
+    700 calc(var(--u) * 24) / 1.15 'Hanken Grotesk',
+    'Segoe UI',
+    Arial,
+    sans-serif;
+}
+
+.ph-focus .ph-intro {
+  margin-top: calc(var(--u) * 6);
+}
+
+.ph-focus :is(.ph-intro, .ph-detail, .ph-note, .ph-author) {
+  color: var(--quiet);
+}
+
+.ph-focus :is(.ph-body, .ph-intro) {
+  font-size: max(17px, calc(var(--u) * 19));
+  line-height: 1.42;
+}
+
+.ph-focus .ph-note {
+  font-size: 16px;
+}
+
+/* ---------------- cover */
+.ph-focus:is(.ph-cover, .ph-number, .ph-quote) {
+  justify-content: center;
+  gap: calc(var(--u) * 24);
+}
+
+.ph-focus.ph-cover .ph-title {
+  color: inherit;
+  font-size: calc(var(--u) * min(72 * var(--f), 610 / var(--l)));
+  font-weight: 800;
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+}
+
+.ph-focus.ph-cover .ph-more {
+  display: grid;
+  gap: calc(var(--u) * 24);
+}
+
+.ph-focus .ph-subtitle {
+  color: var(--strong);
+  font-size: calc(var(--u) * min(44 * max(var(--f), 0.6), 610 / var(--l)));
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+}
+
+.ph-focus.ph-cover .ph-body {
+  color: var(--quiet);
+  font-size: calc(var(--u) * 20);
+}
+
+/* ---------------- text */
+.ph-focus.ph-text {
+  justify-content: flex-start;
+}
+
+.ph-focus.ph-text .ph-title {
+  color: inherit;
+  font-size: calc(var(--u) * min(48 * max(var(--f), 0.6), 610 / var(--l)));
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.ph-focus.ph-text .ph-more {
+  display: grid;
+  gap: calc(var(--u) * 14);
+}
+
+.ph-focus.ph-text:not(:has(.ph-photo)) {
+  justify-content: center;
+}
+
+.ph-focus.ph-text:not(:has(.ph-photo)) .ph-title {
+  color: var(--strong);
+}
+
+.ph-focus.ph-text:not(:has(.ph-photo)) .ph-body {
+  font-size: max(18px, calc(var(--u) * 27 * var(--d)));
+  line-height: 1.34;
+}
+
+/* ---------------- topics */
+.ph-focus :is(.ph-list, .ph-rows, .ph-bars) {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: calc(var(--u) * 16);
+}
+
+.ph-focus .ph-list li {
+  display: grid;
+  gap: calc(var(--u) * 4);
+}
+
+.ph-focus .ph-item {
+  font-size: max(20px, calc(var(--u) * min(34 * var(--d), 610 / var(--l))));
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+
+.ph-focus .ph-detail {
+  font-size: max(17px, calc(var(--u) * 20 * var(--d)));
+  line-height: 1.32;
+}
+
+.ph-focus ol.ph-list li {
+  grid-template-columns: calc(var(--u) * 38) minmax(0, 1fr);
+  align-items: baseline;
+}
+
+.ph-focus ol.ph-list li > p {
+  grid-column: 2;
+}
+
+.ph-focus .ph-order {
+  color: var(--strong);
+  font-size: calc(var(--u) * 32);
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* ---------------- table */
+.ph-focus .ph-rows li {
+  display: grid;
+  gap: calc(var(--u) * 4);
+}
+
+.ph-focus .ph-rows .ph-name {
+  font-size: calc(var(--u) * 22);
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.ph-focus .ph-rows dl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: calc(var(--u) * 2) calc(var(--u) * 22);
+}
+
+.ph-focus .ph-rows div {
+  display: flex;
+  align-items: baseline;
+  gap: calc(var(--u) * 8);
+  font-size: calc(var(--u) * 19);
+}
+
+.ph-focus .ph-rows dt {
+  color: var(--quiet);
+  font-size: max(16px, calc(var(--u) * 17));
+}
+
+.ph-focus .ph-rows .amount dd {
+  color: var(--quiet);
+  font-size: calc(var(--u) * min(30, 220 / var(--v)));
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.ph-focus .ph-rows .main dd {
+  color: var(--strong);
+  font-size: calc(var(--u) * min(50, 290 / var(--v)));
+}
+
+/* ---------------- chart */
+.ph-focus .ph-bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: calc(var(--u) * 4) calc(var(--u) * 12);
+}
+
+.ph-focus .ph-bars .ph-name {
+  font-size: calc(var(--u) * 20);
+  line-height: 1.15;
+}
+
+.ph-focus .ph-bars .ph-amount {
+  grid-row: 2;
+  grid-column: 2;
+  min-width: calc(var(--u) * 54);
+  font-size: calc(var(--u) * min(36, 250 / var(--v)));
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  text-align: right;
+}
+
+.ph-focus .ph-bar {
+  grid-row: 2;
+  width: calc(var(--p) * 100%);
+  height: calc(var(--u) * 26);
+  background: var(--soft);
+}
+
+.ph-focus .top .ph-bar {
+  background: var(--strong);
+}
+
+.ph-focus .top .ph-amount {
+  color: var(--strong);
+}
+
+/* ---------------- number */
+.ph-focus .ph-value {
+  color: var(--strong);
+  font-size: calc(var(--u) * min(190, 570 / var(--v)));
+  font-weight: 800;
+  line-height: 0.85;
+  letter-spacing: -0.07em;
+}
+
+.ph-focus .ph-meaning {
+  font-size: calc(var(--u) * min(42 * max(var(--f), 0.6), 610 / var(--l)));
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+
+.ph-focus.ph-number .ph-note {
+  margin-top: calc(var(--u) * 22);
+}
+
+/* ---------------- two sides */
+.ph-focus .ph-sides {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: calc(var(--u) * 24);
+}
+
+.ph-focus .ph-side {
+  margin-bottom: calc(var(--u) * 8);
+  color: var(--quiet);
+  font:
+    800 calc(var(--u) * min(38, 610 / var(--l))) / 1.05 'Hanken Grotesk',
+    'Segoe UI',
+    Arial,
+    sans-serif;
+  letter-spacing: -0.035em;
+}
+
+.ph-focus .ph-sides section:last-child .ph-side {
+  color: var(--strong);
+}
+
+.ph-focus .ph-sides li {
+  padding: calc(var(--u) * 4) 0;
+  font-size: max(17px, calc(var(--u) * 24 * var(--d)));
+  line-height: 1.25;
+}
+
+/* ---------------- quote */
+.ph-focus .ph-words {
+  font-size: calc(var(--u) * min(54 * var(--d), 610 / var(--l)));
+  font-weight: 800;
+  line-height: 1.06;
+  letter-spacing: -0.035em;
+}
+
+.ph-focus .ph-author {
+  font-size: calc(var(--u) * 20);
+}
+
+/* ---------------- a table of words, with no amounts to stand out */
+.ph-focus .words .ph-name {
+  font-size: calc(var(--u) * 32);
+}
+
+.ph-focus .words div,
+.ph-focus .words dt {
+  font-size: calc(var(--u) * 22);
+}

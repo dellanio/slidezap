@@ -1,0 +1,435 @@
+/* Tiles: one idea in each piece, like a dashboard. */
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('/fonts/bricolage-grotesque-latin-800-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/bricolage-grotesque-latin-400-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+.ph-tiles {
+  --display: 800 1em/1 'Bricolage Grotesque', 'Trebuchet MS', Arial, sans-serif;
+
+  gap: calc(var(--u) * 10);
+  padding: calc(var(--u) * 10);
+  background: var(--tray);
+  color: var(--dark);
+  font-family: 'Bricolage Grotesque', 'Trebuchet MS', Arial, sans-serif;
+}
+
+.ph-tiles
+  :is(
+    .ph-lead,
+    .ph-photo,
+    .ph-value,
+    .ph-words,
+    .ph-author,
+    .ph-list li,
+    .ph-rows li,
+    .ph-sides section
+  ),
+.ph-tiles > :is(.ph-note, .ph-bars),
+.ph-tiles:not(.ph-cover, .ph-number) > .ph-more {
+  padding: calc(var(--u) * 18);
+  overflow: hidden;
+  border-radius: calc(var(--u) * 24);
+}
+
+.ph-tiles .ph-lead {
+  background: var(--dark);
+  color: #fff;
+}
+
+.ph-tiles .ph-title,
+.ph-tiles .ph-side,
+.ph-tiles .ph-subtitle,
+.ph-tiles .ph-meaning,
+.ph-tiles .ph-words {
+  font: var(--display);
+  letter-spacing: -0.03em;
+}
+
+.ph-tiles .ph-title {
+  font-size: calc(var(--u) * min(38 * max(var(--f), 0.6), 530 / var(--l)));
+}
+
+.ph-tiles .ph-intro {
+  margin-top: calc(var(--u) * 8);
+}
+
+.ph-tiles :is(.ph-body, .ph-intro) {
+  font-size: var(--body);
+  line-height: 1.4;
+}
+
+.ph-tiles > .ph-note,
+.ph-tiles.ph-number .ph-note {
+  background: #fff;
+  color: var(--dark);
+  font-size: 16px;
+}
+
+/* ---------------- cover */
+.ph-tiles.ph-cover .ph-lead {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  justify-content: flex-end;
+  background: var(--strong);
+  color: var(--on-strong);
+}
+
+.ph-tiles.ph-cover .ph-title {
+  font-size: calc(var(--u) * min(84 * var(--f), 530 / var(--l)));
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+}
+
+.ph-tiles.ph-cover .ph-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 10);
+}
+
+.ph-tiles.ph-cover .ph-more p {
+  flex: 1 1 calc(var(--u) * 140);
+  padding: calc(var(--u) * 18);
+  border-radius: calc(var(--u) * 24);
+}
+
+.ph-tiles .ph-subtitle {
+  background: var(--second);
+  color: var(--on-second);
+  font-size: calc(var(--u) * min(30 * max(var(--f), 0.75), 270 / var(--l)));
+}
+
+.ph-tiles.ph-cover .ph-body {
+  display: flex;
+  align-items: flex-end;
+  background: #fff;
+}
+
+/* ---------------- text */
+.ph-tiles.ph-text .ph-lead {
+  background: var(--strong);
+  color: var(--on-strong);
+}
+
+.ph-tiles.ph-text .ph-title {
+  font-size: calc(var(--u) * min(46 * max(var(--f), 0.6), 530 / var(--l)));
+}
+
+.ph-tiles.ph-text .ph-more {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: calc(var(--u) * 12);
+  background: #fff;
+}
+
+.ph-tiles.ph-text:not(:has(.ph-photo)) .ph-lead {
+  padding-top: calc(var(--u) * 80);
+}
+
+.ph-tiles.ph-text:not(:has(.ph-photo)) .ph-body {
+  font-size: max(17px, calc(var(--u) * 24 * var(--d)));
+}
+
+/* ---------------- topics and table */
+.ph-tiles :is(.ph-list, .ph-rows) {
+  display: grid;
+  flex: 1 0 auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(var(--u) * 10);
+}
+
+.ph-tiles :is(.ph-list, .ph-rows) li {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: calc(var(--u) * 8);
+  background: #fff;
+}
+
+.ph-tiles .ph-list li:nth-child(4n + 1) {
+  background: var(--strong);
+  color: var(--on-strong);
+}
+
+.ph-tiles .ph-list li:nth-child(4n + 3) {
+  background: var(--second);
+  color: var(--on-second);
+}
+
+.ph-tiles .wide {
+  grid-column: 1 / -1;
+}
+
+.ph-tiles .ph-item {
+  font: var(--display);
+  font-size: max(18px, calc(var(--u) * min(23 * var(--d), 260 / var(--l))));
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.ph-tiles .wide .ph-item {
+  font-size: max(18px, calc(var(--u) * min(29 * var(--d), 530 / var(--l))));
+}
+
+.ph-tiles .ph-detail {
+  font-size: max(16px, calc(var(--u) * 19 * var(--d)));
+  line-height: 1.3;
+}
+
+.ph-tiles .ph-order {
+  font: var(--display);
+  font-size: calc(var(--u) * 40);
+  line-height: 0.85;
+}
+
+.ph-tiles .ph-rows li {
+  padding: calc(var(--u) * 16);
+}
+
+.ph-tiles .ph-rows li:is(:nth-child(4n + 1), :nth-child(4n)) {
+  background: var(--strong);
+  color: var(--on-strong);
+}
+
+.ph-tiles .ph-rows li:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.ph-tiles .ph-rows .ph-name {
+  font: var(--display);
+  font-size: calc(var(--u) * 21);
+  line-height: 1.1;
+}
+
+.ph-tiles .ph-rows dl {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 4);
+}
+
+.ph-tiles .ph-rows div {
+  font-size: max(16px, calc(var(--u) * 17));
+  line-height: 1.25;
+}
+
+.ph-tiles .ph-rows :is(dt, dd) {
+  display: inline;
+}
+
+.ph-tiles .ph-rows dt:not(:empty)::after {
+  content: ': ';
+}
+
+.ph-tiles .ph-rows .main {
+  order: 1;
+  margin-top: calc(var(--u) * 8);
+}
+
+.ph-tiles .ph-rows .main :is(dt, dd) {
+  display: block;
+}
+
+.ph-tiles .ph-rows .main dt::after {
+  content: none;
+}
+
+.ph-tiles .ph-rows .main dd {
+  font: var(--display);
+  font-size: calc(var(--u) * min(52, 230 / var(--v)));
+  letter-spacing: -0.04em;
+}
+
+/* ---------------- chart */
+.ph-tiles .ph-bars {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: calc(var(--u) * 10);
+  background: #fff;
+}
+
+.ph-tiles .ph-bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: calc(var(--u) * 4) calc(var(--u) * 12);
+}
+
+.ph-tiles .ph-bars .ph-name {
+  font-size: calc(var(--u) * 19);
+}
+
+.ph-tiles .ph-bars .ph-amount {
+  font: var(--display);
+  font-size: calc(var(--u) * min(27, 230 / var(--v)));
+  letter-spacing: -0.03em;
+}
+
+.ph-tiles .ph-bar {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  width: calc(var(--p) * 100%);
+  min-width: calc(var(--u) * 6);
+  height: calc(var(--u) * 16);
+  border-radius: calc(var(--u) * 14);
+  background: var(--soft);
+}
+
+.ph-tiles .top .ph-bar {
+  background: var(--second);
+}
+
+.ph-tiles .ph-bars.upright {
+  flex-direction: row;
+  align-items: stretch;
+  min-height: calc(var(--u) * 360);
+  gap: calc(var(--u) * 7);
+}
+
+.ph-tiles .ph-bars.upright li {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 6);
+}
+
+.ph-tiles .upright li::before {
+  flex: calc(1 - var(--p)) 0 0;
+  order: -2;
+  content: '';
+}
+
+.ph-tiles .upright .ph-amount {
+  order: -1;
+}
+
+.ph-tiles .upright .ph-bar {
+  flex: var(--p) 0 0;
+  width: 100%;
+  height: auto;
+}
+
+.ph-tiles .upright .ph-name {
+  order: 1;
+}
+
+/* ---------------- number */
+.ph-tiles .ph-value {
+  display: flex;
+  flex: 1.3 0 auto;
+  align-items: center;
+  background: var(--strong);
+  color: var(--on-strong);
+  font: var(--display);
+  font-size: calc(var(--u) * min(172, 500 / var(--v)));
+  line-height: 0.85;
+  letter-spacing: -0.06em;
+}
+
+.ph-tiles.ph-number .ph-more {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: calc(var(--u) * 10);
+}
+
+.ph-tiles.ph-number .ph-more > p {
+  padding: calc(var(--u) * 18);
+  border-radius: calc(var(--u) * 24);
+}
+
+.ph-tiles .ph-meaning {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: flex-end;
+  background: #fff;
+  font-size: calc(var(--u) * min(42 * max(var(--f), 0.6), 530 / var(--l)));
+}
+
+.ph-tiles.ph-number .ph-note {
+  background: var(--dark);
+  color: #fff;
+}
+
+/* ---------------- two sides */
+.ph-tiles .ph-sides {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: calc(var(--u) * 10);
+}
+
+.ph-tiles .ph-sides section {
+  flex: 1 0 auto;
+  background: #fff;
+}
+
+.ph-tiles .ph-sides section:last-child {
+  background: var(--strong);
+  color: var(--on-strong);
+}
+
+.ph-tiles .ph-side {
+  margin-bottom: calc(var(--u) * 12);
+  font-size: calc(var(--u) * min(36, 530 / var(--l)));
+}
+
+.ph-tiles .ph-sides li {
+  padding: calc(var(--u) * 5) 0;
+  font-size: max(16px, calc(var(--u) * 21 * var(--d)));
+  line-height: 1.25;
+}
+
+/* ---------------- quote */
+.ph-tiles .ph-words {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  justify-content: center;
+  background: var(--strong);
+  color: var(--on-strong);
+  font-size: calc(var(--u) * min(50 * var(--d), 530 / var(--l)));
+  line-height: 1.04;
+}
+
+.ph-tiles .ph-words::before {
+  height: 0.5em;
+  content: '“';
+  font-size: 2.2em;
+}
+
+.ph-tiles .ph-author {
+  background: #fff;
+  font-size: calc(var(--u) * 20);
+}
+
+/* ---------------- a table of words, with no amounts to stand out */
+.ph-tiles .words .ph-name {
+  font-size: calc(var(--u) * 26);
+}
+
+.ph-tiles .words div,
+.ph-tiles .words dt {
+  font-size: calc(var(--u) * 19);
+}

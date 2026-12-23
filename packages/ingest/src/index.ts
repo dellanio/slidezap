@@ -1,7 +1,7 @@
 /**
  * Reads a PDF in the presenter's browser. The file never leaves the computer: only the rendered
- * images, the text and the links of the slides do. pdf.js is reached through a dynamic import alone, so that pages
- * which merely import this module do not download it.
+ * images, the text and the links of the slides do. pdf.js is reached through a dynamic import
+ * alone, so that pages which merely import this module do not download it.
  */
 import { preflight } from './preflight.js';
 import type {
