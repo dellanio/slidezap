@@ -19,12 +19,30 @@ describe('locale', () => {
     expect(element.lang).toBe('en');
   });
 
+  it('takes the language of the address over the browser and over a choice made before', async () => {
+    const { initLocale, locale, element } = await load({ getItem: () => 'en' }, ['en-US']);
+    initLocale('pt-BR');
+    expect(locale.current).toBe('pt-BR');
+    expect(element.lang).toBe('pt-BR');
+    // Back on a page with a single address, the choice counts again.
+    initLocale();
+    expect(locale.current).toBe('en');
+  });
+
   it('remembers a manual choice', async () => {
     const setItem = vi.fn();
     const { setLocale, element } = await load({ setItem });
     setLocale('en');
     expect(setItem).toHaveBeenCalledWith('slidezap.locale', 'en');
     expect(element.lang).toBe('en');
+  });
+
+  it('remembers the language of a link without changing the page being left', async () => {
+    const setItem = vi.fn();
+    const { rememberLocale, locale } = await load({ setItem });
+    rememberLocale('en');
+    expect(setItem).toHaveBeenCalledWith('slidezap.locale', 'en');
+    expect(locale.current).toBe('pt-BR');
   });
 
   it('works when storage is blocked', async () => {
@@ -47,6 +65,18 @@ describe('locale', () => {
     setLocale('en');
     expect(messages().hello).toBe('Olá');
     await vi.waitFor(() => expect(messages().hello).toBe('Hello'));
+    expect(loadEn).toHaveBeenCalledOnce();
+  });
+
+  it('has English ready for the first drawing when it is loaded before', async () => {
+    const { defineMessages, initLocale } = await load({});
+    const { loadEnglish } = await import('./english.ts');
+    const loadEn = vi.fn(async () => ({ default: { hello: 'Hello' } }));
+    const messages = defineMessages({ hello: 'Olá' }, loadEn);
+    await loadEnglish(messages);
+    expect(messages().hello).toBe('Olá');
+    initLocale('en');
+    expect(messages().hello).toBe('Hello');
     expect(loadEn).toHaveBeenCalledOnce();
   });
 });

@@ -1,9 +1,10 @@
 <script lang="ts">
   import { LIMITS, parseCode, type FlagReason } from '@slidezap/protocol';
   import { tick } from 'svelte';
-  import { resolve } from '$app/paths';
   import { page } from '$app/state';
+  import { locale } from '#lib/i18n/locale.svelte.ts';
   import { site } from '#lib/i18n/site/index.ts';
+  import { PAGES } from '#lib/site/addresses.ts';
   import { publicApi } from '#lib/site/publicApi.ts';
   import { sendReport, type ReportOutcome } from '#lib/site/report.ts';
   import Aviso from '#lib/ui/Aviso.svelte';
@@ -61,7 +62,7 @@
   <meta name="description" content={t.description} />
 </svelte:head>
 
-<Topo href={resolve('/(site)')} />
+<Topo />
 
 <main>
   <div class="abertura">
@@ -76,7 +77,7 @@
 
   {#if outcome === 'sent'}
     <div class="corpo">
-      <Botao href={resolve('/(site)')}>{t.home}</Botao>
+      <Botao href={PAGES.home[locale.current]}>{t.home}</Botao>
     </div>
   {:else}
     <form class="corpo" onsubmit={submit} novalidate>

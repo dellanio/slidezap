@@ -21,6 +21,7 @@
   import { locale } from '#lib/i18n/locale.svelte.ts';
   import { panel } from '#lib/i18n/panel/index.ts';
   import ConfirmEmail from '#lib/panel/ConfirmEmail.svelte';
+  import { PAGES } from '#lib/site/addresses.ts';
   import Aviso from '#lib/ui/Aviso.svelte';
   import Botao from '#lib/ui/Botao.svelte';
   import Campo from '#lib/ui/Campo.svelte';
@@ -34,6 +35,7 @@
   const MODES: Record<string, Mode> = { criar: 'signup', recuperar: 'reset', confirmar: 'verify' };
 
   const t = $derived(panel().auth);
+  const home = $derived(PAGES.home[locale.current]);
   const google = PUBLIC_GOOGLE_LOGIN === 'on';
   const asked = MODES[page.url.searchParams.get('modo') ?? ''] ?? 'signin';
 
@@ -162,12 +164,14 @@
 <main class="entrar">
   <div class="chamada">
     <!-- A full load: the site has its own content policy. -->
-    <a class="marca" href={resolve('/(site)')}><Logo /></a>
+    <!-- eslint-disable svelte/no-navigation-without-resolve -- no base path here -->
+    <a class="marca" href={home}><Logo /></a>
     <h1 bind:this={heading} tabindex="-1">{title}</h1>
     <div class="exemplo" aria-hidden="true">
       <Slide numero={1} titulo={t.exampleSlide} />
     </div>
-    <p class="plateia">{t.watching} <a href={resolve('/(site)')}>{t.typeCode}</a></p>
+    <p class="plateia">{t.watching} <a href={home}>{t.typeCode}</a></p>
+    <!-- eslint-enable svelte/no-navigation-without-resolve -->
   </div>
 
   <div class="formulario">

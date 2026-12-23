@@ -1,6 +1,8 @@
 import { LIMITS } from '@slidezap/protocol';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
+import { initLocale } from '../i18n/locale.svelte.ts';
+import { legal } from '../i18n/site/legal/index.ts';
 import en from '../i18n/site/legal/en.ts';
 import ptBR from '../i18n/site/legal/pt-BR.ts';
 import LegalPage from './LegalPage.svelte';
@@ -44,6 +46,28 @@ describe('legal texts', () => {
     ]) {
       expect(text).toMatch(new RegExp(`\\b${number}\\b`));
     }
+  });
+
+  it('is found by search engines in each language, at an address of its own', async () => {
+    const props = { document: 'privacy', contact: '', origin } as const;
+    const alternates = [
+      '<link rel="alternate" hreflang="pt-BR" href="https://slides.example/privacidade"/>',
+      '<link rel="alternate" hreflang="en" href="https://slides.example/en/privacy"/>',
+      '<link rel="alternate" hreflang="x-default" href="https://slides.example/privacidade"/>',
+    ];
+    await legal.load();
+    for (const [locale, t, own] of [
+      ['pt-BR', ptBR, '/privacidade'],
+      ['en', en, '/en/privacy'],
+    ] as const) {
+      initLocale(locale);
+      const { head, body } = render(LegalPage, { props });
+      expect(body).toContain(t.privacy.intro);
+      expect(head).toContain(`<link rel="canonical" href="https://slides.example${own}"/>`);
+      expect(head).toContain(`type="text/markdown" href="${own}.md"`);
+      for (const link of alternates) expect(head).toContain(link);
+    }
+    initLocale('pt-BR');
   });
 
   it.each(['privacy', 'terms'] as const)('%s: shows the contact it was built with', (document) => {

@@ -32,10 +32,12 @@
   } from '#lib/panel/deletion.ts';
   import PanelTop from '#lib/panel/PanelTop.svelte';
   import { signOutAndLeave } from '#lib/panel/signOut.ts';
+  import { PAGES } from '#lib/site/addresses.ts';
   import Aviso from '#lib/ui/Aviso.svelte';
   import Bloco from '#lib/ui/Bloco.svelte';
   import Botao from '#lib/ui/Botao.svelte';
   import Campo from '#lib/ui/Campo.svelte';
+  import Rodape from '#lib/ui/Rodape.svelte';
 
   /** What the person types, and what the contract of `DELETE /api/me` expects. */
   const WORD = 'EXCLUIR';
@@ -286,7 +288,7 @@
     <Bloco class="dados">
       <p role="status">{remove.doneBody}</p>
       <!-- A full load: the site has its own content policy. -->
-      <Botao href={resolve('/(site)')} data-sveltekit-reload>{remove.home}</Botao>
+      <Botao href={PAGES.home[locale.current]} data-sveltekit-reload>{remove.home}</Botao>
     </Bloco>
   {:else if phase === 'resume'}
     <Bloco class="dados">
@@ -351,6 +353,8 @@
     </Bloco>
   {/if}
 </main>
+
+<Rodape />
 
 <style>
   main {

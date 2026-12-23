@@ -15,16 +15,9 @@
   let { document: which, contact, origin }: Props = $props();
   const t = $derived(legal());
   const page = $derived(t[which]);
-  const path = $derived(which === 'privacy' ? '/privacidade' : '/termos');
 </script>
 
-<Seo
-  title="{page.title} · SlideZap"
-  description={page.description}
-  {origin}
-  {path}
-  markdown="{path}.md"
-/>
+<Seo page={which} title="{page.title} · SlideZap" description={page.description} {origin} />
 
 <Topo />
 

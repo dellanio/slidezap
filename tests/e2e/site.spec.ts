@@ -17,12 +17,22 @@ const ADMIN = { authorization: 'Bearer owner' };
 
 const WIDTHS = [360, 390, 768, 1280, 1920];
 const LANGUAGES = ['pt-BR', 'en'] as const;
+/** Address and title: the pages search engines find have one address per language. */
 const PUBLIC_PAGES = {
-  '/': ['O celular já está na mão', 'The audience already has a phone'],
-  '/privacidade': ['Política de privacidade', 'Privacy policy'],
-  '/termos': ['Termos de uso', 'Terms of use'],
-  '/denunciar': ['Denunciar uma sala', 'Report a room'],
-  '/nao-existe': ['Página não encontrada', 'Page not found'],
+  'pt-BR': {
+    '/': 'O celular já está na mão',
+    '/privacidade': 'Política de privacidade',
+    '/termos': 'Termos de uso',
+    '/denunciar': 'Denunciar uma sala',
+    '/nao-existe': 'Página não encontrada',
+  },
+  en: {
+    '/en': 'The audience already has a phone',
+    '/en/privacy': 'Privacy policy',
+    '/en/terms': 'Terms of use',
+    '/denunciar': 'Report a room',
+    '/nao-existe': 'Page not found',
+  },
 } as const;
 
 test.afterAll(closeImageBrowser);
@@ -166,6 +176,8 @@ test('search engines and assistants find the public pages, and only them', async
     ['/sitemap.xml', 'xml'],
     ['/index.md', 'text/markdown; charset=utf-8'],
     ['/privacidade.md', 'text/markdown; charset=utf-8'],
+    ['/en.md', 'text/markdown; charset=utf-8'],
+    ['/en/privacy.md', 'text/markdown; charset=utf-8'],
     ['/og.png', 'image/png'],
     ['/icon-512.png', 'image/png'],
   ] as const) {
@@ -176,14 +188,30 @@ test('search engines and assistants find the public pages, and only them', async
 
   const sitemap = await (await request.get('/sitemap.xml')).text();
   const listed = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(([, url = '']) => url);
-  expect(listed).toHaveLength(3);
+  expect(listed).toHaveLength(6);
+  const alternates = new Map<string, string[]>();
   for (const url of listed) {
     const { pathname } = new URL(url);
     const response = await request.get(pathname);
     expect(response.status(), pathname).toBe(200);
     expect(response.headers()['x-robots-tag'], pathname).toBeUndefined();
     expect(response.headers()['link'], pathname).toContain('rel="alternate"');
-    expect(await response.text(), pathname).toContain(`<link rel="canonical" href="${url}"`);
+    const html = await response.text();
+    expect(html, pathname).toContain(`<link rel="canonical" href="${url}"`);
+    // In its language as it is served, before any script runs.
+    const language = pathname.startsWith('/en') ? 'en' : 'pt-BR';
+    expect(html, pathname).toContain(`<html lang="${language}"`);
+    expect(html, pathname).toContain(`hreflang="${language}" href="${url}"`);
+    const links = [...html.matchAll(/hreflang="([^"]+)" href="(https?:[^"]+)"/g)];
+    alternates.set(
+      url,
+      links.map(([, code, href]) => `${code} ${href}`),
+    );
+  }
+  // Two pages that do not name each other are not taken as translations.
+  for (const [url, links] of alternates) {
+    expect(links, url).toHaveLength(3);
+    for (const link of links) expect(alternates.get(link.split(' ')[1] ?? ''), url).toEqual(links);
   }
   for (const path of ['/entrar', '/app', '/denunciar', '/j/ABCD', '/screen']) {
     const response = await request.get(path);
@@ -191,6 +219,52 @@ test('search engines and assistants find the public pages, and only them', async
   }
   expect((await request.get('/nao-existe')).status()).toBe(404);
   expect((await request.get('/nao-existe.md')).status()).toBe(404);
+});
+
+test('each address keeps its language, whatever the browser asks for', async ({ browser }) => {
+  for (const locale of ['pt-BR', 'en-US']) {
+    const context = await browser.newContext({ locale });
+    const page = await context.newPage();
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    page.on('console', (message) => {
+      if (message.type() === 'error') errors.push(message.text());
+    });
+    for (const [language, path, title] of [
+      ['pt-BR', '/', PUBLIC_PAGES['pt-BR']['/']],
+      ['en', '/en', PUBLIC_PAGES.en['/en']],
+    ] as const) {
+      await page.goto(path, { waitUntil: 'networkidle' });
+      await expect(heading(page, new RegExp(title))).toBeVisible();
+      await expect(page.locator('html')).toHaveAttribute('lang', language);
+    }
+    expect(errors, locale).toEqual([]);
+    await context.close();
+  }
+});
+
+test('the language links lead to the same page, and the choice stays for the others', async ({
+  page,
+}) => {
+  // A click before the scripts run still leads there, but nothing remembers the choice.
+  await page.goto('/privacidade', { waitUntil: 'networkidle' });
+  await page.getByRole('link', { name: 'English' }).click();
+  await expect(page).toHaveURL('/en/privacy');
+  await expect(heading(page, 'Privacy policy')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'English' })).toHaveAttribute('aria-current', 'page');
+
+  // The name of the site and the footer stay in the language being read.
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Terms of use' }).click();
+  await expect(page).toHaveURL('/en/terms');
+  await page.getByRole('banner').getByRole('link').first().click();
+  await expect(page).toHaveURL('/en');
+
+  // A page with a single address follows the choice, and changes in place.
+  await page.goto('/denunciar');
+  await expect(heading(page, 'Report a room')).toBeVisible();
+  await page.getByRole('button', { name: 'Português' }).click();
+  await expect(heading(page, 'Denunciar uma sala')).toBeVisible();
+  await expect(page).toHaveURL('/denunciar');
 });
 
 test('the home page offers to create an account when sign-up is open', async ({ page }) => {
@@ -226,13 +300,13 @@ test('privacy and terms say who to reach, or that nobody said', async ({ page })
 
 test('[S4] the public pages never scroll sideways, in both languages', async ({ browser }) => {
   test.setTimeout(180_000);
-  for (const [index, language] of LANGUAGES.entries()) {
+  for (const language of LANGUAGES) {
     const context = await browser.newContext();
     const page = await context.newPage();
     await inLanguage(page, language);
-    for (const [path, titles] of Object.entries(PUBLIC_PAGES)) {
+    for (const [path, title] of Object.entries(PUBLIC_PAGES[language])) {
       await page.goto(path);
-      await expect(heading(page, new RegExp(titles[index] ?? ''))).toBeVisible();
+      await expect(heading(page, new RegExp(title))).toBeVisible();
       for (const width of WIDTHS) {
         await page.setViewportSize({ width, height: 900 });
         expect(await layoutProblems(page), `${path} ${language} ${width}`).toEqual([]);
@@ -244,14 +318,14 @@ test('[S4] the public pages never scroll sideways, in both languages', async ({ 
 
 test('[S6] the public pages have no serious accessibility fault', async ({ browser }) => {
   test.setTimeout(120_000);
-  for (const [index, language] of LANGUAGES.entries()) {
+  for (const language of LANGUAGES) {
     for (const width of [390, 1280]) {
       const context = await browser.newContext({ viewport: { width, height: 900 } });
       const page = await context.newPage();
       await inLanguage(page, language);
-      for (const [path, titles] of Object.entries(PUBLIC_PAGES)) {
+      for (const [path, title] of Object.entries(PUBLIC_PAGES[language])) {
         await page.goto(path);
-        await expect(heading(page, new RegExp(titles[index] ?? ''))).toBeVisible();
+        await expect(heading(page, new RegExp(title))).toBeVisible();
         expect(await seriousViolations(page), `${path} ${language} ${width}`).toEqual([]);
       }
       await context.close();

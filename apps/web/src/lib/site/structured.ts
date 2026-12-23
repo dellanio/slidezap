@@ -1,8 +1,10 @@
+import type { Locale } from '../i18n/detect.ts';
 import type { Messages } from '../i18n/site/pt-BR.ts';
+import { PAGES } from './addresses.ts';
 import { questionsOf, stepsOf } from './content.ts';
 
 /** The schema.org description of the site, only with what the home page also shows. */
-export function structuredData(origin: string, t: Messages): object {
+export function structuredData(origin: string, t: Messages, locale: Locale): object {
   const home = `${origin}/`;
   const organization = { '@id': `${home}#organization` };
   return {
@@ -42,7 +44,8 @@ export function structuredData(origin: string, t: Messages): object {
       },
       {
         '@type': 'FAQPage',
-        '@id': `${home}#faq`,
+        '@id': `${origin}${PAGES.home[locale]}#faq`,
+        inLanguage: locale,
         mainEntity: questionsOf(t).map(({ question, answer }) => ({
           '@type': 'Question',
           name: question,
