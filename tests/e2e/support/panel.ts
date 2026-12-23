@@ -49,6 +49,8 @@ export class Painel {
   }
 
   async close(): Promise<void> {
+    // A simulated answer still on its way would fail a test that is already over.
+    await this.page.unrouteAll({ behavior: 'ignoreErrors' });
     await this.context.close();
   }
 
