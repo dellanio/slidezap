@@ -57,6 +57,12 @@ const ptBR = {
   copyAll: 'Copiar todos',
   copied: 'Links copiados.',
   copyFailed: 'Não deu para copiar. Selecione o texto abaixo e copie.',
+  takeSlides: 'Baixar os slides em PDF',
+  makingPdf: (done: number, total: number) => `Montando o PDF: slide ${done} de ${total}`,
+  pdfReady: 'PDF pronto. Se ele não apareceu, toque em Salvar.',
+  savePdf: 'Salvar o PDF',
+  sharePdf: 'Enviar o PDF',
+  pdfFailed: 'Não deu para montar o PDF. Confira a internet e tente de novo.',
   madeWith: 'Feito com SlideZap',
 };
 

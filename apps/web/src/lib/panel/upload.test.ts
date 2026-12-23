@@ -129,7 +129,7 @@ const deck = (over: Partial<Deck> = {}): Deck => ({
   imagesState: 'uploading',
   slides: [],
   plannedMinutes: null,
-  settings: { theme: 'ultravioleta', reactions: ['clap'] },
+  settings: { theme: 'ultravioleta', reactions: ['clap'], download: true },
   linkCount: 0,
   createdAt: 0,
   updatedAt: 0,
@@ -159,6 +159,7 @@ function setup(options: {
   store?: Store;
   fingerprint?: string;
   phone?: DeckPhone;
+  download?: boolean;
 }) {
   const pages = options.pages ?? 2;
   const sent: string[] = [];
@@ -193,6 +194,7 @@ function setup(options: {
     wait: noWait,
     fallbackTitle: (n) => `Slide ${n}`,
     defaultTitle: () => 'Apresentação',
+    download: options.download ?? true,
     ingest: {
       inspectPdf: async () => ({ ok: true, pages }),
       fingerprint: async () => options.fingerprint ?? 'fp',
@@ -222,7 +224,11 @@ describe('upload job', () => {
   it('creates the deck, sends everything, then links and finish', async () => {
     const { api, sent, states, job, store } = setup({});
     await job().start();
-    expect(api.createDeck).toHaveBeenCalledWith({ title: 'Minha palestra', slideCount: 2 });
+    expect(api.createDeck).toHaveBeenCalledWith({
+      title: 'Minha palestra',
+      slideCount: 2,
+      download: true,
+    });
     expect(sent.sort()).toEqual(['1:1280', '1:1920', '2:1280', '2:1920']);
     expect(api.patchDeck).toHaveBeenCalledWith('deck1', { rev: 4, links: [link] });
     expect(api.finishDeck).toHaveBeenCalledOnce();
@@ -237,6 +243,12 @@ describe('upload job', () => {
     expect(matchFile(store, 'fp', 'deck1')).toBe('same');
     const fractions = states.flatMap((state) => ('fraction' in state ? [state.fraction] : []));
     expect(fractions).toEqual([...fractions].sort((a, b) => a - b));
+  });
+
+  it('keeps the slides from being downloaded when the presenter said so', async () => {
+    const { api, job } = setup({ download: false });
+    await job().start();
+    expect(api.createDeck).toHaveBeenCalledWith(expect.objectContaining({ download: false }));
   });
 
   it('carries an unfinished upload on when the same file is chosen again', async () => {

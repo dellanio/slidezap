@@ -51,6 +51,11 @@ export function slideImage(
   );
 }
 
+/** The slides that go into the file: none without permission, nor one whose image was kept back. */
+export function slidesToTake(room: PublicState): PublicSlide[] {
+  return room.download ? room.slides.filter((slide) => slide.h1920 !== null) : [];
+}
+
 /** Only web addresses become links; the server already refuses the others. */
 export function safeLinks(links: readonly PublicLink[]): PublicLink[] {
   return links.filter((link) => /^https?:\/\//i.test(link.url));

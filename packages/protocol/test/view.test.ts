@@ -132,6 +132,21 @@ describe('viewFor', () => {
     expect(view.links).toHaveLength(2);
   });
 
+  it('offers the slides to take away to the phones alone, and only after the end', () => {
+    const open = { ...deck, download: true };
+    const over = run(goto(2), { type: 'end' });
+    expect(viewFor('audience', over, open).download).toBe(true);
+    expect(viewFor('audience', run(goto(2)), open)).not.toHaveProperty('download');
+    for (const kept of [deck, { ...deck, download: false }]) {
+      expect(viewFor('audience', over, kept)).not.toHaveProperty('download');
+    }
+    for (const role of ['screen', 'remote'] as const) {
+      expect(viewFor(role, over, open)).not.toHaveProperty('download');
+    }
+    // The permission adds no slide to what the talk had shown.
+    expect(viewFor('audience', over, open).slides).toHaveLength(2);
+  });
+
   it('stays under 10 KB with 40 slides and 40 links', () => {
     const big = makeDeck(40, 40);
     const state = applyCommand(makeState(big), goto(40), { now: 2_000 }).state;

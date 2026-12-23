@@ -222,8 +222,9 @@ the code was designed around. They change: check the vendors' pages.
 
 SlideZap estimates its own Cloudflare usage. At 80% of the daily requests or rows it opens no new
 room, and at 80% of the storage it takes no upload; talks already on air go on. It is an estimate:
-it does not see other Workers of the same account, static files, the panel's own API calls or
-Durable Object duration. Watch the Cloudflare dashboard, especially at first. The rough planning
+it does not see other Workers of the same account, static files, the panel's own API calls, the
+images of the slides that people download after a talk (one request per slide) or Durable Object
+duration. Watch the Cloudflare dashboard, especially at first. The rough planning
 figure is about 14 one-hour talks with 150 people a day; it has not been measured in production.
 
 ### Ceilings of one room

@@ -167,6 +167,16 @@ describe('deck bodies', () => {
     }
   });
 
+  it('takes the permission to download the slides, and only as yes or no', () => {
+    const settings = { theme: 'escura', reactions: ['clap'] };
+    for (const download of [true, false]) {
+      expect(ok(deckCreateSchema, { title: 'T', slideCount: 1, download })).toBe(true);
+      expect(patch({ settings: { ...settings, download } })).toBe(true);
+    }
+    expect(ok(deckCreateSchema, { title: 'T', slideCount: 1, download: 'yes' })).toBe(false);
+    expect(patch({ settings: { ...settings, download: 1 } })).toBe(false);
+  });
+
   it('requires rev and at least one change', () => {
     expect(patch({})).toBe(false);
     expect(ok(deckPatchSchema, { title: 'T' })).toBe(false);

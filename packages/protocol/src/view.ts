@@ -72,9 +72,15 @@ function publicView(state: RoomState, deck: RoomDeck, phone?: RoomPhone): Public
   };
 }
 
-/** The only view that carries the phone layout: the big screen and the control never use it. */
+/**
+ * The only view that carries the phone layout and the permission to download: the big screen and
+ * the control never use them.
+ */
 function audienceView(state: RoomState, deck: RoomDeck): PublicState {
-  return publicView(state, deck, deck.phone);
+  return {
+    ...publicView(state, deck, deck.phone),
+    ...(state.status === 'ended' && deck.download && { download: true }),
+  };
 }
 
 function stageView(state: RoomState, deck: RoomDeck): StageState {

@@ -16,6 +16,8 @@ export interface DeckDraft {
   minutes: string;
   theme: Theme;
   reactions: ReactionKind[];
+  /** The audience may take the slides away after the talk. */
+  download: boolean;
   links: DeckLink[];
   notes: Notes;
 }
@@ -28,6 +30,7 @@ export function draftOf(deck: Deck, links: DeckLink[], notes: Notes): DeckDraft 
     minutes: deck.plannedMinutes === null ? '' : String(deck.plannedMinutes),
     theme: deck.settings.theme,
     reactions: ordered(deck.settings.reactions),
+    download: deck.settings.download,
     links: links.map((link) => ({ ...link })),
     notes: { ...notes },
   };
@@ -74,8 +77,13 @@ export function patchOf(base: DeckDraft, draft: DeckDraft): Omit<DeckPatchReques
   if (draft.minutes.trim() !== base.minutes) {
     patch.plannedMinutes = parseMinutes(draft.minutes) ?? null;
   }
-  if (draft.theme !== base.theme || draft.reactions.join() !== base.reactions.join()) {
-    patch.settings = { theme: draft.theme, reactions: ordered(draft.reactions) };
+  if (
+    draft.theme !== base.theme ||
+    draft.reactions.join() !== base.reactions.join() ||
+    draft.download !== base.download
+  ) {
+    const { theme, download } = draft;
+    patch.settings = { theme, reactions: ordered(draft.reactions), download };
   }
   if (!sameLinks(base.links, draft.links)) patch.links = draft.links;
   if (!sameNotes(base.notes, draft.notes)) patch.notes = Object.fromEntries(written(draft.notes));
@@ -119,6 +127,7 @@ export function rebase(base: DeckDraft, draft: DeckDraft, next: DeckDraft): Deck
     minutes: pick(base.minutes, draft.minutes, next.minutes),
     theme: pick(base.theme, draft.theme, next.theme),
     reactions: draft.reactions.join() === base.reactions.join() ? next.reactions : draft.reactions,
+    download: pick(base.download, draft.download, next.download),
     links,
     notes,
   };

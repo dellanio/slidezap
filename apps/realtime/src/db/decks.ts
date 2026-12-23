@@ -32,6 +32,7 @@ const quizPath = (deckId: string) => `${deckPath(deckId)}/private/quiz`;
 const phonePath = (deckId: string) => `${deckPath(deckId)}/private/phone`;
 
 function toDeck({ id, data }: StoredDoc): Deck {
+  const settings = data['settings'] as DeckPatchRequest['settings'] & object;
   return {
     id,
     title: String(data['title']),
@@ -40,7 +41,8 @@ function toDeck({ id, data }: StoredDoc): Deck {
     imagesState: data['imagesState'] as ImagesState,
     slides: data['slides'] as SlideImage[],
     plannedMinutes: data['plannedMinutes'] as number | null,
-    settings: data['settings'] as Deck['settings'],
+    // Older presentations have no answer about downloads: their presenter was never asked.
+    settings: { ...settings, download: settings.download ?? false },
     linkCount: Number(data['linkCount']),
     createdAt: millis(data['createdAt']) ?? 0,
     updatedAt: millis(data['updatedAt']) ?? 0,
@@ -186,7 +188,11 @@ export function deckStore(db: Firestore) {
           imagesState: 'uploading',
           slides: [],
           plannedMinutes: input.plannedMinutes ?? null,
-          settings: { theme: 'ultravioleta', reactions: [...DEFAULT_REACTIONS] },
+          settings: {
+            theme: 'ultravioleta',
+            reactions: [...DEFAULT_REACTIONS],
+            download: input.download ?? false,
+          },
           linkCount: 0,
           createdAt: now,
           updatedAt: now,
@@ -222,7 +228,7 @@ export function deckStore(db: Firestore) {
           title: patch.title ?? deck.title,
           plannedMinutes:
             patch.plannedMinutes === undefined ? deck.plannedMinutes : patch.plannedMinutes,
-          settings: patch.settings ?? deck.settings,
+          settings: { ...deck.settings, ...patch.settings },
           linkCount: patch.links?.length ?? deck.linkCount,
           rev: deck.rev + 1,
         };

@@ -6,7 +6,8 @@
   import Slide from '#lib/ui/Slide.svelte';
   import SlideLinks from './SlideLinks.svelte';
   import TakeLinks from './TakeLinks.svelte';
-  import { dayAndMonth, safeLinks, slideImage } from './view.ts';
+  import TakeSlides from './TakeSlides.svelte';
+  import { dayAndMonth, safeLinks, slideImage, slidesToTake } from './view.ts';
 
   interface Props {
     room: PublicState;
@@ -40,6 +41,9 @@
   <p class="quem">{room.author ? t.byline(room.title, room.author) : room.title}</p>
   {#if until}
     <p class="ate">{until}</p>
+  {/if}
+  {#if slidesToTake(room).length > 0}
+    <TakeSlides {room} />
   {/if}
 
   {#if links.length > 0}

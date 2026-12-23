@@ -25,6 +25,8 @@ export interface DeckOptions {
   theme?: 'ultravioleta' | 'escura';
   /** How the phones show it. Nothing is read from a file here. */
   phone?: DeckPhone;
+  /** The audience may take the slides away after the talk. */
+  download?: boolean;
   reactions?: readonly ('clap' | 'heart' | 'idea' | 'laugh' | 'wow' | 'fire')[];
 }
 
@@ -99,6 +101,7 @@ export async function prepareDeck(
         title,
         slideCount: titles.length,
         plannedMinutes: options.plannedMinutes === undefined ? 20 : options.plannedMinutes,
+        download: options.download ?? false,
       },
     },
   );

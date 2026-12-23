@@ -61,6 +61,7 @@ const ptBR: Messages = {
         ],
         text: [
           'As notas, os slides ainda não mostrados e a resposta certa de uma pergunta do quiz ainda não revelada nunca são enviados à plateia.',
+          'Se você permitir, a plateia pode baixar, no fim da palestra, um PDF com os slides que já podia ver no celular. Ele é montado no aparelho de quem baixa, com as mesmas imagens. Essa cópia fica com a pessoa e não é apagada com a sala. A escolha é feita ao enviar o PDF e pode mudar nos ajustes da apresentação.',
           'Quando alguém cola o link de uma sala aberta em um aplicativo como o WhatsApp, o aplicativo lê o título da palestra para montar o cartão do link. Essa cópia fica na conversa e não é apagada com a sala. O cartão não leva slides nem o seu nome.',
         ],
       },
@@ -180,7 +181,7 @@ const ptBR: Messages = {
       {
         title: 'Seu conteúdo',
         text: [
-          'Os slides, links, notas e perguntas do quiz continuam seus. Você responde pelo que envia e mostra, e autoriza o serviço a guardar e exibir esse material para a sua palestra. Lembre que a plateia vê os slides já mostrados e os links deles.',
+          'Os slides, links, notas e perguntas do quiz continuam seus. Você responde pelo que envia e mostra, e autoriza o serviço a guardar e exibir esse material para a sua palestra. Lembre que a plateia vê os slides já mostrados e os links deles e, se você permitir, pode baixar esses slides em PDF no fim.',
         ],
       },
       {

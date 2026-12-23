@@ -67,6 +67,8 @@
   /** The presentation the file being chosen is meant to complete. */
   let completing: Deck | null = null;
   let dragging = $state(false);
+  /** Whether the audience may take the slides of the next presentation away. */
+  let download = $state(true);
 
   const busy = $derived(
     upload !== null &&
@@ -85,6 +87,7 @@
         assetsBaseUrl: `${location.origin}/pdfjs/`,
         fallbackTitle: (n) => common().slide(n),
         defaultTitle: () => panel().upload.defaultTitle,
+        download,
       },
       file,
       decks ?? [],
@@ -329,6 +332,13 @@
     {/each}
   </ul>
 
+  {#snippet permission()}
+    <label class="permissao">
+      <input type="checkbox" bind:checked={download} disabled={busy} />
+      {t.download}
+    </label>
+  {/snippet}
+
   <!-- While the first file is going up, its progress is the whole story. -->
   {#if decks.length === 0 && !upload}
     <Bloco cor="violeta" elemento="section" class={['primeira', { alvo: dragging }]}>
@@ -336,6 +346,7 @@
       <p>{t.firstBody}</p>
       {#if uploadsOpen}
         <p>{t.dropHint(megabytesLimit)}</p>
+        {@render permission()}
         <Botao disabled={!canChoose} onclick={() => choose(null)}>{t.chooseFile}</Botao>
         <p class="nota">{t.staysHere}</p>
       {:else}
@@ -352,6 +363,7 @@
       {:else}
         <div class="dica">
           <p>{t.dropHint(megabytesLimit)}</p>
+          {@render permission()}
           <p class="nota">{t.staysHere}</p>
         </div>
         <Botao variante="secundario" disabled={!canChoose} onclick={() => choose(null)}>
@@ -518,6 +530,23 @@
 
   .nota {
     font-size: 16px;
+  }
+
+  .permissao {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .permissao input {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    accent-color: var(--azul);
   }
 
   :global(.bloco.primeira) {
