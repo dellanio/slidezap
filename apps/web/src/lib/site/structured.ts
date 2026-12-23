@@ -1,7 +1,15 @@
 import type { Locale } from '../i18n/detect.ts';
 import type { Messages } from '../i18n/site/pt-BR.ts';
 import { PAGES } from './addresses.ts';
-import { questionsOf, stepsOf } from './content.ts';
+import { questionsOf, stepsOf, type Question } from './content.ts';
+import { pathOf, type Guide } from './guides/guide.ts';
+
+const answers = (questions: Question[]) =>
+  questions.map(({ question, answer }) => ({
+    '@type': 'Question',
+    name: question,
+    acceptedAnswer: { '@type': 'Answer', text: answer },
+  }));
 
 /** The schema.org description of the site, only with what the home page also shows. */
 export function structuredData(origin: string, t: Messages, locale: Locale): object {
@@ -46,11 +54,52 @@ export function structuredData(origin: string, t: Messages, locale: Locale): obj
         '@type': 'FAQPage',
         '@id': `${origin}${PAGES.home[locale]}#faq`,
         inLanguage: locale,
-        mainEntity: questionsOf(t).map(({ question, answer }) => ({
-          '@type': 'Question',
-          name: question,
-          acceptedAnswer: { '@type': 'Answer', text: answer },
-        })),
+        mainEntity: answers(questionsOf(t)),
+      },
+    ],
+  };
+}
+
+/** A guide: the text itself, where it stands in the site and the questions it answers. */
+export function guideData(origin: string, guide: Guide): object {
+  const home = `${origin}/`;
+  const address = `${origin}${pathOf(guide)}`;
+  const organization = {
+    '@type': 'Organization',
+    '@id': `${home}#organization`,
+    name: 'SlideZap',
+    url: home,
+    logo: `${origin}/icon-512.png`,
+  };
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': guide.kind === 'post' ? 'BlogPosting' : 'Article',
+        '@id': `${address}#article`,
+        mainEntityOfPage: address,
+        headline: guide.heading,
+        description: guide.description,
+        image: `${origin}/og.png`,
+        inLanguage: 'pt-BR',
+        datePublished: guide.published,
+        dateModified: guide.updated,
+        author: organization,
+        publisher: organization,
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${address}#breadcrumb`,
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'SlideZap', item: home },
+          { '@type': 'ListItem', position: 2, name: guide.heading, item: address },
+        ],
+      },
+      {
+        '@type': 'FAQPage',
+        '@id': `${address}#faq`,
+        inLanguage: 'pt-BR',
+        mainEntity: answers(guide.questions),
       },
     ],
   };

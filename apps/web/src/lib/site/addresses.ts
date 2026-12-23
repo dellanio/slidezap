@@ -11,20 +11,13 @@ export const PAGES = {
 } as const satisfies Record<string, Record<Locale, string>>;
 
 export type PageName = keyof typeof PAGES;
-export type Translations = (typeof PAGES)[PageName];
+export type Translations = Record<Locale, string>;
 
 /** The addresses of the same page in each language, or null where one address serves them all. */
 export function translationsOf(pathname: string): Translations | null {
   return (
     Object.values(PAGES).find((page) => page['pt-BR'] === pathname || page.en === pathname) ?? null
   );
-}
-
-/** The language an address is written in, or null where the reader chooses. */
-export function languageOf(pathname: string): Locale | null {
-  const page = translationsOf(pathname);
-  if (!page) return null;
-  return page.en === pathname ? 'en' : 'pt-BR';
 }
 
 /** Address of the Markdown copy of a page. */

@@ -3,7 +3,10 @@ import en from '../src/lib/i18n/site/en.ts';
 import legalEn from '../src/lib/i18n/site/legal/en.ts';
 import legal from '../src/lib/i18n/site/legal/pt-BR.ts';
 import site from '../src/lib/i18n/site/pt-BR.ts';
+import { PAGES } from '../src/lib/site/addresses.ts';
 import { momentsOf, questionsOf } from '../src/lib/site/content.ts';
+import { GUIDES } from '../src/lib/site/guides/addresses.ts';
+import { ALL_GUIDES } from '../src/lib/site/guides/index.ts';
 import { discoveryFiles, INDEXED } from './discovery.ts';
 
 const origin = 'https://slides.example';
@@ -22,8 +25,32 @@ describe('files for crawlers', () => {
 
   it('lists the public pages of both languages in the sitemap, and nothing else', () => {
     const listed = [...text('/sitemap.xml').matchAll(/<loc>(.*?)<\/loc>/g)].map(([, url]) => url);
-    const paths = ['/', '/privacidade', '/termos', '/en', '/en/privacy', '/en/terms'];
+    const portuguese = ['/', '/privacidade', '/termos', ...Object.values(GUIDES)];
+    const paths = [...portuguese, '/en', '/en/privacy', '/en/terms'];
     expect(listed).toEqual(paths.map((path) => `${origin}${path}`));
+  });
+
+  it('names the translations in the sitemap, only of the pages that have them', () => {
+    const entries = [...text('/sitemap.xml').matchAll(/<url>([\s\S]*?)<\/url>/g)];
+    const all = Object.values(PAGES);
+    for (const [, entry = ''] of entries) {
+      const path = new URL(/<loc>(.*?)<\/loc>/.exec(entry)?.[1] ?? '').pathname;
+      const links = [...entry.matchAll(/hreflang="([^"]+)" href="([^"]+)"/g)];
+      const page = all.find((other) => Object.values<string>(other).includes(path));
+      expect(
+        links.map(([, language, href]) => [language, href]),
+        path,
+      ).toEqual(
+        page
+          ? [
+              ['pt-BR', `${origin}${page['pt-BR']}`],
+              ['en', `${origin}${page.en}`],
+              ['x-default', `${origin}${page['pt-BR']}`],
+            ]
+          : [],
+      );
+      expect(entry.includes('<lastmod>'), path).toBe(!page);
+    }
   });
 
   it('writes a short index for assistants, whose links to this site exist', () => {
@@ -56,6 +83,20 @@ describe('files for crawlers', () => {
       }
     }
     expect(privacy).toContain('<contato@example.com>');
+  });
+
+  it('copies each guide, with whole addresses in its links', () => {
+    for (const guide of ALL_GUIDES) {
+      const copy = text(`${GUIDES[guide.name]}.md`);
+      expect(copy).toContain(`# ${guide.heading}\n\n${guide.lead}\n`);
+      for (const { title } of guide.sections) expect(copy).toContain(`\n## ${title}\n`);
+      for (const { question, answer } of guide.questions) {
+        expect(copy).toContain(`### ${question}\n\n${answer}\n`);
+      }
+      expect(copy.match(/\]\((?!https:)/g), guide.name).toBeNull();
+      expect(text('/index.md')).toContain(`](${origin}${GUIDES[guide.name]})`);
+    }
+    expect(text('/en.md')).not.toContain('/apresentar-pdf');
   });
 
   it('gives each copy one title, and joins the Portuguese ones in one file', () => {

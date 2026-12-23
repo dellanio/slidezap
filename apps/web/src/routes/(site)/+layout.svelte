@@ -3,7 +3,7 @@
   import type { Snippet } from 'svelte';
   import { PUBLIC_ANALYTICS_ID } from '$app/env/public';
   import { page } from '$app/state';
-  import { translationsOf } from '#lib/site/addresses.ts';
+  import { languageLinksOf } from '#lib/site/guides/addresses.ts';
   import Rodape from '#lib/ui/Rodape.svelte';
   import Visitas from '#lib/visits/Visitas.svelte';
 
@@ -14,5 +14,5 @@
 </script>
 
 {@render children()}
-<Rodape translations={translationsOf(page.url.pathname)} />
+<Rodape translations={languageLinksOf(page.url.pathname)} />
 {#if counted}<Visitas />{/if}

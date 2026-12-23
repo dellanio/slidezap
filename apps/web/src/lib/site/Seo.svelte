@@ -4,20 +4,25 @@
   import { locale } from '#lib/i18n/locale.svelte.ts';
   import { site } from '#lib/i18n/site/index.ts';
   import { markdownOf, PAGES, type PageName } from './addresses.ts';
+  import { GUIDES, type GuideName } from './guides/addresses.ts';
   import { embedded } from './structured.ts';
 
   interface Props {
-    page: PageName;
+    page: PageName | GuideName;
     title: string;
     description: string;
     /** Address of the site, with no trailing slash. */
     origin: string;
     /** Structured data, on the pages that have it. */
     data?: object;
+    /** What link previews call the page. */
+    type?: 'website' | 'article';
   }
 
-  let { page, title, description, origin, data }: Props = $props();
-  const path = $derived(PAGES[page][locale.current]);
+  let { page, title, description, origin, data, type = 'website' }: Props = $props();
+  /** Null for a guide, written in one language only. */
+  const translations = $derived(page in PAGES ? PAGES[page as PageName] : null);
+  const path = $derived(translations?.[locale.current] ?? GUIDES[page as GuideName]);
   const address = $derived(`${origin}${path}`);
 </script>
 
@@ -25,15 +30,17 @@
   <title>{title}</title>
   <meta name="description" content={description} />
   <link rel="canonical" href={address} />
-  {#each LOCALES as language (language)}
-    <link rel="alternate" hreflang={language} href="{origin}{PAGES[page][language]}" />
-  {/each}
-  <!-- For readers of any other language. -->
-  <link rel="alternate" hreflang="x-default" href="{origin}{PAGES[page]['pt-BR']}" />
+  {#if translations}
+    {#each LOCALES as language (language)}
+      <link rel="alternate" hreflang={language} href="{origin}{translations[language]}" />
+    {/each}
+    <!-- For readers of any other language. -->
+    <link rel="alternate" hreflang="x-default" href="{origin}{translations['pt-BR']}" />
+  {/if}
   <!-- The same page as plain text. -->
   <link rel="alternate" type="text/markdown" href={markdownOf(path)} />
   <link rel="describedby" type="text/plain" href="/llms.txt" />
-  <meta property="og:type" content="website" />
+  <meta property="og:type" content={type} />
   <meta property="og:site_name" content="SlideZap" />
   <meta property="og:url" content={address} />
   <meta property="og:title" content={title} />
