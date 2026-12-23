@@ -54,7 +54,8 @@ test('the audience takes home the slides that were shown @webkit', async ({ brow
 
   await test.step('three of the six slides, whole and in order', async () => {
     const { name, file } = await takeSlides(plateia.page);
-    expect(name).toBe('Sombra por onde começar.pdf');
+    // WebKit may write the spaces of a name as underscores.
+    expect(name.replaceAll('_', ' ')).toBe('Sombra por onde começar.pdf');
     expect(file.getTitle()).toBe('Sombra: por onde começar?');
     expect(file.getPages().map((page) => page.getSize())).toEqual(
       Array.from({ length: 3 }, () => ({ width: 960, height: 540 })),
