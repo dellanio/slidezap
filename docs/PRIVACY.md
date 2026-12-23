@@ -5,13 +5,8 @@ for it and publishes their own policy on the site. The contact address shown the
 site is built (`CONTACT_EMAIL`); this repository holds none.
 
 Where this text says Cloudflare, an installation on a [server of its own](SELF-HOSTING.md) keeps the
-same data on that server, for the same time. The policy on the site then names the server
-(`SERVER_PLACE`), and there is no copy of the images in Cloudflare's network.
-
-Such a server may still have Cloudflare's proxy in front of it. Everything between the browser and
-the server then goes through Cloudflare's network, which sees the visitor's IP address, keeps its own
-records and may cache the images. The policy on the site says so when it is built with
-`CLOUDFLARE_PROXY=on`. Passwords do not go through it: the browser sends them straight to Google.
+same data on that server, for the same time. The policy on the site is written for the people who use
+it: it says what is kept and for how long, and leaves out the providers and the technical parts below.
 
 ## Audience
 

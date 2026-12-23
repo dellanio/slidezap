@@ -47,8 +47,6 @@ console.log('Wrote build/_headers and build/_redirects');
 
 const files = discoveryFiles({
   origin: options.origin,
-  server: value('SERVER_PLACE'),
-  proxied: value('CLOUDFLARE_PROXY') === 'on',
   contact: value('CONTACT_EMAIL'),
   now: new Date(),
 });

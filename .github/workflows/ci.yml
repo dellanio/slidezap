@@ -126,8 +126,7 @@ jobs:
             --build-arg PUBLIC_FIREBASE_API_KEY=example \
             --build-arg PUBLIC_FIREBASE_AUTH_DOMAIN=slides.example \
             --build-arg PUBLIC_FIREBASE_APP_ID=example \
-            --build-arg CONTACT_EMAIL=contato@example.com \
-            --build-arg SERVER_PLACE=Exemplo .
+            --build-arg CONTACT_EMAIL=contato@example.com .
       - name: Start it as in production
         run: |
           printf 'FIREBASE_PROJECT_ID=slides-example\nAPP_ORIGIN=https://slides.example\nFIREBASE_SERVICE_ACCOUNT={}\n' > slidezap.env

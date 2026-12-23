@@ -11,24 +11,16 @@ export interface Document {
   sections: Section[];
 }
 
-export interface Places {
-  /** Where the server of the site is, or nothing when it runs at Cloudflare. */
-  server: string;
-  /** Cloudflare's proxy stands in front of that server. */
-  proxied: boolean;
-}
-
 export interface Messages {
   contactTitle: string;
   /** Comes before the address. */
   contact: string;
   contactMissing: string;
   report: string;
-  privacy: (places: Places) => Document;
+  /** Says what is kept and for how long, never what the site is built with. */
+  privacy: Document;
   terms: Document;
 }
-
-const host = (server: string) => (server ? `No servidor do site, em ${server}` : 'Na Cloudflare');
 
 const ptBR: Messages = {
   contactTitle: 'Quem mantém este site',
@@ -37,9 +29,9 @@ const ptBR: Messages = {
   contactMissing:
     'Quem publicou esta instalação do SlideZap responde por ela. O e-mail de contato ainda não foi informado.',
   report: 'Denunciar uma sala',
-  privacy: ({ server, proxied }) => ({
+  privacy: {
     title: 'Política de privacidade',
-    description: 'O que o SlideZap guarda, onde, por quanto tempo e como apagar.',
+    description: 'O que o SlideZap guarda, por quanto tempo e como apagar.',
     intro:
       'O SlideZap guarda o mínimo para a palestra funcionar. Não há anúncios nem rastreadores de publicidade ou de análise.',
     sections: [
@@ -50,19 +42,19 @@ const ptBR: Messages = {
           'O navegador sorteia um identificador para cada sala. Ele serve para contar aparelhos, aceitar um voto por aparelho e um clique por link. Limpar o navegador gera outro.',
           'A sala ao vivo guarda esse identificador com o primeiro e o último horário em que foi visto, o voto e os links abertos. Reações viram totais, não são guardadas por aparelho. Tudo isso é apagado com a sala; para quem apresenta ficam só números e, depois de um quiz, os apelidos do pódio.',
           'Quiz: quem apresenta pode abrir um. Quem quer jogar escolhe um apelido, guardado com a sala junto do identificador sorteado, das respostas, do tempo de cada uma e dos pontos. O apelido aparece para a sala toda no placar e no pódio: não use o seu nome completo se não quiser ser reconhecido.',
-          'O endereço IP não é guardado pelo SlideZap. Ele é usado de passagem para limitar duas coisas: tentativas de códigos de sala que não existem e denúncias.',
+          'O SlideZap não guarda o seu endereço IP. Ele é usado só de passagem, para evitar abusos.',
           'Uma denúncia guarda a sala, o motivo e o texto escrito, e nada sobre quem enviou.',
         ],
       },
       {
-        title: 'Quem apresenta: o que é guardado e onde',
+        title: 'Quem apresenta',
         list: [
-          'No Firebase Authentication, do Google: e-mail, nome, senha (guardada e protegida pelo Google; o servidor do SlideZap nunca a recebe) e, com login do Google, o perfil básico da conta Google.',
-          'No Cloud Firestore, do Google, em São Paulo: situação da conta, datas e contagens de uso; apresentações (títulos, títulos dos slides, ajustes, links, notas, perguntas e respostas do quiz); palestras (código, título, datas, resumo e relatório, com contagens e os rótulos dos links e, depois de um quiz, as perguntas e os apelidos do pódio); denúncias sobre as suas palestras.',
-          'Também no Firestore: convites, como um resumo criptográfico (SHA-256) do e-mail e a conta que o usou. O endereço em si não é guardado.',
-          `${host(server)}: as imagens dos slides. O PDF nunca sai do seu computador.`,
-          `${host(server)}, enquanto a sala existe: uma cópia da apresentação (slides, links, notas, quiz e seu nome de exibição), o identificador da conta, os dados da plateia descritos acima e resumos criptográficos dos códigos de pareamento.`,
-          `${host(server)}: contagem diária de requisições e o tamanho de cada apresentação.`,
+          'Da conta: e-mail, nome, senha (guardada de forma protegida; o SlideZap nunca a vê) e, se você entrar com o Google, o perfil básico da conta Google. Também a situação da conta, datas e contagens de uso.',
+          'Das apresentações: as imagens dos slides, títulos, ajustes, links, notas e as perguntas e respostas do quiz. O PDF nunca sai do seu computador.',
+          'Enquanto a sala existe: uma cópia da apresentação e o seu nome de exibição, com os dados da plateia descritos acima.',
+          'Das palestras: código, título, datas, resumo e relatório, com contagens e os nomes dos links e, depois de um quiz, as perguntas e os apelidos do pódio.',
+          'Denúncias sobre as suas palestras.',
+          'Se você entrou por convite: o registro do convite, sem o endereço de e-mail.',
         ],
         text: [
           'As notas, os slides ainda não mostrados e a resposta certa de uma pergunta do quiz ainda não revelada nunca são enviados à plateia.',
@@ -70,17 +62,11 @@ const ptBR: Messages = {
         ],
       },
       {
-        title: 'Fornecedores e outros países',
+        title: 'Outras empresas e outros países',
         text: [
-          server
-            ? `O serviço usa Google Firebase (login e banco de dados) e um servidor em ${server} (entrega do site, sala ao vivo e imagens). O banco de dados fica em São Paulo, mas o login do Firebase funciona no mundo todo, então dados são processados também fora do Brasil. Os fornecedores mantêm registros próprios, segundo as políticas deles.`
-            : 'O serviço usa Google Firebase (login e banco de dados) e Cloudflare (entrega do site, sala ao vivo e imagens). O banco de dados fica em São Paulo, mas o login do Firebase e a rede da Cloudflare funcionam no mundo todo, então dados podem ser processados fora do Brasil. Os dois também mantêm registros próprios, segundo as políticas deles.',
-          ...(server && proxied
-            ? [
-                'A rede da Cloudflare fica entre o seu navegador e esse servidor, para proteger o site e acelerar a entrega. O que você recebe do SlideZap e envia a ele passa por ela: páginas, slides, votos e o que acontece na sala. Ela também vê o seu endereço IP, funciona no mundo todo e mantém registros próprios, segundo as políticas dela. A sua senha não passa por ela: vai do navegador direto para o Google.',
-              ]
-            : []),
-          'Os e-mails de confirmação e de recuperação de senha são enviados pelo Firebase.',
+          'O SlideZap usa serviços de outras empresas para o login, para guardar os dados e para hospedar, proteger e entregar o site. Os dados descritos aqui passam por elas ou ficam guardados com elas.',
+          'Essas empresas podem registrar os acessos, com o endereço IP, segundo as políticas delas. Parte dos dados é tratada fora do Brasil, inclusive nos Estados Unidos.',
+          'Para saber quais são, pergunte a quem mantém este site.',
         ],
       },
       {
@@ -96,7 +82,7 @@ const ptBR: Messages = {
           'Contagens diárias de uso: cerca de 30 dias.',
         ],
         text: [
-          'O que venceu é apagado por uma rotina diária que trata poucos itens por vez, então pode levar alguns dias a mais.',
+          'O que venceu é apagado aos poucos, todos os dias, então pode levar alguns dias a mais.',
         ],
       },
       {
@@ -104,13 +90,13 @@ const ptBR: Messages = {
         list: [
           'Em qualquer página: o idioma escolhido.',
           'Plateia: o identificador sorteado para cada sala.',
-          'Telão: as imagens dos slides, os títulos, os links, a posição da palestra e os arquivos da própria página, para continuar sem internet. Os dados da palestra são apagados quando o telão vê a sala encerrada.',
+          'Telão: a própria página, as imagens dos slides, os títulos, os links e a posição da palestra, para continuar sem internet. Os dados da palestra são apagados quando o telão vê a sala encerrada.',
           'Telão: o tema em uso. Controle no celular: o tamanho das notas.',
-          'Telão e controle no celular: um cookie com a chave daquela sala, que vale por até 7 dias. O SlideZap não usa outros cookies.',
-          'Quem apresenta: a sessão de login do Firebase; a impressão digital (um resumo criptográfico) dos PDFs já enviados, para retomar um envio; o PIN ou o QR de pareamento, só enquanto a aba está aberta; o horário do último e-mail de confirmação; e, durante uma exclusão de conta, a marca de que ela está em andamento.',
+          'Telão e controle no celular: um cookie que liga o aparelho àquela sala, por até 7 dias. O SlideZap não usa outros cookies.',
+          'Quem apresenta: a sua sessão de login; uma marca dos PDFs já enviados, para retomar um envio; os códigos que ligam o telão e o controle, só enquanto a aba está aberta; o horário do último e-mail de confirmação; e, durante uma exclusão de conta, a marca de que ela está em andamento.',
         ],
         text: [
-          'Se você usar o login do Google, a janela do Google pode guardar os cookies dela. Limpar os dados do navegador apaga o que está no seu aparelho.',
+          'Se você entrar com o Google, a janela do Google pode guardar os cookies dela. Limpar os dados do navegador apaga o que está no seu aparelho.',
         ],
       },
       {
@@ -119,18 +105,18 @@ const ptBR: Messages = {
           'Uma palestra: apagar a sala remove na hora a sala ao vivo, a página de links, o resumo e o relatório, com os apelidos do pódio.',
           'Uma apresentação: remove imagens, links, notas e quiz. Palestras já feitas mantêm a própria cópia dos links até a página vencer.',
           'A conta: em Sua conta, no painel, escolha excluir e confirme. São apagadas as apresentações, as imagens, as salas, os resumos, os relatórios, as denúncias sobre as suas palestras, o convite, o registro da conta e o login.',
-          'Se a exclusão parar no meio, a rotina diária termina a parte do servidor. O login só é apagado pelo seu navegador; se ele não chegar a essa etapa, e-mail e nome ficam no Firebase até quem mantém o site apagar.',
-          'Uma conta bloqueada que é excluída deixa um registro com o identificador da conta e a palavra “bloqueada”.',
+          'Se a exclusão parar no meio, as apresentações, as salas e o registro da conta são apagados mesmo assim, em alguns dias. O login é a última etapa e depende da página aberta: se ela for fechada antes, e-mail e nome continuam guardados até quem mantém o site apagar.',
+          'Uma conta bloqueada que é excluída deixa só o registro do bloqueio, sem nome nem e-mail.',
         ],
         text: [
-          `Apagar não alcança cópias que já estão em outros aparelhos. As imagens dos slides podem ficar no cache de navegadores que as viram${server && !proxied ? '' : ', e da rede da Cloudflare,'} por até um ano.`,
+          'Apagar não alcança cópias que já estão em outros aparelhos. As imagens dos slides podem ficar por até um ano nos navegadores que as viram e nas cópias temporárias que aceleram a entrega do site.',
           'Cópias de segurança feitas por quem mantém o site ficam fora desse processo automático e precisam ser apagadas por essa pessoa.',
         ],
       },
       {
-        title: 'Registros do servidor',
+        title: 'Registros de funcionamento',
         text: [
-          'Para cada pedido, o servidor anota o tipo de rota, o resultado, a duração e, no máximo, um identificador interno da sala sem o código. Não anota e-mail, conta, IP, código, PIN nem identificador de participante.',
+          'Para manter o site no ar, anotamos, em cada acesso, a parte do site usada, se deu certo e quanto demorou. Esse registro pode apontar para uma sala, mas não tem o código dela, e-mail, conta, endereço IP nem identificação de quem participa.',
         ],
       },
       {
@@ -140,7 +126,7 @@ const ptBR: Messages = {
         ],
       },
     ],
-  }),
+  },
   terms: {
     title: 'Termos de uso',
     description: 'As regras para usar o SlideZap, apresentando ou assistindo.',
