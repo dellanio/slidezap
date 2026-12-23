@@ -114,6 +114,8 @@ export function createApi(options: ApiOptions) {
   return {
     config: () => call<ConfigResponse>('GET', '/api/config', { anonymous: true }),
     me: () => call<MeResponse>('GET', '/api/me'),
+    /** Opens the account. The token is good for one call. */
+    join: (token: string) => call<MeResponse>('POST', '/api/me', { body: { token } }),
     deleteAccount: () =>
       call<DeleteAccountResponse>('DELETE', '/api/me', { body: { confirm: 'EXCLUIR' } }),
 

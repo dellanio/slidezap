@@ -27,6 +27,7 @@ const en: Messages = {
     email: 'E-mail',
     password: 'Password',
     passwordHint: 'At least 10 characters.',
+    passwordAgain: 'Repeat the password',
     forgot: 'Forgot my password',
     signIn: 'Sign in',
     signingIn: 'Signing in…',
@@ -58,6 +59,13 @@ const en: Messages = {
     badEmail: 'Type a valid e-mail.',
     shortPassword: 'The password needs at least 10 characters.',
     missingPassword: 'Type your password.',
+    differentPasswords: 'The two passwords must be the same.',
+    checkTitle: 'One last check',
+    checkLead:
+      'Confirm that you are a person to create the account. It is almost always automatic.',
+    checkMissing: 'Wait for the check above to finish to create the account.',
+    checkFailed:
+      'The check did not load. Check your internet, turn off the ad blocker on this page and try again.',
     problems: {
       credentials: 'E-mail or password do not match.',
       emailInUse:
@@ -502,6 +510,8 @@ const en: Messages = {
     blocked: 'Blocked account. Contact whoever runs this site. You can still delete the account.',
     waitlist:
       'Your account is on the waiting list: nothing was created besides the sign-in. You can delete it.',
+    check:
+      'You still have to pass the check to use the account: nothing was created besides the sign-in. You can delete it.',
     remove: {
       title: 'Delete account',
       lead: 'Erases your account and everything in it for good. This cannot be undone.',

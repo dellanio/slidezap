@@ -26,6 +26,7 @@ const ptBR = {
     email: 'E-mail',
     password: 'Senha',
     passwordHint: 'Pelo menos 10 caracteres.',
+    passwordAgain: 'Repita a senha',
     forgot: 'Esqueci a senha',
     signIn: 'Entrar',
     signingIn: 'Entrando…',
@@ -57,6 +58,12 @@ const ptBR = {
     badEmail: 'Escreva um e-mail válido.',
     shortPassword: 'A senha precisa ter pelo menos 10 caracteres.',
     missingPassword: 'Escreva sua senha.',
+    differentPasswords: 'As duas senhas precisam ser iguais.',
+    checkTitle: 'Só falta uma verificação',
+    checkLead: 'Confirme que você é uma pessoa para criar a conta. Quase sempre é automático.',
+    checkMissing: 'Espere a verificação acima terminar para criar a conta.',
+    checkFailed:
+      'A verificação não carregou. Confira a internet, desligue o bloqueador de anúncios nesta página e tente de novo.',
     problems: {
       credentials: 'E-mail ou senha não conferem.',
       emailInUse:
@@ -503,6 +510,8 @@ const ptBR = {
     blocked: 'Conta bloqueada. Fale com quem mantém o site. Você ainda pode excluir a conta.',
     waitlist:
       'Sua conta está na lista de espera: nada foi criado além do login. Você pode excluí-la.',
+    check:
+      'Falta passar pela verificação para usar a conta: nada foi criado além do login. Você pode excluí-la.',
     remove: {
       title: 'Excluir conta',
       lead: 'Apaga de vez a sua conta e o que está nela. Não dá para desfazer.',

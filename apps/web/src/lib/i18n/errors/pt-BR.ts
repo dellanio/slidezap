@@ -5,6 +5,7 @@ const ptBR: Record<ErrorCode, string> = {
   unauthenticated: 'Sua sessão terminou. Entre de novo para continuar.',
   email_not_verified: 'Falta confirmar o e-mail. Abra o link que enviamos e tente de novo.',
   waitlist: 'Sua conta está na lista de espera. Aguarde o convite para continuar.',
+  check_failed: 'A verificação não foi aceita. Tente de novo.',
   blocked: 'Esta conta foi bloqueada. Fale com quem mantém o site.',
   forbidden: 'Você não tem acesso a isto. Entre com a conta certa e tente de novo.',
   not_found: 'Não achamos o que você procurou. Confira o endereço ou o código.',

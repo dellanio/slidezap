@@ -10,7 +10,8 @@ export { RoomDO } from './room/RoomDO.js';
 export default {
   fetch: createFetch(routes),
   async scheduled(_controller, env) {
-    if (!checkEnv(env)) throw new Error('emulator variables set on a real project');
+    if (!checkEnv(env))
+      throw new Error('the variables of this server do not go together: see checkEnv');
     await runDailyCleanup(env);
   },
 } satisfies ExportedHandler<Env>;

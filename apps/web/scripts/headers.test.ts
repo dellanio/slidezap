@@ -159,6 +159,18 @@ describe('_headers', () => {
     expect(directive(on, '/j/*', 'script-src')).not.toContain('https://apis.google.com');
   });
 
+  it('lets the sign-up check in on the sign-in page only, with or without Google', () => {
+    const turnstile = 'https://challenges.cloudflare.com';
+    const google = parse(buildHeaders({ ...demo, googleLogin: true, authDomain: 'auth.example' }));
+    for (const each of [rules, google]) {
+      for (const name of ['script-src', 'frame-src']) {
+        const having = pages.filter((path) => directive(each, path, name).includes(turnstile));
+        expect(having, name).toEqual(['/entrar']);
+      }
+    }
+    expect(directive(google, '/entrar', 'frame-src')).toContain('https://auth.example');
+  });
+
   it('hides rooms and panel from referrers', () => {
     for (const path of [...live, '/app', '/app/*']) {
       expect(rules.get(path)?.get('Referrer-Policy'), path).toBe('no-referrer');

@@ -13,6 +13,7 @@ import type {
   DeckQuizRequest,
   DeleteAccountRequest,
   FlagRequest,
+  JoinRequest,
   PairRequest,
   PairStartRequest,
   RoomCreateRequest,
@@ -413,6 +414,10 @@ export const flagSchema = v.strictObject({
   reason: v.picklist(['phishing', 'offensive', 'copyright', 'other']),
   details: v.optional(v.pipe(v.string(), v.maxLength(LIMITS.flagDetails))),
 }) satisfies v.GenericSchema<unknown, FlagRequest>;
+
+export const joinSchema = v.strictObject({
+  token: v.pipe(v.string(), v.minLength(1), v.maxLength(2048)),
+}) satisfies v.GenericSchema<unknown, JoinRequest>;
 
 export const deleteAccountSchema = v.strictObject({
   confirm: v.literal('EXCLUIR'),

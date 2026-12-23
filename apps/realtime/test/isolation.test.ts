@@ -50,6 +50,7 @@ const screen = () => ({ kind: 'screen' });
 
 const ATTACKS: Record<string, Attack> = {
   'GET /api/me': attack('GET', at('/api/me'), undefined, 200),
+  'POST /api/me': attack('POST', at('/api/me'), () => ({ token: 'any' }), 200),
   // Deletes the caller and nobody else.
   'DELETE /api/me': attack('DELETE', at('/api/me'), () => ({ confirm: 'EXCLUIR' }), 200),
   'GET /api/decks': attack('GET', at('/api/decks'), undefined, 200),

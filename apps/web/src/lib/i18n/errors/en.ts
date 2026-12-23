@@ -5,6 +5,7 @@ const en: Messages = {
   unauthenticated: 'Your session ended. Sign in again to continue.',
   email_not_verified: 'Your e-mail is not confirmed yet. Open the link we sent and try again.',
   waitlist: 'Your account is on the waiting list. Wait for the invitation to continue.',
+  check_failed: 'The check was not accepted. Try again.',
   blocked: 'This account was blocked. Contact whoever runs this site.',
   forbidden: 'You do not have access to this. Sign in with the right account and try again.',
   not_found: 'We could not find that. Check the address or the code.',
