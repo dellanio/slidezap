@@ -7,6 +7,7 @@ import { LIMITS, type Deck, type DeckLink, type ImageSize } from '@slidezap/prot
 import type { IngestFailure, IngestResult, InspectResult, ReadOptions } from '@slidezap/ingest';
 import { ApiError, type Api } from '../api/client.ts';
 import { ReadProgress } from './progress.ts';
+import { withReading } from './phoneChoice.ts';
 import { forgetDeck, deckOfFile, matchFile, rememberUpload, type Store } from './resume.ts';
 import { titleFromFileName } from './title.ts';
 
@@ -143,7 +144,15 @@ export interface Ingest {
 
 export type UploadApi = Pick<
   Api,
-  'createDeck' | 'deleteDeck' | 'listImages' | 'putImage' | 'getDeck' | 'patchDeck' | 'finishDeck'
+  | 'createDeck'
+  | 'deleteDeck'
+  | 'listImages'
+  | 'putImage'
+  | 'getDeck'
+  | 'patchDeck'
+  | 'finishDeck'
+  | 'getPhone'
+  | 'putPhone'
 >;
 
 export interface UploadDeps {
@@ -167,7 +176,8 @@ export type UploadState =
   | { phase: 'different' }
   | { phase: 'wrong_pages'; file: number; deck: number }
   | { phase: 'failed'; error: unknown }
-  | { phase: 'done'; deckId: string }
+  /** `readable`: some slide can be drawn for the phones. */
+  | { phase: 'done'; deckId: string; readable: boolean }
   | { phase: 'cancelled' };
 
 /** Where each phase sits on the bar, which must never go backwards. */
@@ -344,6 +354,7 @@ export class UploadJob {
 
     this.#emit({ phase: 'finishing', fraction: READING_SHARE + SENDING_SHARE });
     await this.#addLinks(deckId, prepared);
+    const readable = await this.#addPhone(deckId, prepared);
     try {
       await api.finishDeck(deckId, prepared.slides);
     } catch (error) {
@@ -354,7 +365,7 @@ export class UploadJob {
     if (this.#signal.aborted) return;
     rememberUpload(store, this.#fingerprint, deckId);
     this.#created = null;
-    this.#emit({ phase: 'done', deckId });
+    this.#emit({ phase: 'done', deckId, readable });
   }
 
   /** Only into a deck without links: what the presenter already reviewed stays as it is. */
@@ -366,5 +377,20 @@ export class UploadJob {
     const current = await this.#deps.api.getDeck(deckId);
     if (current.links.length > 0) return;
     await this.#deps.api.patchDeck(deckId, { rev: current.deck.rev, links });
+  }
+
+  /**
+   * The words of the slides. The phones go on showing the pictures until the presenter chooses a
+   * layout, so failing here does not stop the upload: the same file can be read again later.
+   */
+  async #addPhone(deckId: string, prepared: Prepared): Promise<boolean> {
+    try {
+      const { phone, rev } = await this.#deps.api.getPhone(deckId);
+      const next = withReading(phone, prepared.phone, { sameFile: this.#resume });
+      await this.#deps.api.putPhone(deckId, { rev, ...next });
+      return next.slides.length > 0;
+    } catch {
+      return false;
+    }
   }
 }

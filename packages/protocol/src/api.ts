@@ -1,5 +1,6 @@
 import type { ReactionKind, RoomDeck, SlideImage, Theme, PublicState } from './types.js';
 import type { ImageSize } from './limits.js';
+import type { DeckPhone } from './phone.js';
 import type { QuizDeck, QuizReport } from './quiz.js';
 
 /** Request and response bodies of the HTTP API. Dates are epoch milliseconds. */
@@ -85,6 +86,15 @@ export interface DeckQuizResponse {
 }
 /** Replaces the whole quiz. */
 export interface DeckQuizRequest extends QuizDeck {
+  rev: number;
+}
+/** Null when nothing was ever read from the slides. `rev` is the one of the presentation. */
+export interface DeckPhoneResponse {
+  phone: DeckPhone | null;
+  rev: number;
+}
+/** Replaces the whole phone layout. */
+export interface DeckPhoneRequest extends DeckPhone {
   rev: number;
 }
 export interface DeckImagesResponse {

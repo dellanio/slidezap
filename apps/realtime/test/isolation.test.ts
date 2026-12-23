@@ -1,4 +1,5 @@
 /* One account against another, on every route that asks for an account. */
+import { PLAIN_COLORS } from '@slidezap/protocol';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { invitePath } from '../src/db/invites.js';
 import { routes } from '../src/routes.js';
@@ -73,6 +74,15 @@ const ATTACKS: Record<string, Attack> = {
     enabled: true,
     podium: 3,
     rounds: [],
+  })),
+  'GET /api/decks/:id/phone': attack('GET', deck('/phone')),
+  'PUT /api/decks/:id/phone': attack('PUT', deck('/phone'), (v) => ({
+    rev: v.rev,
+    layout: 'poster',
+    palette: 'slides',
+    own: PLAIN_COLORS,
+    slides: [],
+    pictures: [],
   })),
   'POST /api/rooms': attack('POST', at('/api/rooms'), (v) => ({ deckId: v.deckId })),
   'GET /api/rooms': attack('GET', at('/api/rooms'), undefined, 200),

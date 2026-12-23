@@ -171,8 +171,10 @@ export class LiveRoom implements OutboxSource {
     this.store.saveReport({ ...report, ...(quiz && { quiz }) });
     const summary = buildSummary(this.store, this.deck(), state, until);
     this.store.saveSummary({ summary, failures: 0, saved: false });
-    // Speaker notes have no use once the talk is over, so the links page does not keep them.
-    this.#deck = { ...this.deck(), notes: {} };
+    // Speaker notes and the text of the slides have no use once the talk is over, so the links
+    // page does not keep them.
+    const { phone: _phone, ...kept } = this.deck();
+    this.#deck = { ...kept, notes: {} };
     this.store.saveDeck(this.#deck);
     await this.timers.clear('idle');
     await this.timers.set('links', linksUntil);

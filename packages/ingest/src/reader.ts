@@ -5,6 +5,8 @@ import { createWebpEncoder, fitLongSide, type WebpEncoder } from './canvas.js';
 import { openDocument } from './document.js';
 import { sha256Hex } from './fingerprint.js';
 import { linksFromPage, numberLinks, type FoundLink } from './linksFromPage.js';
+import { readingOf } from './phone/index.js';
+import { readParts, type PageParts } from './phone/page.js';
 import { clip, titleFromRuns, type TextRun } from './text.js';
 import type {
   AssetOptions,
@@ -13,6 +15,8 @@ import type {
   ReadOptions,
   SlideBlob,
   SlideMeta,
+  WordsOptions,
+  WordsResult,
 } from './types.js';
 
 const LARGE: ImageSize = 1920;
@@ -33,7 +37,7 @@ function viewportSize(page: PDFPageProxy) {
   return { natural: width, ...fitLongSide(width, height, LARGE) };
 }
 
-/** Titles, proportions and links of every page. Nothing is rendered here. */
+/** Titles, proportions, links and words of every page. Nothing is rendered here. */
 export async function readPages(
   pdf: PDFDocumentProxy,
   options: Pick<ReadOptions, 'signal' | 'fallbackTitle'>,
@@ -41,6 +45,7 @@ export async function readPages(
   const fallback = options.fallbackTitle ?? ((n: number) => `Slide ${n}`);
   const slides: SlideMeta[] = [];
   const links: FoundLink[] = [];
+  const parts: PageParts[] = [];
   for (let n = 1; n <= pdf.numPages && !options.signal?.aborted; n++) {
     const page = await pdf.getPage(n);
     const content = await page.getTextContent();
@@ -49,8 +54,11 @@ export async function readPages(
     const title = titleFromRuns(runs) ?? clip(fallback(n), LIMITS.slideTitle);
     slides.push({ n, title, w, h });
     links.push(...linksFromPage(n, await page.getAnnotations(), runs));
+    parts.push(await readParts(n, page, runs));
+    // The pictures of a page are only needed again when it is drawn.
+    page.cleanup();
   }
-  return { slides, links: numberLinks(links) };
+  return { slides, links: numberLinks(links), phone: readingOf(parts) };
 }
 
 /** Renders pages one at a time into a single canvas, so memory does not grow with the deck. */
@@ -88,6 +96,21 @@ function pageRenderer(pdf: PDFDocumentProxy, encoder: WebpEncoder, signal?: Abor
   };
 }
 
+/** Only the words and the colours, for a presentation whose images were already sent. */
+export async function readWords(file: Blob, options: WordsOptions): Promise<WordsResult> {
+  const opened = await openDocument(file, options);
+  if (!opened.ok) return { ok: false, reason: opened.reason };
+  try {
+    const { slides, phone } = await readPages(opened.pdf, options);
+    if (options.signal?.aborted) return { ok: false, reason: 'aborted' };
+    return { ok: true, slides, phone };
+  } catch {
+    return { ok: false, reason: options.signal?.aborted ? 'aborted' : 'corrupt' };
+  } finally {
+    await opened.close();
+  }
+}
+
 export async function read(file: Blob, options: ReadOptions): Promise<IngestResult> {
   const opened = await openDocument(file, options);
   if (!opened.ok) return { ok: false, reason: opened.reason };
@@ -99,7 +122,7 @@ export async function read(file: Blob, options: ReadOptions): Promise<IngestResu
     const encoder = await createWebpEncoder();
     if (!encoder) return { ok: false, reason: 'no_webp' };
 
-    const { slides, links } = await readPages(pdf, options);
+    const { slides, links, phone } = await readPages(pdf, options);
     renderer = pageRenderer(pdf, encoder, signal);
     const encoded = await encodeDeck({
       pages: pdf.numPages,
@@ -114,7 +137,7 @@ export async function read(file: Blob, options: ReadOptions): Promise<IngestResu
     for (const image of encoded.images) {
       images.push({ ...image, sha256: await sha256Hex(image.blob) });
     }
-    return { ok: true, slides, links, images, quality: encoded.quality };
+    return { ok: true, slides, links, phone, images, quality: encoded.quality };
   } catch {
     // A page that fails to parse or to draw; an abort also surfaces as a rejection.
     return { ok: false, reason: signal?.aborted ? 'aborted' : 'corrupt' };

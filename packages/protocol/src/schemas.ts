@@ -9,6 +9,7 @@ import type {
   DeckFinishRequest,
   DeckLink,
   DeckPatchRequest,
+  DeckPhoneRequest,
   DeckQuizRequest,
   DeleteAccountRequest,
   FlagRequest,
@@ -19,6 +20,13 @@ import type {
 import { parseCode } from './code.js';
 import { LIMITS } from './limits.js';
 import { parseLinkUrl } from './links.js';
+import {
+  PHONE_LAYOUTS,
+  PHONE_LIMITS,
+  PHONE_PALETTES,
+  type PhoneColors,
+  type PhoneContent,
+} from './phone.js';
 import { PODIUM_SIZES, QUIZ_LIMITS } from './quiz.js';
 import { REACTION_KINDS, THEMES } from './types.js';
 import type {
@@ -207,6 +215,140 @@ export const deckFinishSchema = v.strictObject({
     v.check((slides) => new Set(slides.map((s) => s.n)).size === slides.length, 'Repeated slide'),
   ),
 }) satisfies v.GenericSchema<unknown, DeckFinishRequest>;
+
+const line = (max: number) => text(1, max);
+const list = <T extends v.GenericSchema>(item: T, min: number, max: number) =>
+  v.pipe(v.array(item), v.minLength(min), v.maxLength(max));
+const phoneTitle = line(PHONE_LIMITS.title);
+const note = v.optional(line(PHONE_LIMITS.note));
+const fraction = v.pipe(v.number(), v.finite(), v.minValue(0), v.maxValue(1));
+const photo = v.optional(
+  v.strictObject({
+    x: fraction,
+    y: fraction,
+    w: v.pipe(fraction, v.gtValue(0)),
+    h: v.pipe(fraction, v.gtValue(0)),
+  }),
+);
+const phoneItem = v.strictObject({
+  text: line(PHONE_LIMITS.text),
+  detail: v.optional(list(line(PHONE_LIMITS.text), 1, PHONE_LIMITS.details)),
+});
+
+const phoneContent = v.variant('kind', [
+  v.strictObject({
+    kind: v.literal('cover'),
+    title: phoneTitle,
+    subtitle: v.optional(line(PHONE_LIMITS.title)),
+    text: v.optional(line(PHONE_LIMITS.detail)),
+  }),
+  v.strictObject({
+    kind: v.literal('text'),
+    title: phoneTitle,
+    paragraphs: list(line(PHONE_LIMITS.paragraph), 0, PHONE_LIMITS.paragraphs),
+    photo,
+    note,
+  }),
+  v.strictObject({
+    kind: v.literal('topics'),
+    title: phoneTitle,
+    lead: v.optional(line(PHONE_LIMITS.detail)),
+    items: list(phoneItem, 2, PHONE_LIMITS.items),
+    numbered: v.optional(v.boolean()),
+    photo,
+    note,
+  }),
+  v.strictObject({
+    kind: v.literal('number'),
+    value: line(PHONE_LIMITS.value),
+    text: line(PHONE_LIMITS.detail),
+    title: v.optional(phoneTitle),
+    note,
+  }),
+  v.pipe(
+    v.strictObject({
+      kind: v.literal('table'),
+      title: phoneTitle,
+      head: list(text(0, PHONE_LIMITS.title), 2, PHONE_LIMITS.cells + 1),
+      rows: list(
+        v.strictObject({
+          name: line(PHONE_LIMITS.title),
+          cells: list(text(0, PHONE_LIMITS.title), 1, PHONE_LIMITS.cells),
+        }),
+        1,
+        PHONE_LIMITS.rows,
+      ),
+      note,
+    }),
+    v.check(
+      ({ head, rows }) => rows.every((row) => row.cells.length === head.length - 1),
+      'Every row has as many cells as the head',
+    ),
+  ),
+  v.strictObject({
+    kind: v.literal('chart'),
+    title: phoneTitle,
+    points: list(
+      v.strictObject({
+        name: line(PHONE_LIMITS.title),
+        value: v.pipe(v.number(), v.finite(), v.minValue(0)),
+        label: line(PHONE_LIMITS.value),
+      }),
+      2,
+      PHONE_LIMITS.points,
+    ),
+    note,
+  }),
+  v.strictObject({
+    kind: v.literal('sides'),
+    title: phoneTitle,
+    sides: list(
+      v.strictObject({
+        name: phoneTitle,
+        items: list(line(PHONE_LIMITS.text), 1, PHONE_LIMITS.items),
+      }),
+      2,
+      2,
+    ),
+    note,
+  }),
+  v.strictObject({
+    kind: v.literal('quote'),
+    text: line(PHONE_LIMITS.detail),
+    author: v.optional(line(PHONE_LIMITS.title)),
+  }),
+]) satisfies v.GenericSchema<unknown, PhoneContent>;
+
+/** Lower case, so that a colour is always written the same way. */
+const color = v.pipe(v.string(), v.regex(/^#[0-9a-f]{6}$/));
+const phoneColors = v.strictObject({
+  strong: color,
+  second: color,
+  glow: color,
+  soft: color,
+  dark: color,
+  night: color,
+}) satisfies v.GenericSchema<unknown, PhoneColors>;
+
+const distinct = (numbers: number[]) => new Set(numbers).size === numbers.length;
+
+export const deckPhoneSchema = v.strictObject({
+  rev: integer(0, Number.MAX_SAFE_INTEGER),
+  layout: v.nullable(v.picklist(PHONE_LAYOUTS)),
+  palette: v.picklist(PHONE_PALETTES),
+  own: phoneColors,
+  slides: v.pipe(
+    v.array(v.strictObject({ n: slideNumber, content: phoneContent })),
+    v.maxLength(LIMITS.slidesPerDeck),
+    v.check((slides) => distinct(slides.map((slide) => slide.n)), 'Repeated slide'),
+    v.check((slides) => JSON.stringify(slides).length <= PHONE_LIMITS.bytes, 'Too much text'),
+  ),
+  pictures: v.pipe(
+    v.array(slideNumber),
+    v.maxLength(LIMITS.slidesPerDeck),
+    v.check(distinct, 'Repeated slide'),
+  ),
+}) satisfies v.GenericSchema<unknown, DeckPhoneRequest>;
 
 const quizRound = v.pipe(
   v.strictObject({

@@ -92,7 +92,8 @@ const en: Messages = {
     newTitle: 'New presentation',
     dropHint: (megabytes: number) => `Drop a PDF of up to ${megabytes} MB`,
     chooseFile: 'Choose file',
-    staysHere: 'The PDF stays on your computer: only the slide images and the links are sent.',
+    staysHere:
+      'The PDF stays on your computer: only the slide images, their text and the links are sent.',
     full: (limit: number) =>
       `All ${limit} slots are used. Delete a presentation to upload another.`,
     uploadsClosed: 'Uploads are turned off for now. Come back later.',
@@ -282,6 +283,58 @@ const en: Messages = {
       badSeconds: 'Use a whole number from 5 to 120.',
       badPoints: 'Use a whole number from 100 to 1000.',
     },
+  },
+  phone: {
+    headTitle: 'On the phones',
+    title: 'How will the audience see it on their phones?',
+    lead: 'The big screen always shows your PDF, exactly as it is. Here you only choose what the phones show.',
+    layout: 'Layout',
+    layouts: {
+      poster: { name: 'Poster', hint: 'Huge letters, blocks of colour' },
+      magazine: { name: 'Magazine', hint: 'An elegant serif and big photos' },
+      cinema: { name: 'Cinema', hint: 'Dark, for a room with the lights out' },
+      tiles: { name: 'Tiles', hint: 'One idea in each piece' },
+      focus: { name: 'Focus', hint: 'The minimum, in very large text' },
+      slides: { name: 'As in the PDF', hint: 'The picture of the slide, unchanged' },
+    },
+    palette: 'Colours',
+    palettes: {
+      slides: { name: 'From my PDF', hint: 'The colours of your slides' },
+      beach: { name: 'Beach', hint: 'Opposites: blue and orange' },
+      sunset: { name: 'Sunset', hint: 'Neighbours: wine, orange and yellow' },
+      carnival: { name: 'Carnival', hint: 'Three colours: purple, green and yellow' },
+      garden: { name: 'Garden', hint: 'Green with pink and coral' },
+      ocean: { name: 'Ocean', hint: 'A single hue, from light to dark' },
+    },
+    noPalette: 'Colours only apply to the layouts. The picture of the slide stays as it is.',
+    inUse: 'In use',
+    onScreen: 'On the big screen',
+    onPhone: 'On the phones',
+    pick: 'Choose a slide to see it on both screens.',
+    adapted: (adapted: number, total: number) =>
+      adapted === total
+        ? `All ${total} slides were adapted.`
+        : `${adapted} of ${plural(total, 'slide', 'slides')} adapted. The others go as pictures.`,
+    asPicture: 'Show this slide as a picture',
+    unread:
+      'This slide goes as a picture. As text it would lose something: it is a drawing, a photo or an arrangement that does not fit a phone.',
+    pictureMark: 'picture',
+    use: 'Use on the phones',
+    usePdf: 'Use the pictures of the slides',
+    notNow: 'Decide later',
+    back: 'Back to links and notes',
+    nothingTitle: 'We found no text in this PDF',
+    nothing:
+      'The slides are photos or drawings, with no text to adapt. The phones show them as they are in the PDF.',
+    readTitle: 'The text of the slides has not been read yet',
+    readBody:
+      'Choose the same PDF of this presentation. We only read the text and the colours: images, links and notes stay as they are.',
+    readPdf: 'Choose the PDF',
+    reading: 'Reading the text…',
+    otherTalk: 'This PDF seems to belong to another presentation: the titles do not match.',
+    otherAnyway: 'Use this PDF anyway',
+    link: 'See on a phone',
+    leave: 'You have not saved this choice yet. Leave anyway?',
   },
   openRoom: {
     confirmEmail: 'Confirm your e-mail to open the room',

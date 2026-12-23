@@ -98,6 +98,16 @@
       "indexes": []
     },
     {
+      "collectionGroup": "private",
+      "fieldPath": "slides",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "private",
+      "fieldPath": "own",
+      "indexes": []
+    },
+    {
       "collectionGroup": "rooms",
       "fieldPath": "summary",
       "indexes": []

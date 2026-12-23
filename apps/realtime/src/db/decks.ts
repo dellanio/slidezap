@@ -6,6 +6,9 @@ import {
   type DeckCreateRequest,
   type DeckLink,
   type DeckPatchRequest,
+  type DeckPhone,
+  type DeckPhoneRequest,
+  type DeckPhoneResponse,
   type DeckQuizRequest,
   type DeckQuizResponse,
   type ImagesState,
@@ -26,6 +29,7 @@ export const deckPath = (deckId: string) => `decks/${deckId}`;
 const linksPath = (deckId: string) => `${deckPath(deckId)}/private/links`;
 const notesPath = (deckId: string) => `${deckPath(deckId)}/private/notes`;
 const quizPath = (deckId: string) => `${deckPath(deckId)}/private/quiz`;
+const phonePath = (deckId: string) => `${deckPath(deckId)}/private/phone`;
 
 function toDeck({ id, data }: StoredDoc): Deck {
   return {
@@ -62,6 +66,12 @@ function quizOf(doc: StoredDoc | null): QuizDeck {
   return { enabled, podium, rounds };
 }
 
+function phoneOf(doc: StoredDoc | null): DeckPhone | null {
+  if (!doc) return null;
+  const { layout, palette, own, slides, pictures } = doc.data as unknown as DeckPhone;
+  return { layout, palette, own, slides, pictures };
+}
+
 export function deckStore(db: Firestore) {
   async function get(uid: string, deckId: string): Promise<Deck> {
     const [doc = null] = await db.get([deckPath(deckId)]);
@@ -94,14 +104,21 @@ export function deckStore(db: Firestore) {
 
     /** All that a room takes a copy of. */
     async forRoom(uid: string, deckId: string) {
-      const [doc = null, links = null, notes = null, quiz = null] = await db.get([
+      const [doc = null, links = null, notes = null, quiz = null, phone = null] = await db.get([
         deckPath(deckId),
         linksPath(deckId),
         notesPath(deckId),
         quizPath(deckId),
+        phonePath(deckId),
       ]);
       const deck = ownedDeck(doc, uid);
-      return { deck, links: linksOf(links), notes: notesOf(notes), quiz: quizOf(quiz) };
+      return {
+        deck,
+        links: linksOf(links),
+        notes: notesOf(notes),
+        quiz: quizOf(quiz),
+        phone: phoneOf(phone),
+      };
     },
 
     async quiz(uid: string, deckId: string): Promise<DeckQuizResponse> {
@@ -124,6 +141,34 @@ export function deckStore(db: Firestore) {
         tx.update(deckPath(deckId), { rev: rev + 1, updatedAt: new Date(now) });
         tx.set(quizPath(deckId), { ...quiz, rev: revOf(stored) + 1 });
         return { quiz, rev: rev + 1 };
+      });
+    },
+
+    async phone(uid: string, deckId: string): Promise<DeckPhoneResponse> {
+      const [doc = null, phone = null] = await db.get([deckPath(deckId), phonePath(deckId)]);
+      const { rev } = ownedDeck(doc, uid);
+      return { phone: phoneOf(phone), rev };
+    },
+
+    /** Replaces the phone layout. It moves the revision of the deck, as the quiz does. */
+    putPhone(
+      uid: string,
+      deckId: string,
+      { rev, ...phone }: DeckPhoneRequest,
+      now: number,
+    ): Promise<DeckPhoneResponse> {
+      return db.transaction(async (tx) => {
+        const [doc = null, stored = null] = await tx.get(deckPath(deckId), phonePath(deckId));
+        const deck = ownedDeck(doc, uid);
+        if (deck.rev !== rev) throw new HttpError('conflict');
+        if (
+          [...phone.slides.map(({ n }) => n), ...phone.pictures].some((n) => n > deck.slideCount)
+        ) {
+          throw new HttpError('invalid_input', 'slide past the end of the presentation');
+        }
+        tx.update(deckPath(deckId), { rev: rev + 1, updatedAt: new Date(now) });
+        tx.set(phonePath(deckId), { ...phone, rev: revOf(stored) + 1 });
+        return { phone, rev: rev + 1 };
       });
     },
 
@@ -204,7 +249,7 @@ export function deckStore(db: Firestore) {
             throw new HttpError('conflict', 'a live room is using this presentation');
           }
         }
-        for (const path of [linksPath, notesPath, quizPath]) tx.delete(path(deckId));
+        for (const path of [linksPath, notesPath, quizPath, phonePath]) tx.delete(path(deckId));
         tx.delete(deckPath(deckId));
         // In the same step, so the images cannot be forgotten.
         tx.set(purgePath(deckId), { ownerUid: uid, createdAt: new Date(now) });

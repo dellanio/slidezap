@@ -36,6 +36,9 @@ por exemplo, sem conta e sem aplicativo.
   tela preta, QR grande e pausa dos slides na plateia.
 - **Página da plateia.** Slide atual, ampliar, rever os anteriores, links para abrir, copiar e compartilhar,
   reações e votação. Slide que ainda não apareceu não é enviado.
+- **Slides feitos para o celular.** Depois do envio, quem apresenta pode escolher um de cinco modelos e uma paleta,
+  ou as cores do próprio PDF. O celular mostra o texto em letra grande, com o original a um toque; o telão mostra
+  sempre o PDF. O que não dá para adaptar sem perder nada vai como foto.
 - **Telão que não para.** Ele guarda todos os slides. Se a rede cai, o teclado ou o passador continua
   funcionando, e a página pode até ser recarregada.
 - **Pareamento sem senha.** Um PIN de uso único para o telão e um link de uso único para o celular.
@@ -114,8 +117,8 @@ Para colocar no ar, use a Cloudflare ([docs/DEPLOY.md](docs/DEPLOY.md)) ou um co
 ## Segurança e privacidade
 
 A plateia não tem conta: cada aparelho recebe um id aleatório e temporário, e o IP não é guardado. O PDF
-original nunca sai do computador de quem apresenta. O [docs/PRIVACY.md](docs/PRIVACY.md) (em inglês) lista o
-que é guardado e por quanto tempo.
+original nunca sai do computador de quem apresenta: só saem as imagens, o texto e os links dele. O
+[docs/PRIVACY.md](docs/PRIVACY.md) (em inglês) lista o que é guardado e por quanto tempo.
 
 Para relatar uma vulnerabilidade, veja [SECURITY.md](SECURITY.md).
 

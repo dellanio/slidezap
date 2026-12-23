@@ -111,7 +111,7 @@ const en: Messages = {
     title: 'Your phone is the remote',
     control:
       'Go forward or back, open a poll, point with the laser or black out the big screen, from anywhere in the room.',
-    pdf: 'The PDF never leaves your computer: only the slide images and the links are sent.',
+    pdf: 'The PDF never leaves your computer: only the slide images, their text and the links are sent.',
     notes: 'Only you see the notes and the timer.',
     offline: 'If the internet drops, the big screen goes on with the keyboard or the clicker.',
     summary: 'At the end you get a summary, and the audience keeps the links for 7 days.',

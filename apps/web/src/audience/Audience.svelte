@@ -1,9 +1,12 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
+  import { MediaQuery } from 'svelte/reactivity';
   import type { PublicLink, PublicSlide, ReactionKind, VoteChoice } from '@slidezap/protocol';
   import { audience } from '#lib/i18n/audience/index.ts';
   import { common } from '#lib/i18n/common/index.ts';
   import { locale } from '#lib/i18n/locale.svelte.ts';
+  import { loadLayout } from '#lib/phone/load.ts';
+  import type PhoneSlide from '#lib/phone/PhoneSlide.svelte';
   import type { QuizFeed } from '#lib/quiz/feed.svelte.ts';
   import type { RoomClient } from '#lib/rt/types.ts';
   import { PAGES } from '#lib/site/addresses.ts';
@@ -20,6 +23,7 @@
   import type ZoomView from './Zoom.svelte';
 
   const REFUSAL_MS = 5000;
+  const RETRY_MS = 3000;
 
   interface Props {
     /** Null when the address holds no valid room code. */
@@ -72,6 +76,35 @@
   });
   $effect(() => {
     if (game?.store.view.phase === 'off') aside = false;
+  });
+
+  // ---------------------------------------------------------------- slides drawn for a phone
+
+  /** Wider screens have room for the picture, which is what the presenter made. */
+  const narrow = new MediaQuery('max-width: 759.98px', true);
+  const layout = $derived(narrow.current ? room?.phone?.layout : undefined);
+  let Drawing = $state.raw<typeof PhoneSlide | null>(null);
+  $effect(() => {
+    const wanted = layout;
+    if (!wanted) return;
+    let retry: ReturnType<typeof setTimeout>;
+    let left = false;
+    const load = () =>
+      void loadLayout(wanted).then(
+        (component) => {
+          if (!left) Drawing = component;
+        },
+        // The network dropped before it arrived; the pictures serve meanwhile.
+        () => {
+          if (!left) retry = setTimeout(load, RETRY_MS);
+        },
+      );
+    load();
+    return () => {
+      left = true;
+      clearTimeout(retry);
+      Drawing = null;
+    };
   });
 
   const slideAnnouncement = $derived(slide ? t.slideTitle(slide.n, slide.title) : '');
@@ -230,6 +263,7 @@
         {slide}
         {pushed}
         {connected}
+        {Drawing}
         onprevious={() => (chosen = step(room, chosen, -1))}
         onnext={() => (chosen = step(room, chosen, 1))}
         onlive={() => (chosen = null)}

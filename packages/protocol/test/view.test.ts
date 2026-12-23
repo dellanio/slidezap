@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { PLAIN_COLORS } from '../src/phone.js';
 import { applyCommand } from '../src/room.js';
 import type { RoomCommand, RoomState } from '../src/types.js';
 import { viewFor } from '../src/view.js';
@@ -138,5 +139,36 @@ describe('viewFor', () => {
     expect(view.slides).toHaveLength(40);
     expect(view.links).toHaveLength(40);
     expect(new TextEncoder().encode(JSON.stringify(view)).length).toBeLessThan(10 * 1024);
+  });
+});
+
+describe('viewFor with a phone layout', () => {
+  const words = (n: number) => ({ kind: 'text' as const, title: `WORDS-${n}`, paragraphs: [] });
+  const phoneDeck = {
+    ...deck,
+    phone: {
+      layout: 'tiles' as const,
+      colors: PLAIN_COLORS,
+      slides: { '1': words(1), '3': words(3) },
+    },
+  };
+  const wordsIn = (role: 'audience' | 'screen' | 'remote', state: RoomState) =>
+    JSON.stringify(viewFor(role, state, phoneDeck)).match(/WORDS-\d/g) ?? [];
+
+  it('gives the words of the released slides to the phones alone', () => {
+    const view = viewFor('audience', run(goto(3)), phoneDeck);
+    expect(view.phone).toEqual({ layout: 'tiles', colors: PLAIN_COLORS });
+    expect(view.slides.map((slide) => slide.phone?.kind)).toEqual(['text', undefined, 'text']);
+    expect(wordsIn('audience', run(goto(2)))).toEqual(['WORDS-1']);
+    for (const role of ['screen', 'remote'] as const) {
+      expect(viewFor(role, run(goto(3)), phoneDeck)).toEqual(viewFor(role, run(goto(3)), deck));
+    }
+  });
+
+  it('hides them whenever the image is hidden', () => {
+    expect(wordsIn('audience', run(goto(3), blackout(true)))).toEqual([]);
+    expect(wordsIn('audience', run(share(false), goto(3)))).toEqual(['WORDS-1']);
+    // Shown while sharing was paused: it stays withheld after moving on.
+    expect(wordsIn('audience', run(share(false), goto(3), goto(4)))).toEqual(['WORDS-1']);
   });
 });
