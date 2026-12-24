@@ -89,6 +89,15 @@ export async function confirmEmail(request: APIRequestContext, email: string): P
   expect((await request.get(link)).status()).toBe(200);
 }
 
+/** The account as it was before its e-mail was confirmed. */
+export async function unconfirmEmail(request: APIRequestContext, owner: Owner): Promise<void> {
+  const response = await request.post(
+    `${AUTH}/identitytoolkit.googleapis.com/v1/projects/${PROJECT}/accounts:update`,
+    { headers: ADMIN, data: { localId: owner.uid, emailVerified: false } },
+  );
+  expect(response.status(), await response.text()).toBe(200);
+}
+
 /** A new ID token for somebody who already has an account, and their uid. */
 export async function signInToken(
   request: APIRequestContext,

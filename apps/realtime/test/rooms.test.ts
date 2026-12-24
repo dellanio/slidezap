@@ -153,8 +153,7 @@ describe('opening a room', () => {
 
   it('asks for a confirmed e-mail, a ready deck and open rooms', async () => {
     const unverified = await newUser({ verified: false });
-    const deck = await readyDeck(unverified);
-    const refused = await api(unverified, 'POST', '/api/rooms', { deckId: deck.id });
+    const refused = await api(unverified, 'POST', '/api/rooms', { deckId: 'any' });
     expect(refused.status).toBe(403);
     expect(await errorCode(refused)).toBe('email_not_verified');
 

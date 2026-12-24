@@ -22,6 +22,11 @@ export interface Env {
   TURNSTILE_SITE_KEY?: string;
   /** Secret. */
   TURNSTILE_SECRET?: string;
+  /**
+   * Secret, optional: where to tell whoever runs the site that many accounts are being opened, see
+   * `src/auth/signupWatch.ts`.
+   */
+  ALERT_WEBHOOK_URL?: string;
   /** `off` serves every slide image from its Durable Object. For servers outside Cloudflare. */
   IMAGE_CACHE?: string;
   /** The bucket for the slide images, all three or none: `src/deck/bucket.ts`. */

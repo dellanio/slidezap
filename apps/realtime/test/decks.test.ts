@@ -20,6 +20,7 @@ import {
   readyDeck,
   sendImage,
   slideList,
+  unconfirm,
   uploadAll,
   webp,
   write,
@@ -49,6 +50,29 @@ const link = (url: string, over: object = {}) => ({
 });
 
 describe('presentations', () => {
+  it('are only sent by who confirmed the e-mail', async () => {
+    const user = await newUser();
+    const deck = await newDeck(user, 1);
+    await uploadAll(user, deck);
+    const database = await dumpDatabase();
+
+    // The same person, as Firebase tells of somebody who has not opened the link yet.
+    const unconfirmed = await unconfirm(user);
+    for (const refused of [
+      await api(unconfirmed, 'POST', '/api/decks', { title: 'Another', slideCount: 1 }),
+      await sendImage(unconfirmed, deck.id, 1, 1280, webp('another image')),
+      await api(unconfirmed, 'POST', `/api/decks/${deck.id}/finish`, { slides: slideList(1) }),
+    ]) {
+      expect(refused.status).toBe(403);
+      expect(await errorCode(refused)).toBe('email_not_verified');
+    }
+    expect(await dumpDatabase()).toEqual(database);
+
+    // What was already there stays in reach.
+    expect((await detail(unconfirmed, deck.id)).deck.id).toBe(deck.id);
+    expect((await api(unconfirmed, 'DELETE', `/api/decks/${deck.id}`)).status).toBe(204);
+  });
+
   it('are created, listed, changed and deleted', async () => {
     const user = await newUser();
     const deck = await newDeck(user, 3, '  My talk  ');

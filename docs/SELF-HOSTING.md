@@ -80,6 +80,26 @@ sign-up is never left open by mistake. Remove both to turn it off; neither way n
 The check happens where the account is created, on the server. Firebase still signs up whoever asks
 it directly, but such a sign-in has no account here and can do nothing.
 
+### Many new accounts at once
+
+Two things hold back whoever opens accounts in bulk, with no setting:
+
+- An account only sends presentations and opens rooms after its e-mail is confirmed.
+- Addresses of throwaway e-mail services open no account, unless you invited them. The list is part
+  of the image; `node scripts/update-disposable-domains.mjs` brings it up to date before a build. New
+  services come up every day, so it stops most of them and not all.
+
+To hear of it while it happens, add an address that takes a POST with `{"text": "..."}`, such as
+the webhook of Slack, Mattermost or Google Chat, or a Telegram bot:
+
+```sh
+ALERT_WEBHOOK_URL=https://api.telegram.org/bot<token>/sendMessage?chat_id=<your chat>
+```
+
+From the eighth account opened within an hour it gets one message, in Portuguese, with the count and
+nothing about the people; then at most one an hour. Without it, only the log says so. Nothing is closed
+by itself: `signup invite`, in step 6, does it without a new image.
+
 ## 4. Run it
 
 Copy [`deploy/compose.example.yaml`](../deploy/compose.example.yaml) to the server as

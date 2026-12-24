@@ -7,9 +7,14 @@ const MIGRATIONS: Migrations = [
     'CREATE TABLE days (day TEXT PRIMARY KEY, worker INTEGER DEFAULT 0, do_requests INTEGER DEFAULT 0, rows_written INTEGER DEFAULT 0)',
     'CREATE TABLE storage (deck_id TEXT PRIMARY KEY, bytes INTEGER)',
   ],
+  // When each account of the last hour was opened, and nothing about whose it is.
+  ['CREATE TABLE signups (at INTEGER, told INTEGER DEFAULT 0)'],
 ];
 
-const KEEP_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
+const KEEP_DAYS_MS = 30 * 24 * HOUR_MS;
+/** Accounts opened within an hour from which whoever runs the site is told. */
+const MANY_SIGNUPS = 8;
 
 /** What was spent since the last report. `doRequests` may be a fraction: messages count 1/20. */
 export interface Usage {
@@ -77,6 +82,25 @@ export class QuotaDO extends SqliteObject {
   async removeDeck(deckId: string): Promise<void> {
     if (schemaVersion(this.ctx.storage.sql) === 0) return;
     this.ctx.storage.sql.exec('DELETE FROM storage WHERE deck_id = ?', deckId);
+  }
+
+  /**
+   * Counts an account just opened. Answers how many the last hour had when it is time to tell whoever
+   * runs the site: at most once an hour.
+   */
+  async addSignup(now = Date.now()): Promise<number | null> {
+    this.ensureSchema();
+    const { sql } = this.ctx.storage;
+    sql.exec('DELETE FROM signups WHERE at <= ?', now - HOUR_MS);
+    sql.exec('INSERT INTO signups (at) VALUES (?)', now);
+    const { total, told } = sql
+      .exec<{ total: number; told: number }>(
+        'SELECT COUNT(*) AS total, MAX(told) AS told FROM signups',
+      )
+      .one();
+    if (total < MANY_SIGNUPS || told) return null;
+    sql.exec('UPDATE signups SET told = 1 WHERE at = ?', now);
+    return total;
   }
 
   async status(now = Date.now()): Promise<QuotaStatus> {

@@ -45,6 +45,7 @@ describe('configuration for a server outside Cloudflare', () => {
     expect(serverConfig(source).vars).toMatchObject({
       TURNSTILE_SITE_KEY: '',
       TURNSTILE_SECRET: '',
+      ALERT_WEBHOOK_URL: '',
     });
   });
 });

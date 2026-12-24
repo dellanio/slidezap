@@ -12,6 +12,11 @@ export interface UserOptions {
   rateLimit?: boolean;
 }
 
+export interface ActiveOptions extends UserOptions {
+  /** Whether the e-mail must be confirmed: for whatever takes up space or reaches an audience. */
+  confirmed?: boolean;
+}
+
 export async function requireUser(
   { request, env }: RouteContext,
   { rateLimit = true }: UserOptions = {},
@@ -28,11 +33,13 @@ export async function requireUser(
 
 export async function requireActive(
   context: RouteContext,
-  options?: UserOptions,
+  { confirmed = false, ...options }: ActiveOptions = {},
 ): Promise<{ user: IdTokenUser; account: Account; db: Db }> {
   const user = await requireUser(context, options);
   const db = createDb(context.env);
-  return { user, db, account: assertActive(await db.users.get(user.uid)) };
+  const account = assertActive(await db.users.get(user.uid));
+  if (confirmed && !user.emailVerified) throw new HttpError('email_not_verified');
+  return { user, db, account };
 }
 
 const DOCUMENT_ID = /^[A-Za-z0-9_-]{1,64}$/;

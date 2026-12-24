@@ -76,11 +76,10 @@ function liveDeck(
 
 export const createRoom: Handler = async (context) => {
   const { env, request, log } = context;
-  const { user, account, db } = await requireActive(context);
+  const { user, account, db } = await requireActive(context, { confirmed: true });
   const { deckId } = await readJson(request, roomCreateSchema);
 
   // Cheap checks first; the database repeats the limits where simultaneous calls cannot pass.
-  if (!user.emailVerified) throw new HttpError('email_not_verified');
   if (!(await db.config.get()).roomsOpen) throw new HttpError('unavailable', 'rooms are closed');
   if ((await quotaStatus(env)).roomsFull) throw new HttpError('quota_reached');
   const detail = await db.decks.forRoom(user.uid, deckId);

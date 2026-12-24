@@ -60,6 +60,7 @@ const en: Messages = {
     shortPassword: 'The password needs at least 10 characters.',
     missingPassword: 'Type your password.',
     differentPasswords: 'The two passwords must be the same.',
+    throwaway: 'This e-mail belongs to a temporary service. Sign up with your own e-mail.',
     checkTitle: 'One last check',
     checkLead:
       'Confirm that you are a person to create the account. It is almost always automatic.',
@@ -84,6 +85,9 @@ const en: Messages = {
     waitlistTitle: 'You are on the waiting list',
     waitlistBody:
       'Your account exists, but sign-up is still by invitation. Once invited, just sign in again. Nothing has been created so far.',
+    throwawayTitle: 'Use your own e-mail',
+    throwawayBody:
+      'This address belongs to a temporary e-mail service, and we open no account with it. Sign out and sign up with your own e-mail.',
     blockedTitle: 'Account blocked',
     blockedBody:
       'This account was blocked. Contact whoever runs this site. You can use “Delete account”, at the top of the screen, to erase the account and its data.',
@@ -106,6 +110,7 @@ const en: Messages = {
     full: (limit: number) =>
       `All ${limit} slots are used. Delete a presentation to upload another.`,
     uploadsClosed: 'Uploads are turned off for now. Come back later.',
+    confirmFirst: 'Confirm your e-mail to choose the file.',
     openRoom: 'Open room',
     opening: 'Opening…',
     edit: 'Edit',
@@ -124,7 +129,8 @@ const en: Messages = {
     seeSummary: 'See summary',
     liveNow: (code: string) => `You have a live room, with the code ${code}.`,
     backToRoom: 'Back to the room',
-    unverified: 'Your e-mail is not confirmed. You can prepare everything, but not open rooms yet.',
+    unverified:
+      'Your e-mail is not confirmed. Until it is, you cannot upload presentations or open rooms.',
     listFailed: 'Your presentations could not be loaded.',
     deleteTitle: 'Delete presentation?',
     deleteBody: (title: string) =>
@@ -515,6 +521,8 @@ const en: Messages = {
     blocked: 'Blocked account. Contact whoever runs this site. You can still delete the account.',
     waitlist:
       'Your account is on the waiting list: nothing was created besides the sign-in. You can delete it.',
+    throwaway:
+      'This e-mail belongs to a temporary service: nothing was created besides the sign-in. You can delete it.',
     check:
       'You still have to pass the check to use the account: nothing was created besides the sign-in. You can delete it.',
     remove: {

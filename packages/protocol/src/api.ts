@@ -6,8 +6,11 @@ import type { QuizDeck, QuizReport } from './quiz.js';
 /** Request and response bodies of the HTTP API. Dates are epoch milliseconds. */
 
 export type SignupMode = 'invite' | 'open';
-/** `check`: there is no account yet, and the person has to pass the sign-up check to open one. */
-export type AccountStatus = 'active' | 'waitlist' | 'check' | 'blocked' | 'deleting';
+/**
+ * There is no account yet with `waitlist`, `refused` (the e-mail is of a throwaway service) and
+ * `check` (the person has to pass the sign-up check to open one).
+ */
+export type AccountStatus = 'active' | 'waitlist' | 'refused' | 'check' | 'blocked' | 'deleting';
 export type ImagesState = 'uploading' | 'ready' | 'purged';
 export type DeviceStatus = 'offline' | 'waiting' | 'online';
 export type PairKind = 'screen' | 'remote';

@@ -43,8 +43,8 @@ const CASES = [
   {
     name: 'QuotaDO',
     stub: () => env.QUOTA.get(env.QUOTA.idFromName('global')),
-    expected: ['days', 'meta', 'storage'],
-    version: 1,
+    expected: ['days', 'meta', 'signups', 'storage'],
+    version: 2,
   },
 ];
 

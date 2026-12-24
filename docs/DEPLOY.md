@@ -135,7 +135,8 @@ pnpm --filter @slidezap/realtime exec wrangler secret put FIREBASE_SERVICE_ACCOU
 ```
 
 To check that whoever signs up is a person, set `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET` the same
-way: [what they do](SELF-HOSTING.md#check-that-whoever-signs-up-is-a-person-optional).
+way: [what they do](SELF-HOSTING.md#check-that-whoever-signs-up-is-a-person-optional). So with
+`ALERT_WEBHOOK_URL`, to be [told of many new accounts](SELF-HOSTING.md#many-new-accounts-at-once).
 
 The secret is set once and kept across deploys; until then, routes that need the database answer
 `503`. The first deploy creates the Durable Object classes and the daily cron (06:00 UTC).
@@ -153,7 +154,7 @@ node scripts/admin.mjs invite you@example.com --project <project-id>
 
 The script asks you to type the project id before it touches a real project (`--confirm
 <project-id>` answers it in advance). Then create the account on the site with that address.
-Confirm the e-mail: opening a room requires it.
+Confirm the e-mail: sending a presentation and opening a room require it.
 
 Check afterwards:
 

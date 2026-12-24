@@ -38,6 +38,7 @@ async function authCall<T>(path: string, body: object, headers: HeadersInit = {}
 }
 
 export interface UserOptions {
+  email?: string;
   verified?: boolean;
   invited?: boolean;
   /** Creates the account document by visiting the panel. */
@@ -45,18 +46,26 @@ export interface UserOptions {
   name?: string;
 }
 
+function signIn(email: string): Promise<{ idToken: string }> {
+  return authCall('accounts:signInWithPassword?key=demo-key', {
+    email,
+    password: PASSWORD,
+    returnSecureToken: true,
+  });
+}
+
 export async function newUser({
+  email = `user-${crypto.randomUUID()}@example.com`,
   verified = true,
   invited = true,
   visit = true,
   name,
 }: UserOptions = {}): Promise<TestUser> {
-  const email = `user-${crypto.randomUUID()}@example.com`;
-  const credentials = { email, password: PASSWORD, returnSecureToken: true };
-  const { localId } = await authCall<{ localId: string }>(
-    'accounts:signUp?key=demo-key',
-    credentials,
-  );
+  const { localId } = await authCall<{ localId: string }>('accounts:signUp?key=demo-key', {
+    email,
+    password: PASSWORD,
+    returnSecureToken: true,
+  });
   if (verified || name) {
     await authCall(
       `projects/${project}/accounts:update`,
@@ -64,14 +73,21 @@ export async function newUser({
       { authorization: 'Bearer owner' },
     );
   }
-  const { idToken } = await authCall<{ idToken: string }>(
-    'accounts:signInWithPassword?key=demo-key',
-    credentials,
-  );
+  const { idToken } = await signIn(email);
   const user = { uid: localId, email, token: idToken };
   if (invited) await invite(email);
   if (visit && invited) expect((await api(user, 'GET', '/api/me')).status).toBe(200);
   return user;
+}
+
+/** The same account with its e-mail no longer confirmed. */
+export async function unconfirm(user: TestUser): Promise<TestUser> {
+  await authCall(
+    `projects/${project}/accounts:update`,
+    { localId: user.uid, emailVerified: false },
+    { authorization: 'Bearer owner' },
+  );
+  return { ...user, token: (await signIn(user.email)).idToken };
 }
 
 export function write(...writes: Write[]): Promise<void> {
