@@ -16,7 +16,7 @@ export const listDecks: Handler = async (context) => {
 };
 
 export const createDeck: Handler = async (context) => {
-  const { user, db } = await requireActive(context);
+  const { user, db } = await requireActive(context, { confirmed: true });
   const input = await readJson(context.request, deckCreateSchema);
   if (!(await db.config.get()).uploadsOpen) {
     throw new HttpError('unavailable', 'uploads are closed');

@@ -9,6 +9,7 @@
   import { safeNext } from '#lib/auth/next.ts';
   import { authProblem, type AuthProblem } from '#lib/auth/problems.ts';
   import {
+    deleteSignIn,
     sendReset,
     session,
     signIn,
@@ -53,12 +54,14 @@
   let password = $state('');
   let again = $state('');
   let checked = $state(false);
-  let problem = $state<AuthProblem | 'linkNeeded' | null>(null);
+  let problem = $state<AuthProblem | 'linkNeeded' | 'throwaway' | null>(null);
   let resetSent = $state(false);
   let inviteOnly = $state(false);
   /** Set when a new account has to pass the check that whoever opens it is a person. */
   let siteKey = $state<string | null>(null);
   let token = $state<string | null>(null);
+  /** Tokens spent by the form; each one takes its widget with it. */
+  let spent = $state(0);
   let joinError = $state<unknown>(null);
   let pending: PendingLink | null = null;
   let heading = $state<HTMLElement>();
@@ -92,6 +95,7 @@
   );
   const message = $derived.by(() => {
     if (problem === null) return null;
+    if (problem === 'throwaway') return t.throwaway;
     if (problem === 'linkNeeded' || problem === 'otherMethod') return t.linkNeeded;
     return t.problems[problem];
   });
@@ -189,8 +193,8 @@
         await leave();
       } else if (mode === 'signup') {
         const sent = await signUp(name.trim(), address, password, locale.current);
+        if (!(await openAccount())) return;
         if (sent) storeSentAt(Date.now());
-        await openAccount();
         await show('verify');
       } else {
         await sendReset(address, locale.current);
@@ -206,13 +210,22 @@
         problem = 'linkNeeded';
         return;
       }
-      await openAccount();
-      await leave();
+      if (await openAccount()) await leave();
     });
 
-  /** With the check of the form. Without it, or if it fails, the panel asks for another one. */
-  async function openAccount() {
-    if (token) await api.join(token).catch(() => {});
+  /**
+   * With the check of the form. Without it, or if it fails, the panel asks for another one. False
+   * when the address is of a throwaway service: the sign-in goes away, and the form stays.
+   */
+  async function openAccount(): Promise<boolean> {
+    const me = token ? await api.join(token).catch(() => null) : null;
+    if (me?.status !== 'refused') return true;
+    await deleteSignIn().catch(signOut);
+    problem = 'throwaway';
+    checked = false;
+    token = null;
+    spent += 1;
+    return false;
   }
 
   async function another() {
@@ -315,7 +328,9 @@
               required
             />
             {#if siteKey}
-              <Verificacao {siteKey} ontoken={(value) => (token = value)} />
+              {#key spent}
+                <Verificacao {siteKey} ontoken={(value) => (token = value)} />
+              {/key}
               {#if checkError}
                 <Aviso tipo="erro">{checkError}</Aviso>
               {/if}

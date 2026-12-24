@@ -1,4 +1,5 @@
 /* `users/{uid}`: the situation of an account and what it has used of its limits. */
+import { isDisposable } from '../auth/disposable.js';
 import { HttpError } from '../http/respond.js';
 import type { Firestore, StoredDoc } from './client.js';
 import type { configStore } from './config.js';
@@ -15,6 +16,9 @@ export interface Account {
   liveRoomId: string | null;
   rev: number;
 }
+
+/** `opened` when this very visit created the account. */
+export type Visit = Account & { opened?: true };
 
 export const userPath = (uid: string) => `users/${uid}`;
 
@@ -105,14 +109,15 @@ export function userStore(db: Firestore, config: ReturnType<typeof configStore>)
     /**
      * A visit to the panel. The first one creates the account when there is an invite or sign-up
      * is open, and marks the invite in the same step. Otherwise nothing at all is written, and the
-     * answer is what is missing: `check` when only the sign-up check is, which `checked` waives.
+     * answer is why: `refused` for a throwaway address, which only an invite lets in, and `check`
+     * when only the sign-up check is missing, which `checked` waives.
      */
     async visit(
       uid: string,
       email: string | null,
       now: number,
       checked: boolean,
-    ): Promise<Account | 'waitlist' | 'check'> {
+    ): Promise<Visit | 'waitlist' | 'refused' | 'check'> {
       const existing = await get(uid);
       if (existing) {
         if (existing.status !== 'active' || now - existing.lastSeenAt < DAY) return existing;
@@ -136,6 +141,7 @@ export function userStore(db: Firestore, config: ReturnType<typeof configStore>)
         if (doc) return toAccount(doc);
         const invited = canUse(invite, uid);
         if (!open && !invited) return 'waitlist';
+        if (!invited && email && isDisposable(email)) return 'refused';
         if (!checked) return 'check';
 
         const account: Account = {
@@ -152,7 +158,7 @@ export function userStore(db: Firestore, config: ReturnType<typeof configStore>)
           lastSeenAt: new Date(now),
         });
         if (path && invited) markUsed(tx, path, uid, now);
-        return account;
+        return { ...account, opened: true };
       });
     },
   };

@@ -75,6 +75,9 @@
       {#if gate === 'waitlist'}
         <h1>{t.gate.waitlistTitle}</h1>
         <p>{t.gate.waitlistBody}</p>
+      {:else if gate === 'refused'}
+        <h1>{t.gate.throwawayTitle}</h1>
+        <p>{t.gate.throwawayBody}</p>
       {:else if gate === 'blocked'}
         <h1>{t.gate.blockedTitle}</h1>
         <p>{t.gate.blockedBody}</p>

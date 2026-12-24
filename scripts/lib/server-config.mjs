@@ -18,6 +18,7 @@ const FROM_ENVIRONMENT = {
   IMAGE_BUCKET_REGION: '',
   TURNSTILE_SITE_KEY: '',
   TURNSTILE_SECRET: '',
+  ALERT_WEBHOOK_URL: '',
 };
 
 /** Comments and trailing commas out; both are skipped inside strings. */

@@ -208,6 +208,81 @@ test('who signs in with no account yet passes the check before the panel', async
   await painel.close();
 });
 
+/** The server refuses the address: its list of throwaway services is tested with the Worker. */
+async function refuseAddress(page: Page): Promise<void> {
+  await page.route('**/api/me', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ json: { ...(await response.json()), status: 'refused' } });
+  });
+}
+
+test('a throwaway address is refused in the form, and its sign-in goes away', async ({
+  browser,
+  request,
+}) => {
+  const email = newEmail();
+  const painel = await Painel.open(browser);
+  const { page } = painel;
+  await withCheck(page);
+  await refuseAddress(page);
+  await page.goto('/entrar?modo=criar');
+  await painel.field('Nome').fill('Marina Exemplo');
+  await painel.fillCredentials(email, PASSWORD);
+  await painel.field('Repita a senha').fill(PASSWORD);
+  await expect.poll(() => widgets(page)).toHaveLength(1);
+  await say(page, 'token-1');
+  await painel.button('Criar conta').click();
+
+  await expect(page.getByRole('alert')).toHaveText(
+    'Este e-mail é de um serviço temporário. Para criar a conta, use o seu e-mail.',
+  );
+  await expect(painel.heading('Crie sua conta')).toBeVisible();
+  await expect(painel.field('E-mail')).toHaveValue(email);
+  expect(await layoutProblems(page)).toEqual([]);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  // The address is free again, and the spent token was left behind with its widget.
+  await expect.poll(() => widgets(page)).toHaveLength(1);
+  await page.unroute('**/api/me');
+  await invite(request, email);
+  await painel.button('Criar conta').click();
+  await expect(
+    page.getByText('Espere a verificação acima terminar para criar a conta.'),
+  ).toBeVisible();
+  await say(page, 'token-2');
+  await painel.button('Criar conta').click();
+  await expect(painel.heading('Confirme seu e-mail')).toBeVisible();
+  expect(painel.errors).toEqual([]);
+  await painel.close();
+});
+
+test('who signs in with a throwaway address is told, and can leave', async ({
+  browser,
+  request,
+}) => {
+  const owner = await newOwner(request, { invited: false });
+  const painel = await Painel.open(browser);
+  const { page } = painel;
+  await refuseAddress(page);
+  await page.goto('/entrar');
+  await painel.fillCredentials(owner.email, owner.password);
+  await painel.button('Entrar').click();
+  await expect(painel.heading('Use o seu e-mail')).toBeVisible();
+  for (const width of [360, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(await layoutProblems(page), `at ${width}`).toEqual([]);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  }
+
+  await page.getByRole('link', { name: 'Excluir conta' }).click();
+  await expect(page.getByText('Este e-mail é de um serviço temporário:')).toBeVisible();
+  await page.goto('/app');
+  await page.getByRole('main').getByRole('button', { name: 'Sair' }).click();
+  await expect(painel.heading('Entre para criar suas apresentações')).toBeVisible();
+  expect(painel.errors).toEqual([]);
+  await painel.close();
+});
+
 test('a check that does not load says what to do about it', async ({ browser }) => {
   const painel = await Painel.open(browser);
   const { page } = painel;

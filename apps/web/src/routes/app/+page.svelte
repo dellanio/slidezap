@@ -54,6 +54,7 @@
   const used = $derived(decks?.length ?? me?.usage.decks ?? 0);
   const full = $derived(used >= limit);
   const uploadsOpen = $derived(account.config?.uploadsOpen !== false);
+  const confirmed = $derived(me?.emailVerified === true);
   const megabytesLimit = $derived(Math.round((me?.limits.deckBytes ?? LIMITS.deckBytes) / 2 ** 20));
   const liveRoom = $derived(rooms.find((room) => room.id === me?.usage.liveRoomId) ?? null);
   const talk = $derived(lastTalk(rooms));
@@ -74,10 +75,10 @@
     upload !== null &&
       ['checking', 'reading', 'creating', 'sending', 'finishing'].includes(upload.phase),
   );
-  const canChoose = $derived(!busy && uploadsOpen);
+  const canChoose = $derived(!busy && uploadsOpen && confirmed);
 
   async function send(file: File, target: Deck | null) {
-    if (busy || !uploadsOpen || (!target && full)) return;
+    if (!canChoose || (!target && full)) return;
     fileName = file.name;
     const current: UploadJob = new UploadJob(
       {
@@ -169,7 +170,7 @@
 
   async function open(deckId: string) {
     wanted = deckId;
-    if (me && !me.emailVerified) {
+    if (!confirmed) {
       opened = { kind: 'email' };
       return;
     }
@@ -184,7 +185,7 @@
     opened = result;
   }
 
-  async function confirmed() {
+  async function openAfterAll() {
     opened = null;
     await loadAccount();
     if (wanted) await open(wanted);
@@ -255,7 +256,7 @@
   </Bloco>
 {/if}
 
-{#if me && !me.emailVerified}
+{#if me && !confirmed}
   <Bloco cor="lilas" class="email">
     <p>{t.unverified}</p>
     <ConfirmEmail onconfirmed={loadAccount} />
@@ -344,13 +345,15 @@
     <Bloco cor="violeta" elemento="section" class={['primeira', { alvo: dragging }]}>
       <h2>{t.firstTitle}</h2>
       <p>{t.firstBody}</p>
-      {#if uploadsOpen}
+      {#if !uploadsOpen}
+        <Aviso>{t.uploadsClosed}</Aviso>
+      {:else if !confirmed}
+        <p>{t.confirmFirst}</p>
+      {:else}
         <p>{t.dropHint(megabytesLimit)}</p>
         {@render permission()}
         <Botao disabled={!canChoose} onclick={() => choose(null)}>{t.chooseFile}</Botao>
         <p class="nota">{t.staysHere}</p>
-      {:else}
-        <Aviso>{t.uploadsClosed}</Aviso>
       {/if}
     </Bloco>
   {:else if decks.length > 0}
@@ -360,6 +363,8 @@
         <p>{t.uploadsClosed}</p>
       {:else if full}
         <p>{t.full(limit)}</p>
+      {:else if !confirmed}
+        <p>{t.confirmFirst}</p>
       {:else}
         <div class="dica">
           <p>{t.dropHint(megabytesLimit)}</p>
@@ -392,7 +397,7 @@
   result={opened}
   liveRoomId={me?.usage.liveRoomId ?? null}
   onclose={() => (opened = null)}
-  onconfirmed={confirmed}
+  onconfirmed={openAfterAll}
 />
 
 <Confirm

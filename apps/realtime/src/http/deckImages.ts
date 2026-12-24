@@ -37,7 +37,10 @@ function isWebp(data: ArrayBuffer): boolean {
 
 export const putImage: Handler = async (context) => {
   const { request, env, params } = context;
-  const { user, account, db } = await requireActive(context, { rateLimit: false });
+  const { user, account, db } = await requireActive(context, {
+    rateLimit: false,
+    confirmed: true,
+  });
   const deck = await db.decks.get(user.uid, pathId(context));
   if (!(await db.config.get()).uploadsOpen) {
     throw new HttpError('unavailable', 'uploads are closed');
@@ -82,7 +85,7 @@ export const putImage: Handler = async (context) => {
 };
 
 export const finishDeck: Handler = async (context) => {
-  const { user, db } = await requireActive(context);
+  const { user, db } = await requireActive(context, { confirmed: true });
   const deckId = pathId(context);
   const { slides } = await readJson(context.request, deckFinishSchema);
   const deck = await db.decks.get(user.uid, deckId);

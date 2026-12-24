@@ -59,6 +59,7 @@ const ptBR = {
     shortPassword: 'A senha precisa ter pelo menos 10 caracteres.',
     missingPassword: 'Escreva sua senha.',
     differentPasswords: 'As duas senhas precisam ser iguais.',
+    throwaway: 'Este e-mail é de um serviço temporário. Para criar a conta, use o seu e-mail.',
     checkTitle: 'Só falta uma verificação',
     checkLead: 'Confirme que você é uma pessoa para criar a conta. Quase sempre é automático.',
     checkMissing: 'Espere a verificação acima terminar para criar a conta.',
@@ -82,6 +83,9 @@ const ptBR = {
     waitlistTitle: 'Você está na lista de espera',
     waitlistBody:
       'Sua conta existe, mas o cadastro ainda é por convite. Assim que o convite chegar, é só entrar de novo. Nada foi criado por enquanto.',
+    throwawayTitle: 'Use o seu e-mail',
+    throwawayBody:
+      'Este endereço é de um serviço de e-mail temporário, e não criamos conta com ele. Saia e crie a conta com o seu e-mail.',
     blockedTitle: 'Conta bloqueada',
     blockedBody:
       'Esta conta foi bloqueada. Fale com quem mantém o site. Se quiser, use “Excluir conta”, no alto da tela, para apagar a conta e os dados.',
@@ -104,6 +108,7 @@ const ptBR = {
     full: (limit: number) =>
       `Você já usou os ${limit} espaços. Apague uma apresentação para enviar outra.`,
     uploadsClosed: 'O envio de apresentações está desligado no momento. Volte mais tarde.',
+    confirmFirst: 'Confirme o e-mail para escolher o arquivo.',
     openRoom: 'Abrir sala',
     opening: 'Abrindo…',
     edit: 'Editar',
@@ -122,7 +127,8 @@ const ptBR = {
     seeSummary: 'Ver resumo',
     liveNow: (code: string) => `Você tem uma sala no ar, com o código ${code}.`,
     backToRoom: 'Voltar para a sala',
-    unverified: 'Falta confirmar o e-mail. Você pode preparar tudo, mas não abrir salas.',
+    unverified:
+      'Falta confirmar o e-mail. Sem isso, não dá para subir apresentações nem abrir salas.',
     listFailed: 'Não deu para carregar suas apresentações.',
     deleteTitle: 'Apagar apresentação?',
     deleteBody: (title: string) =>
@@ -515,6 +521,8 @@ const ptBR = {
     blocked: 'Conta bloqueada. Fale com quem mantém o site. Você ainda pode excluir a conta.',
     waitlist:
       'Sua conta está na lista de espera: nada foi criado além do login. Você pode excluí-la.',
+    throwaway:
+      'Este e-mail é de um serviço temporário: nada foi criado além do login. Você pode excluí-lo.',
     check:
       'Falta passar pela verificação para usar a conta: nada foi criado além do login. Você pode excluí-la.',
     remove: {

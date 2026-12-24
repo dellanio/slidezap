@@ -304,6 +304,8 @@
         <Aviso>{t.blocked}</Aviso>
       {:else if me.status === 'waitlist'}
         <Aviso>{t.waitlist}</Aviso>
+      {:else if me.status === 'refused'}
+        <Aviso>{t.throwaway}</Aviso>
       {:else if me.status === 'check'}
         <Aviso>{t.check}</Aviso>
       {/if}

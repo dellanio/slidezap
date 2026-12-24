@@ -19,6 +19,7 @@ import {
   newOwner,
   PASSWORD,
   signInToken,
+  unconfirmEmail,
   type Owner,
 } from './support/account.ts';
 import { closeImageBrowser } from './support/images.ts';
@@ -625,43 +626,79 @@ test('an account without invitation sees the waiting list and nothing is stored'
   await painel.close();
 });
 
-test('without a confirmed e-mail everything can be prepared but no room opens', async ({
-  browser,
-  request,
-}) => {
+test('without a confirmed e-mail no presentation is sent', async ({ browser, request }) => {
   const email = newEmail();
   await invite(request, email);
   const painel = await Painel.open(browser);
   const { page } = painel;
+  const calls: string[] = [];
+  page.on('request', (sent) => {
+    if (sent.url().includes('/api/decks')) calls.push(sent.method());
+  });
   await painel.signUp('Caio Exemplo', email, PASSWORD);
   await painel.button('Continuar e confirmar depois').click();
   await expect(
-    page.getByText('Falta confirmar o e-mail. Você pode preparar tudo, mas não abrir salas.'),
+    page.getByText(
+      'Falta confirmar o e-mail. Sem isso, não dá para subir apresentações nem abrir salas.',
+    ),
   ).toBeVisible();
+  await expect(page.getByText('Confirme o e-mail para escolher o arquivo.')).toBeVisible();
+  await expect(painel.button('Escolher arquivo')).toHaveCount(0);
 
-  await painel.choose(
-    painel.button('Escolher arquivo'),
-    pdfFile('Telhado verde.pdf', await makeTestPdf({ pages: 3 })),
-  );
+  // A file dropped on the page goes nowhere either.
+  const pdf = pdfFile('Telhado verde.pdf', await makeTestPdf({ pages: 3 }));
+  await page.evaluate((base64) => {
+    const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(new File([bytes], 'solto.pdf', { type: 'application/pdf' }));
+    window.dispatchEvent(new DragEvent('drop', { dataTransfer, cancelable: true }));
+  }, pdf.buffer.toString('base64'));
+  await expect(painel.heading('Enviando sua apresentação')).toHaveCount(0);
+
+  const unconfirmed = await signInToken(request, email);
+  for (const [path, data] of [
+    ['/api/decks', { title: 'Nada', slideCount: 1 }],
+    ['/api/rooms', { deckId: 'qualquer' }],
+  ] as const) {
+    const answer = await api(request, unconfirmed, 'POST', path, { data });
+    expect(answer.status(), path).toBe(403);
+    expect(await answer.json()).toMatchObject({ error: { code: 'email_not_verified' } });
+  }
+
+  await painel.button('Já confirmei').click();
+  await expect(page.getByText('Ainda não vimos a confirmação.')).toBeVisible();
+  expect(new Set(calls)).toEqual(new Set(['GET']));
+  await confirmEmail(request, email);
+  await painel.button('Já confirmei').click();
+  await expect(page.getByText('Falta confirmar o e-mail.')).toHaveCount(0);
+  await painel.choose(painel.button('Escolher arquivo'), pdf);
   await painel.decidePhoneLater();
   await painel.button('Salvar e continuar').click();
+  await expect(painel.heading('Sala pronta. Falta conectar o telão.')).toBeVisible();
+
+  expect(painel.errors).toEqual([]);
+  await painel.close();
+});
+
+test('a presentation from before the confirmation was asked for waits for it to open a room', async ({
+  browser,
+  request,
+}) => {
+  const owner = await newOwner(request);
+  const deck = await prepareDeck(request, owner);
+  await unconfirmEmail(request, owner);
+  const painel = await Painel.open(browser);
+  const { page } = painel;
+  await painel.signIn(owner);
+
+  await painel.card(deck.title).getByRole('button', { name: 'Abrir sala' }).click();
   const dialog = page.getByRole('dialog', { name: 'Confirme o e-mail para abrir a sala' });
-  await expect(dialog).toContainText(email);
-  await dialog.getByRole('button', { name: 'Fechar' }).click();
-  await expect(page).toHaveURL(/\/app\/d\//);
-
-  const deckId = page.url().split('/').at(-1) ?? '';
-  const unconfirmed = await signInToken(request, email);
-  const answer = await api(request, unconfirmed, 'POST', '/api/rooms', { data: { deckId } });
-  expect(answer.status()).toBe(403);
-  expect(await answer.json()).toMatchObject({ error: { code: 'email_not_verified' } });
-
-  await page.getByRole('link', { name: 'Minhas apresentações' }).click();
-  await painel.card('Telhado verde').getByRole('button', { name: 'Abrir sala' }).click();
-  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText(owner.email);
   await dialog.getByRole('button', { name: 'Já confirmei' }).click();
   await expect(dialog).toContainText('Ainda não vimos a confirmação.');
-  await confirmEmail(request, email);
+  await dialog.getByRole('button', { name: 'Reenviar e-mail' }).click();
+  await expect(dialog).toContainText('Enviamos outro link.');
+  await confirmEmail(request, owner.email);
   await dialog.getByRole('button', { name: 'Já confirmei' }).click();
   await expect(painel.heading('Sala pronta. Falta conectar o telão.')).toBeVisible();
 
@@ -1194,19 +1231,20 @@ async function eachPanelScreen(
   const empty = await newOwner(request, { verified: false, name: LONG_NAME });
   const fresh = await Painel.open(browser);
   await fresh.signIn(empty);
-  await expect(fresh.button('Escolher arquivo')).toBeVisible();
   await expect(fresh.page.getByText('Falta confirmar o e-mail.')).toBeVisible();
   await look({ name: 'painel-vazio-sem-confirmar', painel: fresh });
-  // A file that is refused before anything is sent.
-  await fresh.page.goto('/app');
+  await fresh.page.goto('/entrar?modo=confirmar');
+  await expect(fresh.heading('Confirme seu e-mail')).toBeVisible();
+  await look({ name: 'confirmar-email', painel: fresh });
+  // Confirmed, and with a file that is refused before anything is sent.
+  await fresh.button('Reenviar e-mail').click();
+  await confirmEmail(request, empty.email);
+  await fresh.button('Já confirmei').click();
   await fresh.choose(fresh.button('Escolher arquivo'), pdfFile('trancado.pdf', makeLockedPdf()));
   await expect(
     fresh.page.getByRole('heading', { name: 'Não dá para usar este arquivo' }),
   ).toBeVisible();
   await look({ name: 'envio-recusado', painel: fresh });
-  await fresh.page.goto('/entrar?modo=confirmar');
-  await expect(fresh.heading('Confirme seu e-mail')).toBeVisible();
-  await look({ name: 'confirmar-email', painel: fresh });
   await fresh.close();
 
   const outsider = await newOwner(request, { invited: false, name: LONG_NAME });
